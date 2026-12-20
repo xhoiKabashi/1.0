@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mbro Krujën — before / after production pass</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b1016; --panel:#131c26; --ink:#f1e6d2; --muted:#b9a987; --gold:#e7b76a; --line:#314255; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1016; color: var(--ink); font: 16px/1.55 Georgia, "Times New Roman", serif; }
+  header { padding: 40px 28px 20px; max-width: 1500px; margin: 0 auto; }
+  h1 { font-size: clamp(30px, 5vw, 58px); margin: 0 0 10px; color: var(--gold); letter-spacing: .02em; }
+  h2 { font-size: clamp(22px, 3vw, 34px); margin: 44px 0 12px; color: var(--gold); }
+  h3 { font-size: 20px; margin: 24px 0 8px; }
+  p, li { color: var(--ink); }
+  .lede { color: var(--muted); max-width: 880px; }
+  a { color: var(--gold); }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 0 28px 60px; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 22px 0; }
+  .metric { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .metric b { display: block; font-size: 28px; color: var(--gold); }
+  .metric span { color: var(--muted); font-size: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 16px 0 28px; }
+  .pair figure { margin: 0; }
+  .pair img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid #263341; }
+  figcaption { color: var(--muted); font-size: 14px; padding: 8px 2px 2px; }
+  .pair figcaption strong { color: var(--ink); }
+  .note { background: #1b2430; border-left: 4px solid var(--gold); padding: 12px 16px; border-radius: 6px; color: var(--muted); margin: 18px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .grid a { display: block; }
+  .grid img { width: 100%; height: auto; border-radius: 8px; border: 1px solid #263341; }
+  ul { padding-left: 22px; }
+  footer { color: var(--muted); border-top: 1px solid var(--line); margin-top: 40px; padding-top: 16px; font-size: 14px; }
+  @media (max-width: 760px) { .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mbro Krujën — production pass</h1>
+  <p class="lede">Same 720×1280 camera, same moment, captured from the Windows player before (pre-pass) and after (final build; root pack 18:28–18:30, portrait figures 18:38). The after images use the new ACES grade, SSAO, lit scan overlays, portrait DOF and the close-up set-dressing fix; HUD feedback and unit motion are visible in the moving clips.</p>
+  <p class="note"><strong>Historical page.</strong> Its after stills are frozen in <code>PreviousLook/</code> as the earlier ACES production look. For the current palette and current moving clips open <a href="SoftLight.html">Soft daylight pass</a>.</p>
+</header>
+<div class="wrap">
+  <div class="metrics">
+    <div class="metric"><b>143.2 fps</b><span>720×1280 benchmark avg (p95 7.81 ms, p99 8.86 ms)</span></div>
+    <div class="metric"><b>130.2 fps</b><span>1080×1440 benchmark avg (p95 8.31 ms, p99 8.97 ms)</span></div>
+    <div class="metric"><b>−25.0 LUFS</b><span>hero review WAV (14 s, −7.0 dBTP)</span></div>
+    <div class="metric"><b>0</b><span>HUD safe-area intersections across 5 screen cases</span></div>
+  </div>
+
+  <h2>Battle</h2>
+  <div class="pair">
+    <figure><img src="Before/Battle.png" alt="Battle before the production pass"><figcaption><strong>Before</strong> — 720×1280, pre-pass build. Flat skyward keep/town silhouette and unlit scan overlays.</figcaption></figure>
+    <figure><img src="PreviousLook/Battle.png" alt="Battle after the production pass"><figcaption><strong>After</strong> — final build. ACES grade, SSAO, lit scans, red damage-ghost HUD and reward banner. Seam hidden in wide shots.</figcaption></figure>
+  </div>
+
+  <h2>Hero close-up (the seam case)</h2>
+  <div class="pair">
+    <figure><img src="Before/Skenderbeu.png" alt="Hero close-up before"><figcaption><strong>Before</strong> — the tan floating keep/town wall at upper left of the follow camera.</figcaption></figure>
+    <figure><img src="PreviousLook/Skenderbeu.png" alt="Hero close-up after"><figcaption><strong>After</strong> — close-up set dressing removes the floating patch; the establishing camera keeps the towers.</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="Before/Ride284.png" alt="Cavalry before"><figcaption><strong>Before</strong> — the same patch in the cavalry follow shot.</figcaption></figure>
+    <figure><img src="PreviousLook/Ride284.png" alt="Cavalry after"><figcaption><strong>After</strong> — clean sky and wall; lit stone, SSAO shadows, richer ground.</figcaption></figure>
+  </div>
+
+  <h2>Opening</h2>
+  <div class="pair">
+    <figure><img src="Before/Start.png" alt="Start menu before"><figcaption><strong>Before</strong> — bright, flatter daylight palette.</figcaption></figure>
+    <figure><img src="PreviousLook/Start.png" alt="Start menu after"><figcaption><strong>After</strong> — ACES/SSAO depth, lit scans, embers and pollen; safe-area HUD geometry unchanged.</figcaption></figure>
+  </div>
+
+  <h2>More final stills</h2>
+  <div class="grid">
+    <a href="PreviousLook/Pause.png"><img src="PreviousLook/Pause.png" alt="Pause panel with three safe-area controls"></a>
+    <a href="PreviousLook/Danger.png"><img src="PreviousLook/Danger.png" alt="Low gate health with alarm strip"></a>
+    <a href="PreviousLook/Gatehouse.png"><img src="PreviousLook/Gatehouse.png" alt="Gatehouse after"></a>
+    <a href="PreviousLook/Figure.png"><img src="PreviousLook/Figure.png" alt="Hero inspection figure"></a>
+  </div>
+  <p class="note">Pause now has <strong>Vazhdo</strong>, <strong>Fik zërin</strong> and <strong>LËVIZJA</strong> all inside the original combat panel (x 48–672, y 354–442); the notice strip is clipped to y 488–540. The five reserved masks and the 9:16 fit are unchanged.</p>
+
+  <h2>Moving evidence</h2>
+  <p class="note">The moving clips for this pass were superseded by the soft-daylight recapture. See the current <a href="SoftLight.html#moving">moving evidence</a>.</p>
+  <p class="note">The 1080×1920 files are upscaled: the desktop caps a portrait window at 1440 px high, so native 1080×1920 is not capturable here. 9:19.5 and 9:20 safe areas are covered by the build layout checks and independent math, not by a tall screenshot. See <a href="../Documentation/Production-Readiness.md">Production Readiness</a> and <a href="../Documentation/QA-Report.md">QA Report</a>.</p>
+
+  <footer>Mbro Krujën · 2026-12-20 production pass · 720×1280 before/after, 810×1440 native pack, 1080×1920 upscaled delivery pack.</footer>
+</div>
+</body>
+</html>

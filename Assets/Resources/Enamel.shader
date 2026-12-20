@@ -47,13 +47,15 @@ Shader "Kruje/Enamel"{
     float wide=noise(p*.36);
     float speck=noise(p*6);
     float patch=.56*wide+.3*noise(p*1.23)+.14*speck;
-    float3 grass=lerp(float3(.219,.345,.171),float3(.632,.683,.316),smoothstep(.23,.79,patch));
-    float3 dirt=lerp(float3(.64,.411,.243),float3(.941,.756,.46),.4*noise(p*.827)+.24*speck+.36*wide);
+    float3 grass=lerp(float3(.255,.335,.225),float3(.545,.585,.365),smoothstep(.23,.79,patch));
+    // Scattered dry patches break up the lawn and blend the meadow into the road.
+    grass=lerp(grass,float3(.565,.545,.375),smoothstep(.54,.8,noise(p*.19+float2(13.7,4.1)))*.35);
+    float3 dirt=lerp(float3(.60,.45,.345),float3(.86,.72,.545),.4*noise(p*.827)+.24*speck+.36*wide);
     float edge=d+.63*(noise(p*2.56)-.5)+.266*(speck-.5)+.71*(wide-.5);
     float rut=abs(d-1.75+.19*(wide-.5));
     dirt*=1-.132*(1-smoothstep(.062,.27,rut))+.036*noise(p*16);
     dirt=lerp(dirt,dirt*float3(.775,.693,.577),smoothstep(2.64,4.08,edge));
-    grass+=.023*step(.607,speck);
+    grass+=.012*step(.607,speck);
     return lerp(dirt,grass,smoothstep(3.43,4.08,edge));
  }
  half4 frag(F i):SV_Target{
@@ -69,13 +71,14 @@ Shader "Kruje/Enamel"{
     float3 sun=normalize(float3(.77,1,-.47));
     float ndl=saturate(dot(n,sun));
     float shadow=SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(p),false);
-    float3 ambient=lerp(float3(.385,.31,.349),float3(.63,.701,.833),n.y*.5+.5);
+    // A fuller sky fill softens the shadow side while the sun keeps its warmth.
+    float3 ambient=lerp(float3(.43,.38,.42),float3(.62,.70,.83),n.y*.5+.5);
     float ao=i.c.a;
-    float3 light=ambient*(.68+.32*ao)+ndl*float3(.775,.62,.404)*shadow;
-    float3 rgb=albedo*light*(.47+.53*ao);
+    float3 light=ambient*(.78+.22*ao)+ndl*float3(.71,.58,.40)*shadow;
+    float3 rgb=albedo*light*(.58+.42*ao);
     float spec=pow(saturate(dot(n,normalize(v+sun))),22);
-    rgb+=spec*shadow*(_Surface==5?.37:.048)*float3(1,.862,.66);
-    if(_Surface==5)rgb+=albedo*(.159+.19*pow(1-saturate(dot(n,v)),3));
+    rgb+=spec*shadow*(_Surface==5?.34:.038)*float3(1,.862,.66);
+    if(_Surface==5)rgb+=albedo*(.13+.16*pow(1-saturate(dot(n,v)),3));
     if(_Surface==4)rgb=albedo*(.645+.54*shadow)*float3(1,.97,.867);
     if(_Surface==2){
         float t=saturate((p.z-30)*.03);

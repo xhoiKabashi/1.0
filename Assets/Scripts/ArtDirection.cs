@@ -5,6 +5,55 @@ using UnityEngine.Rendering.Universal;
 using static UnityEngine.Mathf;
 
 public sealed partial class Valley {
+    Volume daylight;
+    VolumeProfile battleGrade,portraitGrade;
+    public void PortraitLighting(bool enabled){
+        daylight.profile=enabled?portraitGrade:battleGrade;
+    }
+
+    // Map the kit's original cloth/plate swatches before the game lighting.
+    // The same pigments stay attached to the mesh as the camera changes.
+    static bool Company(string id,List<Color32> paint,List<Vector3> vertices,
+                         Vector3 pivot,List<Vector3> normals){
+        bool red=id.StartsWith("Bow")||id.StartsWith("Hood")||id.StartsWith("Veteran")||id.StartsWith("Lord");
+        bool blue=id.StartsWith("Guard")||id.StartsWith("Chief")||id=="Standard";
+        if(!red&&!blue)return false;
+        bool body=id.EndsWith("Body");
+        for(int i=0;i<paint.Count;i++){
+            var p=vertices[i]+pivot;
+            var c=paint[i];
+            int swatch=(c.r<<16)|(c.g<<8)|c.b;
+            // Softer cloth and plate: the red still reads crimson and the
+            // attackers still read navy, without the neon edge of the old dye.
+            int dye=swatch switch {
+                0x621221 or 0x512335=>0xa1262a,
+                0x901e22 or 0x7b1721=>0xba3b34,
+                0x77261e=>0x84252b,
+                0x123842 or 0x154451=>0x2a4668,
+                0x286674=>0x3a6888,
+                0x28383f=>0x85a3b6,
+                0x484c54 when red&&body&&p.y>1.42f&&p.y<1.93f=>0xa12d30,
+                0x484c54 when red&&body&&p.y<1.1f=>0x8e2228,
+                0x484c54 when red&&body&&p.y>2.18f=>0x34485c,
+                0x484c54=>0x3f4d5d,
+                0x344856=>0x2c425a,
+                0x485265 when red&&body&&p.y>1.48f=>0x662d38,
+                0x485265=>0x768696,
+                0x242b37 or 0x22232b=>0x222a36,
+                0x986535 or 0x826044=>red?0xd5a45f:0xc09661,
+                0xdeaf6d=>0xffe0a0,
+                0x98a7ad=>0xd2dfe8,
+                0x956447=>0xc28c66,
+                _=>swatch
+            };
+            var n=normals[i];
+            float lift=1.04f+.08f*Max(0,n.y);
+            if(dye!=swatch&&body&&p.y>1.53f)lift*=1.06f;
+            paint[i]=new Color(((dye>>16)&255)*lift/255,((dye>>8)&255)*lift/255,(dye&255)*lift/255,1);
+        }
+        return true;
+    }
+
     void Patina(string id,List<Vector3> points,List<Color32> paint){
         bool mount=id.StartsWith("Bay")||id.StartsWith("Ivory")||id.StartsWith("Onyx");
         for(int i=0;i<points.Count;i++){
@@ -60,22 +109,30 @@ public sealed partial class Valley {
         // torch highlights as focal points against slate and damp limestone.
         var town=GameObject.Find("District")??GameObject.Find("Krujë Citadel");
         if(!town) Debug.LogWarning("District hierarchy unavailable");
-        else foreach(var m in town.GetComponentsInChildren<MeshFilter>()){
+        if(town) foreach(var m in town.GetComponentsInChildren<MeshFilter>()){
             string id=m.name;
             if(id.Contains("Pines")||id.Contains("Cypress")||id.Contains("Ridge")){m.gameObject.SetActive(false);continue;}
+            // The upper town and keep towers sit outside the follow-camera
+            // composition; their backs read as free-floating walls in tight
+            // hero/cavalry shots, so they are parked while those cameras run.
+            if(id.Contains("Town")||id.Contains("Keep"))closeupHidden.Add(m.gameObject);
             if(id.Contains("Hillside")){
                 if(!m.sharedMesh.isReadable)continue;
                 var mesh=m.mesh;
                 var colors=mesh.colors32;var verts=mesh.vertices;var uv=mesh.uv;
                 for(int i=0;i<colors.Length;i++){
+                    // The downhill lip used to end just outside the fixed
+                    // battle view. Continue its last rows beyond the widest
+                    // camera frustum before generating the ground overlays.
+                    if(verts[i].z< -43f)verts[i].z+=7f*(verts[i].z+43f);
                     var p=verts[i];float x=p.x,z=p.z;
                     float wide=PerlinNoise(x*.37f,z*.37f),fine=PerlinNoise(x*3,z*3);
                     float traffic=Exp(-Pow((uv[i].x-1.69f)*3.8f,2));
                     float verge=SmoothStep(0,1,InverseLerp(3.4f,4.6f,uv[i].x));
-                    float value=.58f+.37f*wide+.21f*fine-.16f*traffic+.065f*verge;
+                    float value=.78f+.34f*wide+.125f*fine-.083f*traffic+.095f*verge;
                     var c=colors[i];c.a=(byte)Clamp(c.a*value,40,255);colors[i]=c;
                 }
-                mesh.colors32=colors;
+                mesh.vertices=verts;mesh.RecalculateBounds();mesh.colors32=colors;
                 m.GetComponent<Renderer>().material.SetFloat("_Surface",1);Scans(m);
                 continue;
             }
@@ -85,7 +142,7 @@ public sealed partial class Valley {
             if(id.Contains("Range"))continue;
             if(!m.sharedMesh.isReadable)continue;
             if(id.Contains("Meadow")){
-                m.GetComponent<Renderer>().material.SetColor("_Tint",new Color(.79f,.82f,.68f));continue;
+                m.GetComponent<Renderer>().material.SetColor("_Tint",new Color(.97f,1.03f,.86f));continue;
             }
             var geo=m.mesh;var pigment=geo.colors32;var v=geo.vertices;
             bool walls=id.Contains("Gate")||id.Contains("Rampart");
@@ -93,17 +150,32 @@ public sealed partial class Valley {
                 Color c=pigment[j];var p=v[j];
                 float noise=PerlinNoise(p.x*1.78f+p.y*.16f,p.y*.765f+p.z*1.92f);
                 float wash=PerlinNoise(p.x*.44f,p.y*.462f+p.z*.28f);
-                float f=.73f+.255f*noise+.206f*wash;
+                // A gentler value range keeps the masonry and meadow modelled
+                // without the blotchy light/dark jump of the previous pass.
+                float f=.81f+.18f*noise+.13f*wash;
                 if(walls && c.g>.53f*c.r && c.b>.29f*c.r){
                     float l=c.grayscale;
-                    c=Color.Lerp(c,new Color(1.02f*l,.982f*l,1.018f*l,c.a),.43f);
-                    f*=.73f+.27f*SmoothStep(0,1,InverseLerp(0,2.38f,p.y));
+                    float terrace=SmoothStep(0,1,InverseLerp(4.15f,5.15f,p.y));
+                    c=Color.Lerp(c,new Color(1.04f*l,1.008f*l,.977f*l,c.a),.48f);
+                    c=Color.Lerp(c,new Color(.819f,.789f,.76f,c.a),.18f*terrace);
+                    f*=1.04f+.072f*terrace;
+                    f*=.82f+.18f*SmoothStep(0,1,InverseLerp(0,2.38f,p.y));
                 }else if(c.r>c.g*1.42f && c.g>.16f && c.b<.33f){
-                    c=Color.Lerp(c,new Color(.66f,.23f,.125f,c.a),.32f);
+                    // Sun-baked clay rather than signal orange.
+                    c=Color.Lerp(c,new Color(.68f,.35f,.26f,c.a),.45f);
                 }
-                if(c.g>c.r*1.04f){c.r*=.76f;c.g*=.89f;c.b*=.95f;}
+                if(c.g>c.r*1.04f){
+                    // Lime and emerald grass pulled toward warm sage and olive.
+                    c.r*=1.12f;c.g*=.93f;c.b*=.92f;
+                    float sage=c.grayscale;
+                    c=Color.Lerp(c,new Color(sage*1.03f,sage,sage*.94f,c.a),.11f);
+                }
                 if(c.r>c.g*2.6f && c.g<.16f && c.b<.24f){
-                    c.r*=1.28f;c.g*=.95f;
+                    c.r*=1.28f;c.g*=.97f;
+                }
+                if(!walls){
+                    float l=c.grayscale;
+                    c=Color.Lerp(c,new Color(l*1.015f,l,l*.97f,c.a),.08f);
                 }
                 pigment[j]=new Color(c.r*f,c.g*f,c.b*f,c.a);
             }
@@ -142,18 +214,40 @@ public sealed partial class Valley {
         var data=camera.GetUniversalAdditionalCameraData();
         data.renderPostProcessing=true;
         data.antialiasing=AntialiasingMode.FastApproximateAntialiasing;
-        var volume=new GameObject("The pass · autumn").AddComponent<Volume>();
+        var volume=daylight=new GameObject("Krujë · daylight").AddComponent<Volume>();
         volume.isGlobal=true;volume.priority=64;
-        var profile=volume.profile;
+        battleGrade=volume.profile;
+        portraitGrade=ScriptableObject.CreateInstance<VolumeProfile>();
+        Grade(battleGrade,false);Grade(portraitGrade,true);
+    }
+    static void Grade(VolumeProfile profile,bool portrait){
+        // Soft afternoon light: Neutral keeps midtone colour clean where ACES
+        // pushed the reds, greens and terracotta into a hard, poster-like contrast.
+        var tone=profile.Add<Tonemapping>();tone.mode.Override(TonemappingMode.Neutral);
         var grade=profile.Add<ColorAdjustments>();
-        grade.postExposure.Override(-.096f);grade.contrast.Override(19);grade.saturation.Override(-7);
-        var film=profile.Add<FilmGrain>();film.intensity.Override(.156f);film.response.Override(.78f);
+        grade.postExposure.Override(portrait?.10f:.09f);
+        grade.contrast.Override(portrait?10:8);
+        grade.saturation.Override(portrait?-2:3);
+        var balance=profile.Add<WhiteBalance>();
+        balance.temperature.Override(portrait?4:10);balance.tint.Override(-2);
+        var film=profile.Add<FilmGrain>();film.intensity.Override(portrait?.09f:.03f);film.response.Override(.7f);
         var vignette=profile.Add<Vignette>();
-        vignette.intensity.Override(.22f);vignette.smoothness.Override(.47f);
-        vignette.color.Override(new Color(.009f,.016f,.03f));
+        vignette.intensity.Override(portrait?.12f:.07f);vignette.smoothness.Override(.42f);
+        vignette.color.Override(new Color(.035f,.045f,.06f));
         var smh=profile.Add<ShadowsMidtonesHighlights>();
-        smh.shadows.Override(new Vector4(.65f,.88f,1,.005f));
-        smh.highlights.Override(new Vector4(1,.862f,.688f,.026f));
-        var bloom=profile.Add<Bloom>();bloom.threshold.Override(.78f);bloom.intensity.Override(.32f);
+        smh.shadows.Override(portrait?new Vector4(.91f,.96f,1.04f,.022f):new Vector4(.96f,.99f,1.03f,.02f));
+        smh.highlights.Override(portrait?new Vector4(1,.94f,.84f,.02f):new Vector4(1,.97f,.9f,.012f));
+        var bloom=profile.Add<Bloom>();bloom.threshold.Override(.84f);bloom.intensity.Override(portrait?.24f:.16f);
+        // Shallow focus is reserved for the staged portrait inspection; the
+        // battle and follow cameras must keep the road and gate readable.
+        var focus=profile.Add<DepthOfField>();
+        focus.mode.Override(portrait?DepthOfFieldMode.Bokeh:DepthOfFieldMode.Off);
+        if(portrait){
+            focus.focusDistance.Override(2.91f);focus.aperture.Override(2.8f);
+            focus.focalLength.Override(64f);focus.bladeCount.Override(5);
+        }
+    }
+    public void PortraitFocus(float distance){
+        if(portraitGrade!=null&&portraitGrade.TryGet<DepthOfField>(out var focus))focus.focusDistance.Override(distance);
     }
 }

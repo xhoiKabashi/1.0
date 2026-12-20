@@ -1,0 +1,18 @@
+# Route the mcp-unity editor bridge through the official MCP manager.
+# The bridge server is vendored by the installed dsh-unity-mcp package.
+- id: mcp-manager
+  name: '@deepseek-ai/dsh-mcp-manager'
+  config:
+    servers:
+      unity:
+        transport: stdio
+        command: 'C:\Program Files\nodejs\node.exe'
+        args:
+          - 'C:\Users\User\.dsh\profiles\web\node_modules\dsh-unity-mcp\vendor\mcp-unity-server\build\index.js'
+        startupTimeoutMs: 30000
+        toolLoading: on-demand
+        reconnect:
+          enabled: true
+          initialDelayMs: 1000
+          maxDelayMs: 30000
+          maxAttempts: 20

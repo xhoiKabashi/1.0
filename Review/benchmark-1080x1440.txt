@@ -1,0 +1,1 @@
+frames=1954 avgMs=7.68 p50Ms=7.71 p95Ms=8.31 p99Ms=8.97 maxMs=76.28 avgFps=130.2 gc0=37 gcBytes=1429504 army=30 screen=1080x1440

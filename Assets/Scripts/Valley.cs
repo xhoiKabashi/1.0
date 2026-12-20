@@ -66,8 +66,13 @@ public sealed partial class Valley {
         east.localRotation=Quaternion.Euler(0,98*opening,0);
     }
     void LoadParts(string resource){
-        var asset=Resources.Load<TextAsset>(resource);
-        using var r=new BinaryReader(new MemoryStream(asset?asset.bytes:File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,resource+".bytes"))));
+        // Prefer the mutable StreamingAssets copy so UpdatePlayer can refresh
+        // mesh libraries in an existing player; the built-in asset is the fallback.
+        string path=Path.Combine(Application.streamingAssetsPath,resource+".bytes");
+        byte[] data=File.Exists(path)?File.ReadAllBytes(path):null;
+        if(data==null){var asset=Resources.Load<TextAsset>(resource);data=asset?asset.bytes:null;}
+        if(data==null)throw new IOException("Missing mesh library "+resource);
+        using var r=new BinaryReader(new MemoryStream(data));
         Vector3 Read()=>new(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
         int count=r.ReadInt32();
         for(int q=0;q<count;q++){
@@ -91,14 +96,45 @@ public sealed partial class Valley {
                     n[i]=Vector3.Lerp(n[i],avg,.89f*f).normalized;
                 }
             }
-            if(resource=="Legends"&&!id.StartsWith("Fir")&&!id.StartsWith("Under")&&id!="Masonry"){
+            bool company=resource=="Legends"&&Company(id,c,v,pivot,n);
+            if(resource=="Legends"&&(id.StartsWith("Fir")||id.StartsWith("Underbrush")||id.StartsWith("OakTree"))){
                 for(int i=0;i<c.Count;i++){
-                    Color col=c[i];float lift=1.2f;
-                    // Separate crimson wool, peacock cloth and gilt from bare steel.
-                    if(col.r>col.g*2.3f && col.b>col.g){col.r*=1.36f;col.g*=.88f;}
-                    else if(col.g>col.r*1.8f && col.b>col.r*1.8f){col.g*=1.36f;col.b*=1.16f;}
-                    else if(col.r>col.g*1.19f && col.g>col.b*1.48f){col.g*=.96f;col.b*=.76f;}
+                    Color col=c[i];
+                    if(col.g>col.r*.98f&&col.g>col.b){
+                        col.r*=.94f;col.g*=1.03f;col.b*=1.1f;
+                        c[i]=col;
+                    }
+                }
+            }
+            else if(resource=="Legends"&&!company&&!id.StartsWith("Kastrioti")&&id!="Masonry"){
+                for(int i=0;i<c.Count;i++){
+                    Color col=c[i];float lift=1.07f;
+                    // Separate crimson wool, blue cloth and gilt from bare steel,
+                    // with enough richness to survive the softer daylight grade.
+                    if(col.r>col.g*2.3f && col.b>col.g){col.r*=1.12f;col.g*=.96f;}
+                    else if(col.g>col.r*1.8f && col.b>col.r*1.8f){col.g*=1.12f;col.b*=1.06f;}
+                    else if(col.r>col.g*1.19f && col.g>col.b*1.48f){col.g*=.98f;col.b*=.84f;}
+                    float neutral=col.grayscale;
+                    col=Color.Lerp(col,new Color(neutral*1.02f,neutral,neutral*.96f,1),.08f);
                     c[i]=new Color(col.r*lift,col.g*lift,col.b*lift,1);
+                }
+            }
+            if(id.StartsWith("Kastrioti")){
+                // Occlusion under the helmet and between cloth folds. Hero metal
+                // retains the game's specular pass while face and wool use diffuse.
+                bool skin=id=="KastriotiHead",cloth=id=="KastriotiCloak"||id=="KastriotiMantle";
+                bool metal=id=="KastriotiHelm"||id=="KastriotiCrest"||id=="KastriotiClasps";
+                for(int i=0;i<c.Count;i++){
+                    Color col=c[i];var normal=n[i];var p=v[i]+pivot;
+                    float cavity=1;
+                    if(skin)cavity=1-.19f*InverseLerp(2.157f,2.213f,p.y);
+                    else if(cloth)cavity=.87f+.12f*normal.y;
+                    else if(metal){
+                        float edge=.85f+.16f*normal.y+.065f*Sin(p.y*613+4*p.z);
+                        col*=edge;
+                        if(id=="KastriotiHelm"&&Abs(col.r-col.g)<.075f)col*=1.28f;
+                    }
+                    col.a=cavity;c[i]=col;
                 }
             }
             if(resource=="Lancers")Patina(id,v,c);
@@ -129,9 +165,12 @@ public sealed partial class Valley {
         go.AddComponent<MeshRenderer>().sharedMaterial=mat;
         return go.transform;
     }
+    Material matte;
     public Transform Part(string name,Transform parent){
         var (mesh,pivot)=shapes[name];
-        var t=Model(mesh,enamel,parent);t.localPosition=pivot;Worn(t,mesh,name);return t;
+        bool soft=((name.StartsWith("Isa")||name.StartsWith("Adem"))&&!name.EndsWith("Gun"))||name=="KastriotiHead"||name=="KastriotiWhiskers"||name=="KastriotiBeard"||name=="KastriotiCloak"||name=="KastriotiMantle";
+        if(soft&&!matte){matte=new Material(enamel);matte.SetFloat("_Surface",6);}
+        var t=Model(mesh,soft?matte:enamel,parent);t.localPosition=pivot;Worn(t,mesh,name);return t;
     }
     public Transform Shadow(Transform parent,float width,float depth){
         var t=Model(disc,shade,parent);t.localScale=new Vector3(width,1,depth);t.localPosition=new Vector3(0,.019f,0);return t;
@@ -172,73 +211,310 @@ public sealed partial class Valley {
         jamb.GetComponent<MeshRenderer>().sharedMaterial=timber;
         west=Part("DoorWest",door);east=Part("DoorEast",door);
         crack=Part("Fracture",door);hole=Part("Breach",door);
-        
+        Ambience();
     }
 }
 
 public class Actor {
+    // Per-actor style resolved once in the constructor. Every field is a plain
+    // float, so Pose never allocates.
+    struct Motion {
+        public float gait,stride,bob,lean,sway,roll,scan,idle,breath;
+        public float drawPow,releasePow,pull,follow;
+        public float splay,stagger,brace,lunge;
+        public float bowArm,cant,cantAmp;
+        public float shieldArm,shieldLift,shieldSwing,shieldYaw,shieldRoll;
+        public float swordLift,swordArc,swordYaw,swordCut,swordRoll;
+    }
     public Transform root,body,l,r,left,right,flag,gun;
     readonly bool hound;
     public void Rifle(bool armed){
         if(!gun)return;
         gun.gameObject.SetActive(armed);left.gameObject.SetActive(!armed);
     }
-    readonly bool bow,kastrioti;
+    readonly bool bow,chief,lord;
+    static int serial;
+    readonly int style;
+    readonly float p0,p1,p2,p3;
+    readonly Motion motion;
+    // Reaction envelopes run on Pose's own clock and always decay to zero.
+    float cheer,flinch,recoil,standard,fear,lastAct,lastTime;
+    bool started,falling,kicked;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetSerial()=>serial=0;
+
+    static uint Mix(uint x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;x^=x>>16;return x;}
+    static float Safe(float value)=>float.IsNaN(value)?0f:Clamp(value,0f,1f);
+
+    // Battle-layer hooks: wave clear -> Cheer, heavy impacts -> Flinch. Repeated
+    // calls keep the strongest value; the envelope decays inside Pose.
+    public void Cheer(float strength){cheer=Max(cheer,Safe(strength));}
+    public void Flinch(float strength){flinch=Max(flinch,Safe(strength));}
+    public void Terrify(float strength){fear=Max(fear,Safe(strength));}
+
+    Motion BuildMotion(int s){
+        // Neutral baseline is the shared pose this file used before variation.
+        var m=new Motion{
+            gait=1f,stride=1f,bob=1f,lean=0f,sway=.034f,roll=1.5f,scan=5f,idle=1f,breath=2.2f,
+            drawPow=1f,releasePow=1f,pull=1f,follow=1f,
+            splay=3.5f,stagger=0f,brace=1f,lunge=.36f,
+            bowArm=0f,cant=13f,cantAmp=12f,
+            shieldArm=-12f,shieldLift=22f,shieldSwing=24f,shieldYaw=-8f,shieldRoll=0f,
+            swordLift=14f,swordArc=76f,swordYaw=34f,swordCut=99f,swordRoll=12f
+        };
+        if(hound){
+            switch(s){
+                // Bounder, loper, sniffer.
+                case 0:m.gait=1.12f;m.stride=1.08f;m.bob=1.25f;m.lunge=.34f;m.sway=.03f;m.roll=2.2f;m.scan=8f;m.idle=1.1f;m.breath=2f;m.lean=.5f;m.drawPow=.9f;break;
+                case 1:m.gait=.95f;m.stride=1.05f;m.bob=.9f;m.lunge=.38f;m.sway=.022f;m.roll=1.4f;m.scan=5f;m.idle=.9f;m.breath=1.6f;m.lean=1.8f;m.releasePow=1.2f;break;
+                default:m.gait=1.04f;m.stride=.95f;m.bob=1f;m.lunge=.32f;m.sway=.04f;m.roll=2.6f;m.scan=11f;m.idle=.8f;m.breath=3.6f;m.lean=3.5f;m.drawPow=1.1f;break;
+            }
+            return m;
+        }
+        if(bow){
+            // Three archer silhouettes: quick and high, steady marksman, heavy warbow.
+            switch(s){
+                case 0:
+                    m.gait=1.08f;m.bob=.9f;m.lean=.5f;m.sway=.028f;m.roll=1.3f;m.scan=7.5f;m.idle=1.15f;m.breath=1.8f;
+                    m.drawPow=.72f;m.releasePow=.68f;m.pull=.92f;m.follow=1.25f;
+                    m.bowArm=-5f;m.cant=20f;m.cantAmp=13f;m.splay=2.5f;m.stagger=3.5f;break;
+                case 1:
+                    m.gait=1f;m.bob=1f;m.lean=0f;m.sway=.034f;m.roll=1.6f;m.scan=5f;m.idle=.92f;m.breath=2.4f;
+                    m.drawPow=1f;m.releasePow=1f;m.pull=1f;m.follow=1f;
+                    m.bowArm=0f;m.cant=13f;m.cantAmp=11f;m.splay=3.5f;m.stagger=4.5f;break;
+                default:
+                    m.gait=.9f;m.bob=1.1f;m.lean=3.5f;m.sway=.052f;m.roll=2.4f;m.scan=4f;m.idle=.78f;m.breath=2.8f;
+                    m.drawPow=1.38f;m.releasePow=1.35f;m.pull=1.12f;m.follow=1.15f;
+                    m.bowArm=5f;m.cant=6f;m.cantAmp=17f;m.splay=5.5f;m.stagger=6f;m.brace=1.15f;break;
+            }
+            return m;
+        }
+        if(lord){
+            // The Lord is a deliberate swordsman. All three cuts land on the same
+            // impact pose, but wind up differently.
+            switch(s){
+                case 0:
+                    m.lean=2.5f;m.splay=5.5f;m.stagger=5.5f;m.gait=.96f;m.stride=.95f;m.sway=.03f;m.roll=1.3f;m.scan=4.5f;m.idle=.9f;m.breath=2.4f;
+                    m.drawPow=1.08f;m.releasePow=1.08f;m.pull=1.06f;m.follow=1.15f;
+                    m.shieldArm=-14f;m.shieldLift=18f;m.shieldYaw=-10f;m.shieldRoll=4f;
+                    m.swordLift=10f;m.swordArc=88f;m.swordYaw=32f;m.swordCut=102f;m.swordRoll=8f;break;
+                case 1:
+                    m.lean=3.2f;m.splay=6.5f;m.stagger=6.5f;m.gait=1.04f;m.stride=1.02f;m.bob=1.05f;m.sway=.042f;m.roll=1.8f;m.scan=6f;m.idle=1f;m.breath=2.2f;
+                    m.drawPow=.9f;m.releasePow=.88f;m.pull=1.1f;m.follow=1.22f;
+                    m.shieldArm=-8f;m.shieldLift=26f;m.shieldYaw=-16f;m.shieldRoll=8f;
+                    m.swordLift=18f;m.swordArc=68f;m.swordYaw=44f;m.swordCut=112f;m.swordRoll=15f;m.brace=.96f;break;
+                default:
+                    m.lean=3.8f;m.splay=5f;m.stagger=5f;m.gait=.92f;m.stride=.92f;m.bob=1.12f;m.sway=.028f;m.roll=1.2f;m.scan=4f;m.idle=.84f;m.breath=2.8f;
+                    m.drawPow=1.18f;m.releasePow=1.12f;m.pull=1.08f;m.follow=1.05f;
+                    m.shieldArm=-18f;m.shieldLift=16f;m.shieldYaw=6f;m.shieldRoll=0f;
+                    m.swordLift=6f;m.swordArc=100f;m.swordYaw=24f;m.swordCut=92f;m.swordRoll=4f;m.brace=1.08f;break;
+            }
+            return m;
+        }
+        if(chief){
+            // Commanders stand lower and wider than guards and lean over their cuts.
+            switch(s){
+                case 0:
+                    m.lean=4.5f;m.splay=8f;m.stagger=7f;m.gait=.9f;m.stride=.84f;m.bob=1.15f;m.sway=.028f;m.roll=1.1f;m.scan=4.5f;m.idle=.82f;m.breath=2.8f;
+                    m.drawPow=1.16f;m.releasePow=1.14f;m.pull=1.08f;m.follow=1.1f;
+                    m.shieldArm=-20f;m.shieldLift=20f;m.shieldYaw=12f;m.shieldRoll=6f;m.shieldSwing=20f;
+                    m.swordLift=10f;m.swordArc=88f;m.swordYaw=34f;m.swordCut=98f;m.swordRoll=8f;m.brace=1.06f;break;
+                case 1:
+                    m.lean=5.5f;m.splay=7f;m.stagger=6f;m.gait=.86f;m.stride=.8f;m.bob=1.2f;m.sway=.025f;m.roll=1.2f;m.scan=5f;m.idle=.8f;m.breath=3f;
+                    m.drawPow=1.22f;m.releasePow=1.2f;m.pull=1.12f;m.follow=1f;
+                    m.shieldArm=-12f;m.shieldLift=16f;m.shieldYaw=-4f;m.shieldRoll=2f;m.shieldSwing=22f;
+                    m.swordLift=6f;m.swordArc=102f;m.swordYaw=22f;m.swordCut=88f;m.swordRoll=2f;m.brace=1.12f;break;
+                default:
+                    m.lean=7f;m.splay=9f;m.stagger=8f;m.gait=.96f;m.stride=.9f;m.bob=1.25f;m.sway=.035f;m.roll=1.6f;m.scan=6f;m.idle=.9f;m.breath=2.6f;
+                    m.drawPow=.92f;m.releasePow=1.05f;m.pull=1.14f;m.follow=1.25f;
+                    m.shieldArm=-9f;m.shieldLift=28f;m.shieldYaw=-16f;m.shieldRoll=10f;m.shieldSwing=26f;
+                    m.swordLift=22f;m.swordArc=58f;m.swordYaw=48f;m.swordCut=114f;m.swordRoll=16f;m.brace=1.05f;break;
+            }
+            return m;
+        }
+        // Guard: shieldwall, reaver, overhead chop.
+        switch(s){
+            case 0:
+                m.lean=2.2f;m.splay=4f;m.stagger=4.5f;m.gait=1.02f;m.stride=.96f;m.bob=.95f;m.sway=.032f;m.roll=1.5f;m.scan=5.5f;m.idle=1f;m.breath=2.2f;
+                m.shieldArm=-16f;m.shieldLift=18f;m.shieldYaw=10f;m.shieldRoll=5f;m.shieldSwing=22f;
+                m.swordLift=12f;m.swordArc=74f;m.swordYaw=40f;m.swordCut=96f;m.swordRoll=10f;break;
+            case 1:
+                m.lean=3.2f;m.splay=6f;m.stagger=6f;m.gait=1.08f;m.stride=1.08f;m.bob=1.06f;m.sway=.045f;m.roll=2.2f;m.scan=6.5f;m.idle=1.1f;m.breath=2.4f;
+                m.drawPow=.86f;m.releasePow=.82f;m.pull=1.06f;m.follow=1.2f;
+                m.shieldArm=-7f;m.shieldLift=26f;m.shieldYaw=-13f;m.shieldRoll=8f;m.shieldSwing=28f;
+                m.swordLift=20f;m.swordArc=56f;m.swordYaw=46f;m.swordCut=110f;m.swordRoll=16f;break;
+            default:
+                m.lean=3.8f;m.splay=4.5f;m.stagger=5f;m.gait=.93f;m.stride=.9f;m.bob=1.1f;m.sway=.03f;m.roll=1.2f;m.scan=4.2f;m.idle=.86f;m.breath=2.6f;
+                m.drawPow=1.13f;m.releasePow=1.12f;m.pull=1.02f;m.follow=.9f;
+                m.shieldArm=-13f;m.shieldLift=14f;m.shieldYaw=2f;m.shieldRoll=-3f;m.shieldSwing=20f;
+                m.swordLift=8f;m.swordArc=94f;m.swordYaw=24f;m.swordCut=88f;m.swordRoll=4f;m.brace=1.1f;break;
+        }
+        return m;
+    }
+
     public Actor(Valley v,string role,float size){
-        kastrioti=role=="Kastrioti";
         root=new GameObject(role).transform;root.localScale=Vector3.one*size;
         bow=role=="Bow"||role=="Hood"||role=="Veteran";
+        hound=role=="Hound";chief=role=="Chief";lord=role=="Lord";
+        // Stable variation: seeded from construction order and role name, never from
+        // time, so an actor keeps its gait for its whole life.
+        uint tag=2166136261u;
+        for(int i=0;i<role.Length;i++)tag=(tag^(uint)role[i])*16777619u;
+        uint h1=Mix((uint)(serial++)*0x9E3779B1u^tag^0x6B2F1D3u);
+        uint h2=Mix(h1^0xA511E9B3u);
+        style=(int)(h1%3u);
+        p0=((h1>>8)&1023)*(1f/1023f);p1=((h1>>18)&1023)*(1f/1023f);
+        p2=((h2>>8)&1023)*(1f/1023f);p3=((h2>>18)&1023)*(1f/1023f);
+        motion=BuildMotion(style);
         v.Shadow(root,.94f,.8f);
         var rider=new GameObject("Pose").transform;rider.SetParent(root,false);
-        hound=role=="Hound";
         if(hound){
             body=v.Part("Hound",rider);l=v.Part("Paw0",rider);r=v.Part("Paw1",rider);return;
         }
         body=v.Part(role+"Body",rider);l=v.Part(role+"Heel",rider);r=v.Part(role+"Toe",rider);
         left=v.Part(role+"Left",rider);right=v.Part(role+"Right",rider);
         if(bow){gun=v.Part("Musket",rider);Rifle(false);}
-
     }
+
     public void Pose(float phase,float stride,float act,float hit,float time){
-        float swing=Sin(phase)*stride,bob=Abs(swing)*.068f+.014f*Sin(time*3);
+        act=Clamp01(act);
+        float moving=Clamp01(stride);
+        // One clock step for the reaction envelopes. Clamping the delta keeps a
+        // reset clock or a long frame from snapping or growing a reaction.
+        float dt=started?Clamp(time-lastTime,0f,.1f):0f;
+        started=true;lastTime=time;
+        cheer=Max(0f,cheer-dt*1.15f);
+        flinch=Max(0f,flinch-dt*4.2f);
+        fear=Max(0f,fear-dt*1.35f);
+        standard=MoveTowards(standard,flag?1f:0f,dt*5f);
+        if(act<lastAct-.0005f)falling=true;else if(act>lastAct+.0005f)falling=false;
+        // Draw curves differ per style but always reach full draw at act = 1, so
+        // the arrow release time owned by Siege stays aligned with the pose.
+        float a=act<=0f?0f:falling?1f-Pow(1f-act,motion.releasePow):Pow(act,motion.drawPow);
+        recoil=Max(0f,recoil-dt*7.5f);
+        if(!kicked&&lastAct>.78f&&act<lastAct-.004f){recoil=1f;kicked=true;}
+        if(act>lastAct+.0005f)kicked=false;
+        float jolt=Max(Clamp(hit,0f,1.25f),flinch);
+        float swing=Sin(phase*motion.gait+p0*2*PI)*stride*motion.stride;
+        float bob=Abs(swing)*.068f*motion.bob;
+        float slow=Sin(time*(.62f*motion.idle+.18f*p0)+p2*2*PI);
+        float scan=Sin(time*(.44f*motion.idle+.13f*p1)+p3*2*PI)*.7f+Sin(time*(.71f*motion.idle+.2f*p2)+p0*2*PI)*.3f;
+        float breath=Sin(time*(1.42f*motion.idle+.34f*p1)+p1*2*PI);
+        float armWave=Sin(time*(1.18f*motion.idle+.3f*p2)+p3*2*PI);
+        float side=p0<.5f?-1f:1f;
         if(hound){
-            body.localPosition=new(0,bob+act*.23f,act*.36f);
-            l.localRotation=Quaternion.Euler(31*swing,0,0);r.localRotation=Quaternion.Euler(-31*swing,0,0);
-            return;
+            // The dog lopes with a bounding stride; its paw pairs travel with the
+            // body so a lunge or cheer hop lifts the whole animal instead of stretching it.
+            float bodyX=slow*motion.sway*(1f-.5f*a);
+            float bodyY=bob+a*.20f+breath*.010f+cheer*(.05f+.11f*Abs(Sin(time*(9.2f+2.2f*p0)+p2*2*PI)))-jolt*.07f;
+            float bodyZ=a*motion.lunge-jolt*.24f+swing*.04f;
+            float pitch=a*9f+motion.lean+breath*motion.breath+Sin(time*(2.7f+1.2f*p1)+p3*2*PI)*1.2f-cheer*11f-jolt*13f;
+            float yaw=slow*motion.scan*(1f-.7f*a)+cheer*8f*Sin(time*(5.6f+2f*p1)+p0*2*PI)+jolt*5f*side;
+            float roll=slow*motion.roll+swing*3.2f+jolt*5f*side+cheer*4f*Sin(time*(5f+2f*p2)+p3*2*PI);
+            var turn=Quaternion.Euler(pitch,yaw,roll);
+            body.localPosition=new Vector3(bodyX,bodyY,bodyZ);
+            body.localRotation=turn;
+            var paw=body.localPosition+turn*new Vector3(0f,.696f,0f);
+            l.localPosition=paw;r.localPosition=paw;
+            float tuck=a*20f-cheer*12f-jolt*10f;
+            l.localRotation=Quaternion.Euler(31f*swing+tuck,0,0);
+            r.localRotation=Quaternion.Euler(-31f*swing+tuck,0,0);
+        }else if(bow){
+            float draw=a*motion.pull;
+            float bodyX=slow*motion.sway*(1f-.55f*a);
+            float bodyY=.94f+bob+breath*.010f+cheer*(.03f+.06f*Abs(Sin(time*(8.4f+2.2f*p0)+p2*2*PI)))-jolt*.025f;
+            float bodyZ=-jolt*.07f*motion.brace;
+            float pitch=-jolt*26f*motion.brace+a*9f+motion.lean+breath*motion.breath-recoil*2.5f*motion.follow-cheer*7f;
+            float yaw=-32f*draw+scan*motion.scan*(1f-.6f*a)+swing*5f+jolt*5f*side+cheer*4f*Sin(time*(5.3f+2f*p1)+p0*2*PI);
+            float roll=slow*motion.roll*(1f-.5f*a)+jolt*4.5f*side+cheer*3f*Sin(time*(4.6f+2f*p2)+p3*2*PI);
+            var turn=Quaternion.Euler(pitch,yaw,roll);
+            body.localPosition=new Vector3(bodyX,bodyY,bodyZ);
+            body.localRotation=turn;
+            l.localRotation=Quaternion.Euler(30f*swing-motion.stagger,0,-motion.splay);
+            r.localRotation=Quaternion.Euler(-30f*swing+motion.stagger,0,motion.splay);
+            // Bow arm: style controls how high the bow waits and how far it rises.
+            left.localPosition=body.localPosition+turn*new Vector3(-.39f,.773f,0f);
+            left.localRotation=Quaternion.Euler(
+                motion.bowArm-42f*draw-8f*swing-jolt*38f*motion.brace+armWave*motion.breath*1.4f+slow*2.4f+recoil*6f*motion.follow-cheer*55f,
+                0f,
+                motion.cant+motion.cantAmp*armWave+recoil*4f*motion.follow-cheer*8f);
+            // String/trigger arm crosses the chest at full draw and snaps open on release.
+            right.localPosition=body.localPosition+turn*new Vector3(.39f-.36f*draw+.035f*recoil*motion.follow+.03f*cheer,.773f,-.26f*draw+.025f*recoil*motion.follow);
+            right.localRotation=Quaternion.Euler(
+                -73f*draw+18f*swing-jolt*30f*motion.brace-recoil*9f*motion.follow-cheer*46f+armWave*2f,
+                -60f*draw+recoil*11f*motion.follow-cheer*10f-2f*slow,
+                cheer*7f);
+            if(gun&&gun.gameObject.activeSelf){
+                gun.localRotation=Quaternion.Euler(
+                    -19f*a-8f*recoil*motion.follow-12f*cheer+1.8f*armWave+jolt*9f*motion.brace,
+                    2.4f*Sin(time*(.9f*motion.idle)+p0*2*PI)+5f*jolt*side,
+                    2f*slow+6f*cheer*Sin(time*(5.3f+2f*p1)+p2*2*PI));
+            }
+        }else{
+            float idle=(1f-.82f*moving)*(1f-.85f*a);
+            float sway=slow*idle;
+            float look=scan*idle;
+            float sweep=Sin(PI*a);
+            float hop=cheer*(.035f+.06f*Abs(Sin(time*(8.2f+2.4f*p0)+p2*2*PI)))*(1f-.55f*standard);
+            float bodyX=sway*motion.sway*(1f-.6f*standard);
+            float bodyY=.94f+bob+breath*.011f+hop-jolt*.045f*motion.brace-.015f*standard;
+            float bodyZ=-jolt*.10f*motion.brace-flinch*.08f;
+            float pitch=-jolt*22f*motion.brace+a*8f+motion.lean*(.55f+.55f*moving)-2.5f*standard+breath*motion.breath+recoil*3.5f*motion.follow-cheer*8f;
+            float yaw=swing*4f+a*26f*motion.pull-10f*sweep+look*motion.scan+jolt*6f*side+recoil*5f*motion.follow+cheer*4f*Sin(time*(5.1f+1.8f*p1)+p0*2*PI);
+            float roll=sway*motion.roll*(1f-.6f*standard)+jolt*5f*side+swing*1.2f+cheer*3f*Sin(time*(4.6f+2f*p2)+p3*2*PI);
+            var turn=Quaternion.Euler(pitch,yaw,roll);
+            body.localPosition=new Vector3(bodyX,bodyY,bodyZ);
+            body.localRotation=turn;
+            float st=motion.stagger*(1f-.7f*moving)*(1f-.5f*a);
+            float splay=motion.splay*(1f-.35f*moving)+1.6f*standard;
+            l.localRotation=Quaternion.Euler(30f*swing-st,0,-splay);
+            r.localRotation=Quaternion.Euler(-30f*swing+st,0,splay);
+            // Shield/off arm braces against impacts and lifts for the cheer.
+            left.localPosition=body.localPosition+turn*new Vector3(-.39f,.773f,0f);
+            left.localRotation=Quaternion.Euler(
+                motion.shieldArm+motion.shieldSwing*swing+motion.shieldLift*a-jolt*26f*motion.brace-recoil*4f*motion.follow+breath*motion.breath*.8f+slow*2.4f-cheer*38f,
+                motion.shieldYaw+6f*a+jolt*6f*side,
+                motion.shieldRoll+cheer*5f*side);
+            // Sword arm: the sweep peaks mid-wind-up and lands at act = 1 for every style.
+            right.localPosition=body.localPosition+turn*new Vector3(.39f,.773f,0f);
+            right.localRotation=Quaternion.Euler(
+                motion.swordLift+motion.swordArc*sweep+13f*swing-jolt*12f*motion.brace+recoil*8f*motion.follow-cheer*72f+flinch*8f,
+                motion.swordYaw-motion.swordCut*a+recoil*6f*motion.follow-cheer*10f,
+                motion.swordRoll-29f*sweep+recoil*8f*motion.follow+cheer*6f);
         }
-        if(gun&&gun.gameObject.activeSelf)gun.localRotation=Quaternion.Euler(-19*act,0,0);
-        body.localPosition=new(0,.94f+bob,0);
-        body.localRotation=Quaternion.Euler(-hit*26+act*9+(bow?Sin(time*1.96f)*3:0),act*(bow?-32:23)+swing*5+(bow?Sin(time)*8:0),0);
-        l.localRotation=Quaternion.Euler(30*swing,0,0);r.localRotation=Quaternion.Euler(-30*swing,0,0);
-        left.localRotation=Quaternion.Euler(-42*act-8*swing-hit*41+(bow?14*Sin(time*1.53f):0),0,bow?15+17*Sin(time*1.3f):0);
-        right.localRotation=Quaternion.Euler(-73*act+18*swing,bow?-60*act:14*act,0);
-        left.localPosition=new(-.39f,1.713f+bob,0);
-        right.localPosition=new(.39f-(bow?.36f*act:0),1.713f+bob,bow?-.26f*act:0);
-        if(!bow){
-            float sweep=Sin(PI*act);
-            right.localRotation=Quaternion.Euler(14+76*sweep+13*swing,34-99*act,12-29*sweep);
-            left.localRotation=Quaternion.Euler(-12+24*swing+act*22,-8,kastrioti?-18:0);
-            body.localRotation=Quaternion.Euler(-hit*22+act*8,swing*4+act*26-10*sweep,0);
-            if(kastrioti){
-                float t=1-act;
-                float cut=SmoothStep(0,1,InverseLerp(.05f,.44f,t));
-                float recover=SmoothStep(0,1,InverseLerp(.48f,1,t));
-                float lean=Sin(PI*t);
-                var turn=Quaternion.Euler(6*lean+3*stride,13-41*cut+28*recover+4*swing,4*lean);
-                body.localRotation=turn;
-                left.localPosition=body.localPosition+turn*new Vector3(-.39f,.773f,0);
-                right.localPosition=body.localPosition+turn*new Vector3(.39f,.773f,0);
-                float pitch=-32+100*cut-36*recover;
-                right.localRotation=turn*Quaternion.Euler(pitch+9*swing,23-44*cut+34*recover,-8+37*lean);
-                left.localRotation=turn*Quaternion.Euler(-8+16*swing+lean*21,-16,-19);
-                 
-                l.localRotation=Quaternion.Euler(24*swing-5,0,-4);
-                r.localRotation=Quaternion.Euler(-24*swing+5,0,5);
-                l.localPosition=new(-.178f,1.031f,.126f*(1-stride));
-                r.localPosition=new(.178f,1.031f,-.125f*(1-stride));
+        // Terror: drop the guard, lean away from the hound and raise both arms
+        // around the head. The mechanical terror timer in Siege keeps the effect
+        // refreshed while the enemy is recoiling.
+        if(fear>.001f){
+            float c=SmoothStep(0,1,Clamp01(fear*1.15f));
+            body.localPosition+=new Vector3(-side*.03f*c,-.20f*c,-.07f*c);
+            body.localRotation=body.localRotation*Quaternion.Euler(-13f*c,side*12f*c,side*6f*c);
+            if(hound){}
+            else if(bow){
+                left.localRotation=left.localRotation*Quaternion.Euler(-34f*c,0f,side*10f*c);
+                right.localRotation=right.localRotation*Quaternion.Euler(-28f*c,12f*c,0f);
+                l.localRotation=l.localRotation*Quaternion.Euler(10f*c,0f,0f);
+                r.localRotation=r.localRotation*Quaternion.Euler(10f*c,0f,0f);
+            }else{
+                left.localRotation=left.localRotation*Quaternion.Euler(-48f*c,8f*side*c,0f);
+                right.localRotation=right.localRotation*Quaternion.Euler(20f*c,-12f*c,0f);
+                l.localRotation=l.localRotation*Quaternion.Euler(10f*c,0f,0f);
+                r.localRotation=r.localRotation*Quaternion.Euler(10f*c,0f,0f);
             }
         }
-        if(flag)flag.localRotation=Quaternion.Euler(-5,8*Sin(time*4),-6+4*Sin(time*3));
-
+        if(flag){
+            // The standard behaves like a slow inverted pendulum: shared wind, plus
+            // per-carrier step sway, brace, and a pumping wave during a cheer.
+            float wind=time*1.63f;
+            float gust=Sin(wind)+.55f*Sin(wind*2.17f+1.3f)+.3f*Sin(wind*3.11f+2.1f);
+            float step=Sin(phase*motion.gait+p0*2*PI)*stride;
+            float pulse=cheer*(.55f+.45f*Sin(time*(5.6f+1.8f*p1)+p0*2*PI));
+            flag.localRotation=Quaternion.Euler(
+                -5f+2.3f*gust+2.8f*step-10f*pulse-8f*jolt+2f*breath,
+                7.5f*Sin(wind*1.47f+.7f)+3.2f*Sin(wind*2.63f+2.3f)+12f*pulse*Sin(time*(4.2f+1.4f*p1)+p2*2*PI)-6f*jolt*side,
+                -6f+4.2f*Sin(wind*1.19f+1.1f)+2.2f*Sin(wind*2.6f+.4f)+4.5f*step+8f*pulse*Sin(time*(4.8f+1.6f*p2)+p3*2*PI)+6f*jolt*side);
+        }
+        lastAct=act;
     }
 }

@@ -1,0 +1,32 @@
+MBRO KRUJËN    /    Realism experiment · Windows
+
+Extract the complete folder and open MbroKrujen.exe.
+Choose a crest and edit the name. Click FILLO MBROJTJEN or press Enter.
+Hold the mouse on the fortress wall or hold Space to fire.
+Press Escape to pause. Press M to toggle sound and the adaptive score.
+The pause panel has Vazhdo, Fik zërin / Aktivizo zërin and LËVIZJA
+(Normale / E reduktuar). Reduced motion softens shake, flash and hit-stop.
+At zero gate health, make ten volley orders in 45 seconds to recover once.
+
+Press F10 at the menu or during a match to inspect Skënderbeu.
+Drag to orbit and scroll to zoom. F10 or Escape returns to the game.
+The battle and summon timer pause during inspection.
+
+Skënderbeu fights for 20 game seconds at 45,000 points.
+To try him, start a match, wait about five seconds for enemies, then press F8.
+Press F9 to follow in slow motion and F9 again to return to the wall.
+He cuts across all three lanes. Even commanders fall in two hits in range.
+His winged slam clears the area in a single blow.
+Watch him patrol between groups and turn toward new troops as they enter.
+
+Kalorësia rides out automatically at 2,500 points. Five lancers charge to the end of the road.
+To try it immediately, start a match, wait five seconds for enemies, then press F6.
+Press F7 during a charge to follow the captain in slow motion. Press it again to return.
+
+F1 shows the frame masks and sockets. F2 adds 2,500 points, F3 forces a collapse
+and F4 clears the wave during combat. F5 inspects the fortress; F5 returns.
+
+Textures and sky from Poly Haven under CC0. See https://polyhaven.com/license
+This is a local preview. The 41 other defenders are simulated.
+
+3D edition. Press F5 to hide the interface and inspect the fortress. Drag to orbit, scroll to zoom, then press F5 to go back.

@@ -6,6 +6,7 @@ public static class BattleLayout {
     public static readonly Rect Panel=new(20,190,684,290);
     public static readonly Rect Notice=new(20,488,684,52);
     public static readonly Rect Pause=new(601,190,103,96);
+    public static readonly Rect[] PauseToggles={new(48,354,200,88),new(260,354,200,88),new(472,354,200,88)};
     public static readonly Rect Wall=new(20,600,1040,550);
     public static readonly Rect[] Masks={
         new(0,0,1080,190),new(720,190,360,410),new(0,190,20,960),
@@ -27,13 +28,18 @@ public static class BattleLayout {
         }
         if(Panel.yMin!=190||Panel.yMax>Notice.yMin||Notice.yMax>540||Panel.xMax>704)
             throw new System.Exception("Battle HUD spacing");
+        foreach(var toggle in PauseToggles)
+            if(toggle.xMin<Panel.xMin||toggle.xMax>Panel.xMax||toggle.yMin<Panel.yMin||toggle.yMax>Panel.yMax)
+                throw new System.Exception("Pause controls exceed the battle panel");
     }
 }
 
 public partial class Siege {
-    Texture2D plate,noticePlate,alarmPlate,gateBadge,flagBadge,enemyBadge,cupBadge,starBadge,rankBadge,holdBadge,brassBar;
-    static readonly Color[] medals={Hex("FFCE69"),Hex("CBD6E3"),Hex("D7946A")};
-    static readonly Color paper=Hex("FFF8E9"),quiet=Hex("E5D6BC"),mint=Hex("ACF5C1"),scarlet=Hex("FF9B79");
+    Texture2D plate,noticePlate,alarmPlate,gateBadge,flagBadge,enemyBadge,cupBadge,starBadge,rankBadge,holdBadge,brassBar,ghostBar;
+    static readonly Color[] medals={Hex("F3C978"),Hex("C9D2DC"),Hex("D49A72")};
+    static readonly Color paper=Hex("FFF5E6"),quiet=Hex("E2D5C0"),mint=Hex("B8E4C4"),scarlet=Hex("F6A58C");
+    // Notice strip treatments: ordinary info, alarm, reward, wave start and boss warning.
+    const int HudNoteInfo=0,HudNoteAlarm=1,HudNoteReward=2,HudNoteWave=3,HudNoteBoss=4;
     // Rasterize the enamel badges once. Vertex lists are in a 100-unit square.
     sealed class Insignia {
         const int N=200;
@@ -63,9 +69,11 @@ public partial class Siege {
     }
     Texture2D FramePlate(int w,int h,bool warning=false){
         var t=new Texture2D(w,h,TextureFormat.RGBA32,true){name="Bevel",wrapMode=TextureWrapMode.Clamp};
-        Color top=Hex(warning?"9E2E1E":"203042"),bottom=Hex(warning?"5F1420":"0C141F");
-        Color outer=Hex("060F1A"),lightRim=Hex("EBC584"),shadeRim=Hex("84542D");
-        Color upper=Hex("52463E"),lower=Hex("15202D");
+        // Warm ink-slate and antique gold: dark enough for cream text, without
+        // the near-black panel fighting the softer daylight scene.
+        Color top=Hex(warning?"963629":"2B3A44"),bottom=Hex(warning?"5E1C22":"19252F");
+        Color outer=Hex("101A22"),lightRim=Hex("E4C38E"),shadeRim=Hex("987049");
+        Color upper=Hex("5B4F46"),lower=Hex("23313B");
         int corner=h>100?16:10;
         for(int y=0;y<h;y++){
             float v=(float)y/(h-1);
@@ -90,8 +98,8 @@ public partial class Siege {
     }
     void PrepareBattleHud(){
         plate=FramePlate(684,290);noticePlate=FramePlate(684,52);alarmPlate=FramePlate(684,52,true);
-        brassBar=Ramp("FFD88E","B87325");
-        green=Ramp("8AE3A1","21825A");
+        brassBar=Ramp("F0D197","B27F42");ghostBar=Ramp("F08E76","8C3A34");
+        green=Ramp("9AD9B0","3A7F63");
         var icon=new Insignia();
         icon.Shape("040C16",0,8,50,0,100,8,95,61,83,80,50,100,17,80,5,61);
         icon.Shape("FFD887",3,9,50,2,97,9,92,59,80,77,50,96,20,77,8,59);
@@ -133,13 +141,25 @@ public partial class Siege {
         icon.Shape("FFF0CB",56,27,70,27,70,73,56,73);
         holdBadge=icon.Bake("Pause");
     }
-    void Track(float x,float y,float w,float h,float ratio,Texture fill,int divisions){
-        Fill(x,y,w,h,Hex("91754C"));
-        Fill(x+2,y+2,w-4,h-4,Hex("050F17"));
-        float length=(w-8)*Clamp01(ratio);
+    void Track(float x,float y,float w,float h,float ratio,Texture fill,int divisions,float ghost=-1f,float flash=0f,float pulse=0f){
+        ratio=Clamp01(ratio);
+        ghost=Max(ratio,Clamp01(ghost<0f?ratio:ghost));
+        if(pulse>0f)Fill(x-4,y-4,w+8,h+8,new Color(1f,.32f,.22f,.18f+.22f*pulse));
+        Fill(x,y,w,h,Color.Lerp(Hex("91754C"),Hex("FFE2A0"),.65f*flash));
+        Fill(x+2,y+2,w-4,h-4,Hex("16232C"));
+        float inner=w-8;
+        // Delayed red ghost: the slice of bar just lost, with a bright leading edge.
+        if(ghost>ratio+.0005f){
+            float gx=x+4+inner*ratio,gl=inner*(ghost-ratio);
+            Fill(gx,y+4,gl,h-8,white,ghostBar);
+            if(gl>4f)Fill(gx+gl-2,y+4,2,h-8,new Color(1f,.92f,.8f,.9f));
+            Fill(gx,y+4,gl,2,new Color(1f,.9f,.78f,.5f));
+        }
+        float length=inner*ratio;
         Fill(x+4,y+4,length,h-8,white,fill);
         Fill(x+4,y+4,length,2,Hex("FFFCDE8B"));
-        for(int i=1;i<divisions;i++)Fill(x+3+(w-8)*i/divisions,y+4,2,h-8,Hex("0B1A2675"));
+        if(flash>0f)Fill(x+4,y+4,length,h-8,new Color(1f,.95f,.82f,.32f*flash));
+        for(int i=1;i<divisions;i++)Fill(x+3+inner*i/divisions,y+4,2,h-8,Hex("0B1A2675"));
     }
     void Stat(int x,int w,Texture2D badge,string name,int count){
         Fill(x,294,37,37,white,badge);
@@ -159,15 +179,29 @@ public partial class Siege {
     void MatchHud(){
         var box=BattleLayout.Panel;
         Fill(box.x,box.y,box.width,box.height,white,plate);
-        float life=Clamp01((float)hp/maxHp);
+        float life=Clamp01((float)hp/Max(1,maxHp));
         bool danger=life<=.25f;
+        float pulse=danger?(ReducedMotion?.4f:.5f+.5f*Sin(hudNow*7.4f)):0f;
+        if(hudFlash>0f){
+            // Recent-hit glow: tint the health band and light the panel rim.
+            Fill(44,204,636,82,new Color(1f,.32f,.2f,.17f*hudFlash));
+            var rim=new Color(1f,.86f,.6f,.55f*hudFlash);
+            Fill(box.x+18,box.y+1,box.width-36,2,rim);
+            Fill(box.x+18,box.y+box.height-3,box.width-36,2,rim);
+            Fill(box.x+1,box.y+18,2,box.height-36,rim);
+            Fill(box.x+box.width-3,box.y+18,2,box.height-36,rim);
+        }
+        if(hudHealFlash>0f)Fill(44,204,636,82,new Color(.6f,1f,.75f,.12f*hudHealFlash));
         Fill(34,197,89,89,white,gateBadge);
         Text(137,197,280,49,"Jeta e portës",39,paper,-1,true);
-        Text(466,193,129,55,CeilToInt(100*life)+"%",41,danger?scarlet:mint,1);
-        Track(138,250,457,28,life,danger?red:life<=.6f?brassBar:green,10);
+        int percent=Clamp(CeilToInt(100f*Clamp01(hudBar)),0,100);
+        Color pct=danger?Color.Lerp(scarlet,cream,.3f*pulse):mint;
+        if(hudFlash>0f)pct=Color.Lerp(pct,cream,.55f*hudFlash);
+        Text(466,193,129,55,percent+"%",41,pct,1);
+        Track(138,250,457,28,hudBar,hudBar<=.25f?red:hudBar<=.6f?brassBar:green,10,hudGhost,hudFlash,pulse);
         var button=BattleLayout.Pause;
         Fill(617,205,68,68,white,holdBadge);
-        if(Tap(button.x,button.y,button.width,button.height)){paused=true;sound.Pause();}
+        if(Tap(button.x,button.y,button.width,button.height)){paused=true;audio.Pause(true);}
         Stat(42,179,flagBadge,"Sulmi",wave);
         Stat(248,188,enemyBadge,"Armiq",reserve+army.Count);
         Stat(463,216,cupBadge,"Rekordi",record);
@@ -176,13 +210,44 @@ public partial class Siege {
         Ranks();
         Fill(352,349,31,31,white,starBadge);
         Text(391,344,77,40,"Pikë",29,gold,-1);
-        Text(463,344,215,40,(points%2500)+" / 2500",28,paper,1);
-        Track(354,391,324,19,points%2500/2500f,brassBar,5);
+        int tierBase=(points/2500)*2500;
+        int shown=Clamp(RoundToInt(hudPointsShown)-tierBase,0,2500);
+        Text(463,344,215,40,shown+" / 2500",28,paper,1);
+        Track(354,391,324,19,shown/2500f,brassBar,5);
         Text(355,414,323,52,Reward((points/2500+1)*2500),33,cream,-1,true);
-        string msg=mode==Mode.Stand?"Qëndresa   "+orders+"/10     ·     "+CeilToInt(timer)+" s":mode==Mode.Interval?"Sulmi "+(wave+1)+"   ·   "+CeilToInt(timer)+" s":danger?"Porta në rrezik!":noticeUntil>clock?notice:"";
-        if(msg.Length==0)return;
-        var strip=BattleLayout.Notice;
-        Fill(strip.x,strip.y,strip.width,strip.height,white,danger?alarmPlate:noticePlate);
-        Text(38,strip.y,648,strip.height,msg,29,cream);
+        if(hudStripKey.Length>0)DrawNotice(BattleLayout.Notice);
+    }
+    void DrawNotice(Rect strip){
+        if(hudStripKey.Length==0||hudStripText.Length==0)return;
+        float now=hudNow,age=Max(0f,now-hudStripAt);
+        float exitDur=ReducedMotion?.10f:.22f;
+        float enterDur=ReducedMotion?.08f:hudStripStyle==HudNoteBoss?.28f:.20f;
+        float enter=Clamp01(age/enterDur);
+        float exit=float.IsPositiveInfinity(hudStripEnd)?0f:Clamp01((now-hudStripEnd)/exitDur);
+        bool staged=HudStaged&&hudStripKey=="danger";
+        if(staged){enter=1f;exit=0f;}
+        float alpha=enter*(1f-exit);
+        if(alpha<=.001f)return;
+        // Keep the strip inside BattleLayout.Notice: the group clips it, so slides never spill.
+        float offset=ReducedMotion||staged?0f:(1f-SmoothStep(0f,1f,enter))*14f-exit*12f;
+        bool alarm=hudStripStyle==HudNoteAlarm||hudStripStyle==HudNoteBoss;
+        Texture2D frame=alarm?alarmPlate:noticePlate;
+        Texture2D badge=hudStripStyle==HudNoteReward?starBadge:(alarm?enemyBadge:flagBadge);
+        Color ink=hudStripStyle==HudNoteReward?gold:cream;
+        GUI.BeginGroup(strip);
+        Fill(0,offset,strip.width,strip.height,new Color(1,1,1,alpha),frame);
+        if(alarm){
+            float beat=ReducedMotion?.45f:.5f+.5f*Sin(now*7.6f);
+            Fill(14,offset+8,strip.width-28,strip.height-16,new Color(1f,.42f,.24f,.18f*beat*alpha));
+            float flash=ReducedMotion||staged?0f:Clamp01(1f-age/.42f);
+            if(flash>0f)Fill(14,offset+8,strip.width-28,strip.height-16,new Color(1f,.92f,.72f,.26f*flash*alpha));
+        }else if(hudStripStyle==HudNoteWave||hudStripStyle==HudNoteReward){
+            Fill(14,offset+8,strip.width-28,strip.height-16,new Color(1f,.82f,.5f,.09f*alpha));
+        }
+        Fill(20,offset+5,42,42,new Color(.03f,.02f,.03f,.55f*alpha),disc);
+        Fill(24,offset+9,34,34,new Color(1,1,1,alpha),badge);
+        Text(66,offset+2,600,strip.height,hudStripText,30,new Color(deep.r,deep.g,deep.b,.72f*alpha));
+        Text(66,offset,600,strip.height,hudStripText,30,new Color(ink.r,ink.g,ink.b,alpha));
+        GUI.EndGroup();
     }
 }

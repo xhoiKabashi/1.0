@@ -8,6 +8,7 @@ public sealed partial class Valley {
     // surface microstructure is baked. The base pass still receives shadows.
     readonly Dictionary<string,Material> finishes=new();
     readonly Dictionary<Mesh,Mesh> costume=new();
+    static Shader scanShader;
     Material Finish(string key){
         if(finishes.TryGetValue(key,out var stored))return stored;
         var image=new Texture2D(2,2,TextureFormat.RGBA32,true);
@@ -15,11 +16,13 @@ public sealed partial class Valley {
         if(!image.LoadImage(File.ReadAllBytes(path)))throw new IOException(path);
         image.wrapMode=TextureWrapMode.Repeat;image.filterMode=FilterMode.Trilinear;
         image.anisoLevel=6;image.name=key;image.mipMapBias=-.42f;
+        Texture2D normal=null;
         if(key!="sky"){
             // Shade small cracks from the local lightness gradient and
             // normalize the scan for the underlying painted material.
             var src=image.GetPixels32();int w=image.width,h=image.height;
             var dst=new Color32[src.Length];var lum=new float[src.Length];
+            var nrm=new Color32[src.Length];
             float avg=0;
             for(int i=0;i<src.Length;i++){
                 var s=src[i];lum[i]=(s.r*.27f+s.g*.59f+s.b*.14f)/255;avg+=lum[i];
@@ -39,10 +42,48 @@ public sealed partial class Valley {
                 }
                 value.a=1;dst[i]=value;
             }
+            // Derive a normal map from the scan's luminance so stone, timber
+            // and steel catch the same directional sun as the opaque meshes.
+            float reliefStrength=key=="castle_wall_slates"?2.5f:key=="rusty_metal_02"?1.5f:key=="weathered_brown_planks"?1.9f:2.1f;
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                int i=x+y*w;
+                float dx=(lum[(x+1)%w+y*w]-lum[(x+w-1)%w+y*w])*reliefStrength;
+                float dy=(lum[x+(y+1)%h*w]-lum[x+(y+h-1)%h*w])*reliefStrength;
+                float inv=1/Mathf.Sqrt(dx*dx+dy*dy+1);
+                nrm[i]=new Color(-dx*inv*.5f+.5f,-dy*inv*.5f+.5f,inv*.5f+.5f,1);
+            }
             image.SetPixels32(dst);image.Apply(true,true);
+            normal=new Texture2D(w,h,TextureFormat.RGBA32,true){name=key+" normal",wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=6};
+            normal.SetPixels32(nrm);normal.Apply(true,true);
+        }else{
+            var colors=image.GetPixels32();
+            for(int i=0;i<colors.Length;i++){
+                Color sky=colors[i];
+                float clear=InverseLerp(.018f,.22f,sky.b-sky.r);
+                // Keep the sky a calm alpine blue instead of the over-bright cyan
+                // that clipped under the old exposure; clouds stay soft and warm.
+                colors[i]=new Color(sky.r*(.99f-.09f*clear),sky.g*(.99f+.01f*clear),sky.b*(.98f+.09f*clear));
+            }
+            image.SetPixels32(colors);image.Apply(true,true);
         }
-        var mat=new Material(Shader.Find("Sprites/Default")){name=key,mainTexture=image};
-        mat.renderQueue=key=="sky"?2502:2510;
+        Material mat;
+        if(key=="sky"){
+            mat=new Material(Shader.Find("Sprites/Default")){name=key,mainTexture=image};
+            mat.renderQueue=2502;
+        }else{
+            scanShader??=Resources.Load<Shader>("Scan");
+            if(scanShader){
+                mat=new Material(scanShader){name=key,mainTexture=image};
+                mat.SetTexture("_NormalTex",normal);
+                mat.SetFloat("_BumpScale",key=="rusty_metal_02"?.78f:1.05f);
+                mat.SetFloat("_Smoothness",key=="rusty_metal_02"?.58f:key=="castle_wall_slates"?.17f:key=="weathered_brown_planks"?.11f:.08f);
+                mat.SetFloat("_Metal",key=="rusty_metal_02"?.62f:0f);
+                mat.renderQueue=2512;
+            }else{
+                mat=new Material(Shader.Find("Sprites/Default")){name=key,mainTexture=image};
+                mat.renderQueue=2510;
+            }
+        }
         finishes[key]=mat;return mat;
     }
     Transform RenderDetail(Transform source,Mesh mesh,string key){
@@ -62,7 +103,6 @@ public sealed partial class Valley {
         var v=mesh.vertices;var normals=mesh.normals;var rgb=mesh.colors32;var original=mesh.uv;
         var uv=new Vector2[v.Length];var colors=new Color32[v.Length];
         bool ground=surface==1||surface==2;
-        var sun=new Vector3(.77f,1,-.47f).normalized;
         for(int i=0;i<v.Length;i++){
             var p=v[i];var n=normals[i];
             Color c=rgb[i];
@@ -70,65 +110,71 @@ public sealed partial class Valley {
             float alpha=opacity;
             var q=ground?new Vector2(p.x,p.z):Projection(p,n);
             uv[i]=q/tile;
-            float l=Max(0,Vector3.Dot(n,sun));
             if(ground){
                 float d=original[i].x+.76f*(PerlinNoise(p.x*1.72f,p.z*1.72f)-.5f);
                 float wild=SmoothStep(0,1,InverseLerp(3.17f,4.32f,d));
                 float variation=PerlinNoise(p.x*.44f,p.z*.44f);
                 if(surface==1){
-                    c=Color.Lerp(new Color(.63f,.488f,.34f),new Color(.96f,.79f,.6f),variation);
+                    c=Color.Lerp(new Color(.70f,.55f,.42f),new Color(.98f,.87f,.70f),variation);
                     alpha*=1-wild;
                 }else{
-                    c=Color.Lerp(new Color(.19f,.32f,.21f),new Color(.59f,.65f,.29f),variation);
+                    c=Color.Lerp(new Color(.20f,.36f,.29f),new Color(.42f,.58f,.40f),variation);
                     alpha*=wild;
                 }
                 c*=.84f+ao*.25f;
             }else{
                 float sat=Max(c.r,c.b,c.g)-Min(c.r,c.g,c.b);
-                float light=Clamp(.64f+.68f*l,.51f,1.24f)*(.54f+ao*.55f);
                 if(surface==5){
                     uv[i]=new Vector2(p.x,p.y+p.z*.38f)/tile;
-                    light=1.03f;
                 }
-                if(surface==3)alpha*=1-InverseLerp(.13f,.32f,sat);
+                if(surface==3){
+                    alpha*=1-InverseLerp(.13f,.32f,sat);
+                    if(key=="castle_wall_slates")
+                        alpha*=Lerp(1,.559f,SmoothStep(0,1,InverseLerp(4.15f,5.15f,p.y)));
+                }
                 if(surface==4)alpha*=InverseLerp(.18f,.34f,sat);
-                c*=light*1.21f;
             }
             c.a=alpha;colors[i]=c;
             v[i]+=n*(ground?.009f:.004f);
         }
         var geo=new Mesh{name=key+" detail",indexFormat=IndexFormat.UInt32};
-        geo.vertices=v;geo.uv=uv;geo.colors32=colors;geo.triangles=mesh.triangles;
+        geo.vertices=v;geo.normals=normals;geo.uv=uv;geo.colors32=colors;geo.triangles=mesh.triangles;
         RenderDetail(source.transform,geo,key);
     }
     void Scans(MeshFilter src){
         string name=src.name;
         if(name.Contains("Hillside")){
-            Overlay(src,"forest_ground_04",4.1f,.65f,1);
-            Overlay(src,"rocky_terrain_02",5.72f,.68f,2);
+            Overlay(src,"forest_ground_04",4.1f,.59f,1);
+            Overlay(src,"rocky_terrain_02",5.72f,.765f,2);
         }else if(name.Contains("Gate")||name.Contains("Ramparts")){
             Overlay(src,"castle_wall_slates",4.25f,.56f,3);
         }else if(name.Contains("Town")||name.Contains("Keep")){
             Overlay(src,"rough_plaster_broken",2.96f,.54f,3);
-            Overlay(src,"weathered_brown_planks",2.1f,.49f,4);
+            Overlay(src,"weathered_brown_planks",2.1f,.402f,4);
         }else if(name.Contains("Supply")||name.Contains("rail"))Overlay(src,"weathered_brown_planks",1.94f,.62f);
         else if(name.Contains("outcrops"))Overlay(src,"rock_face",2.87f,.72f);
     }
     // Reuse local UVs and pigment modulation for every instance of a given kit.
     void Worn(Transform t,Mesh mesh,string id){
         if(id.Contains("Door")){Overlay(t.GetComponent<MeshFilter>(),"weathered_brown_planks",2,.57f);return;}
-        if(!(id.Contains("Body")||id.Contains("Knight")||id.Contains("Right")||id.Contains("Left")||id.Contains("Barrel")||id.Contains("Toe")||id.Contains("Heel")||id=="Standard"))return;
+        bool chased=id.StartsWith("Kastrioti");
+        if(chased&&(id.EndsWith("Head")||id.EndsWith("Whiskers")||id.EndsWith("Mail")||id.EndsWith("Beard")||id.EndsWith("Cloak")||id.EndsWith("Mantle")||id.EndsWith("Sabre")))return;
+        if(!chased&&!(id.Contains("Body")||id.Contains("Knight")||id.Contains("Right")||id.Contains("Left")||id.Contains("Barrel")||id.Contains("Toe")||id.Contains("Heel")||id=="Standard"))return;
+        bool keyed=id.StartsWith("Hood")||id.StartsWith("Bow")||id.StartsWith("Veteran")||
+            id.StartsWith("Guard")||id.StartsWith("Chief")||id.StartsWith("Lord")||id=="Standard";
         if(!costume.TryGetValue(mesh,out var copy)){
             var v=mesh.vertices;var n=mesh.normals;var rgb=mesh.colors32;var uv=new Vector2[v.Length];
             for(int i=0;i<v.Length;i++){
                 var p=v[i];Color c=rgb[i];uv[i]=Projection(p,n[i])/.68f;
                 float f=1.37f+.225f*n[i].y;
                 float a=(c.b>=c.r*.87f)?.44f:.29f;
+                if(chased)a=c.r>c.g*1.86f?.042f:.175f;
+                else if(keyed)a=c.r>c.g*1.6f||c.b>c.r*1.6f?.084f:.214f;
                 rgb[i]=new Color(c.r*f,c.g*f,c.b*f,a);
                 v[i]+=n[i]*.0019f;
             }
             copy=new Mesh{name=id+" wear",indexFormat=IndexFormat.UInt32};
-            copy.vertices=v;copy.uv=uv;copy.colors32=rgb;copy.triangles=mesh.triangles;
+            copy.vertices=v;copy.normals=n;copy.uv=uv;copy.colors32=rgb;copy.triangles=mesh.triangles;
             costume[mesh]=copy;
         }
         RenderDetail(t,copy,"rusty_metal_02");

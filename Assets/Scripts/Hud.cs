@@ -8,10 +8,65 @@ public partial class Siege{
     GUIStyle label,input;
     float scale;
     static Color Hex(string str){ColorUtility.TryParseHtmlString("#"+str,out var c);return c;}
-    static readonly Color gold=Hex("E7B76A"),cream=Hex("FFF1CF"),dim=Hex("DFCEAD"),deep=Hex("130F19"),dark=Hex("241925"),white=Color.white;
+    static readonly Color gold=Hex("E6BC7E"),cream=Hex("FFF4E2"),dim=Hex("E0D2BD"),deep=Hex("19161C"),dark=Hex("2A2126"),white=Color.white;
     Texture2D Ramp(string a,string b){
         var t=new Texture2D(1,64);t.wrapMode=TextureWrapMode.Clamp;
         for(int i=0;i<64;i++)t.SetPixel(0,i,Color.Lerp(Hex(b),Hex(a),i/63f));t.Apply();return t;
+    }
+    // HUD feedback state. The HUD clock follows capture/smoke at 30 fps and freezes when paused.
+    bool reducedMotion;
+    public bool ReducedMotion{
+        get=>reducedMotion;
+        set{
+            if(reducedMotion==value)return;
+            reducedMotion=value;hudHitAt=-999f;hudHealAt=-999f;
+        }
+    }
+    bool HudStaged=>capture&&Time.timeScale<=0f;
+    float hudNow,hudFlash,hudHealFlash;
+    int hudMotionFrame=-1;
+    float hudHitAt=-999f,hudHealAt=-999f,hudHitPower=1f;
+    float hudBar=1f,hudGhost=1f,hudGhostHold;
+    int hudSeenHp=-1,hudSeenMax=-1,hudHookTo=int.MinValue;
+    bool hudHookSet;
+    float hudPointsShown;int hudSeenPoints=-1;
+    float hudBannerAt=-999f,hudBannerEnd=-999f;int hudBannerWave;bool hudBannerBoss;
+    float hudNoticeAt=-999f,hudNoticeEnd=-999f;string hudNoticeText="";bool hudNoticeAlarm;
+    float hudRewardAt=-999f,hudRewardEnd=-999f;string hudRewardText="";
+    string hudLegacyText="";float hudLegacyAt=-999f,hudLegacyEnd=-999f,hudLegacyUntil=-999f;
+    string hudStripKey="",hudStripText="";int hudStripStyle;float hudStripAt=-999f,hudStripEnd=float.PositiveInfinity;bool hudStripEvent;
+    // Event hooks for Siege.cs. If a hook is never wired, the HUD still polls hp, Pikë and Say().
+    public void HudGateHit(int oldHp,int newHp){
+        float now=hudNow,max=Max(1,maxHp);
+        float oldR=Clamp01((float)oldHp/max),newR=Clamp01((float)newHp/max);
+        // Only wait for a change the HUD has not observed yet; a late hook still flashes.
+        hudHookTo=newHp;hudHookSet=hp!=newHp||hudSeenHp!=newHp;
+        if(newHp<oldHp){
+            hudGhost=Max(hudGhost,oldR);
+            hudGhostHold=ReducedMotion?.20f:.42f;
+            hudHitAt=now;
+            hudHitPower=Clamp01(.55f+(oldHp-newHp)/max*2.2f);
+            hudHealAt=-999f;
+        }else if(newHp>oldHp){
+            hudGhost=Max(hudGhost,newR);hudGhostHold=0f;
+            hudHealAt=now;hudHitAt=-999f;
+        }
+    }
+    public void HudWaveBanner(int wave,bool boss=false,float seconds=0f){
+        float now=hudNow;
+        hudBannerAt=now;hudBannerEnd=now+(seconds>0f?seconds:boss?3.2f:2.8f);
+        hudBannerWave=wave;hudBannerBoss=boss;
+    }
+    public void HudNotice(string text,bool alarm=false,float seconds=2.8f){
+        if(string.IsNullOrEmpty(text))return;
+        float now=hudNow;
+        hudNoticeAt=now;hudNoticeEnd=now+Max(.4f,seconds);hudNoticeText=text;hudNoticeAlarm=alarm;
+    }
+    public void HudReward(string text,float seconds=3f){
+        if(string.IsNullOrEmpty(text))return;
+        float now=hudNow;
+        hudRewardAt=now;hudRewardEnd=now+Max(.4f,seconds);
+        hudRewardText=text.StartsWith("Shpërblim")||text.StartsWith("Shperblim")?text:"Shpërblim · "+text;
     }
     void InitHud(){
         body=Resources.Load<Font>("NotoSans-Bold");title=Resources.Load<Font>("Almendra-Bold");
@@ -21,8 +76,10 @@ public partial class Siege{
             disc.SetPixel(i%128,i/128,new Color(1,1,1,Clamp01(63-Sqrt(dx*dx+dy*dy))));
         }
         disc.Apply();
-        navy=Ramp("162C39","0B1724");red=Ramp("B92C20","66101D");metal=Ramp("FFE2A0","B97938");PrepareBattleHud();
+        navy=Ramp("253640","172631");red=Ramp("A83A34","6B2327");metal=Ramp("F1D5A0","AE7C45");PrepareBattleHud();
         veil=Ramp("08132300","10121CFD");haze=Ramp("0517268C","09182900");
+        // Capture and smoke runs stay deterministic; the pause toggle persists for real play.
+        ReducedMotion=!capture&&!smoke&&PlayerPrefs.GetInt("ReducedMotion",0)==1;
     }
     void Fill(float x,float y,float w,float h,Color c,Texture tex=null){
         if(w<=0||h<=0)return;
@@ -50,7 +107,7 @@ public partial class Siege{
         Fill(x,y,w,h,white,metal);Fill(x+3,y+3,w-6,h-6,deep);Fill(x+6,y+6,w-12,h-12,white,tex?tex:navy);
         foreach(int s in new[]{-1,1})foreach(int t in new[]{-1,1})Gem(x+w*.5f+s*(w*.5f-6),y+h*.5f+t*(h*.5f-6),7,gold);
     }
-    static readonly Color[] houses={Hex("AB2227"),Hex("204D6B"),Hex("17605C"),Hex("654577")};
+    static readonly Color[] houses={Hex("A53A36"),Hex("2C5670"),Hex("2C6762"),Hex("665077")};
     void Crest(int id,float x,float y,float r,bool active){
         var trim=active?Hex("FFE4A3"):Hex("98794E");
         var ink=active?cream:dim;
@@ -104,7 +161,7 @@ public partial class Siege{
         for(int i=0;i<4;i++){
             float x=140+i*115;
             Crest(i,x,1646,i==portrait?51:43,i==portrait);
-            if(Tap(x-55,1589,110,112)){portrait=i;Play(bell,.19f);}
+            if(Tap(x-55,1589,110,112)){portrait=i;Play(AudioCue.UiClick,.8f);}
         }
         Fill(592,1598,394,96,Hex("081321BE"));Fill(592,1692,394,3,gold);
         input.fontSize=42;
@@ -128,12 +185,21 @@ public partial class Siege{
         Text(153,198,510,69,paused?"Pauzë":"Porta ra",53,cream,-1,true);
         if(paused){
             Text(153,267,518,48,"Mbaj shtypur murin ose tastin Space",28,quiet,-1);
-            Panel(50,357,296,88,red);
-            Text(58,355,280,88,"Vazhdo",36,cream);
-            if(Tap(50,357,296,88)){paused=false;sound.UnPause();}
-            Panel(368,357,305,88);
-            Text(376,355,289,88,mute?"Aktivizo zërin":"Fik zërin",31,gold);
-            if(Tap(368,357,305,88))Mute();
+            Rect resume=BattleLayout.PauseToggles[0],voice=BattleLayout.PauseToggles[1],motion=BattleLayout.PauseToggles[2];
+            Panel(resume.x,resume.y,resume.width,resume.height,red);
+            Text(resume.x,resume.y-2,resume.width,resume.height,"Vazhdo",34,cream);
+            if(Tap(resume.x,resume.y,resume.width,resume.height)){paused=false;audio.Pause(false);}
+            Panel(voice.x,voice.y,voice.width,voice.height);
+            Text(voice.x,voice.y-2,voice.width,voice.height,mute?"Aktivizo zërin":"Fik zërin",28,gold);
+            if(Tap(voice.x,voice.y,voice.width,voice.height))Mute();
+            Panel(motion.x,motion.y,motion.width,motion.height);
+            Text(motion.x,motion.y+10,motion.width,28,"LËVIZJA",18,gold);
+            Text(motion.x,motion.y+36,motion.width,44,ReducedMotion?"E reduktuar":"Normale",28,ReducedMotion?cream:quiet);
+            if(ReducedMotion)Fill(motion.x+24,motion.y+motion.height-11,motion.width-48,2,gold);
+            if(Tap(motion.x,motion.y,motion.width,motion.height)){
+                ReducedMotion=!ReducedMotion;
+                if(!capture&&!smoke){PlayerPrefs.SetInt("ReducedMotion",ReducedMotion?1:0);PlayerPrefs.Save();}
+            }
         }else{
             Text(153,269,525,48,"Sulme të përballuara  "+(wave-1)+"    ·    Rekordi  "+record,29,gold,-1);
             Ranks();
@@ -142,6 +208,125 @@ public partial class Siege{
             Text(347,398,330,62,CeilToInt(timer)+" s",46,gold);
         }
     }
+    void UpdateHudMotion(float dt){
+        float now=hudNow;
+        float life=Clamp01((float)hp/Max(1,maxHp));
+        if(hudSeenHp<0||hudSeenMax<0){
+            hudSeenHp=hp;hudSeenMax=maxHp;hudBar=life;hudGhost=life;hudGhostHold=0f;
+        }else if(hp!=hudSeenHp||maxHp!=hudSeenMax){
+            float oldLife=hudSeenMax>0?Clamp01((float)hudSeenHp/hudSeenMax):life;
+            bool hooked=hudHookSet&&hp==hudHookTo;
+            if(!hooked){
+                // Polling fallback: keep the number honest and still show what was just lost.
+                hudBar=life;
+                if(life<oldLife-.0005f){
+                    if(HudStaged)hudGhost=life;
+                    else{
+                        hudGhost=Max(hudGhost,oldLife);
+                        hudGhostHold=ReducedMotion?.20f:.42f;
+                        hudHitAt=now;
+                        hudHitPower=Clamp01(.55f+(oldLife-life)*1.8f);
+                        hudHealAt=-999f;
+                    }
+                }else if(life>oldLife+.0005f){
+                    hudGhost=Max(hudGhost,life);hudHealAt=now;hudHitAt=-999f;
+                }
+            }
+            hudSeenHp=hp;hudSeenMax=maxHp;hudHookSet=false;
+        }
+        if(ReducedMotion){
+            hudBar=life;
+            if(hudGhost<life)hudGhost=life;
+        }else{
+            hudBar=hudBar<life?Min(life,hudBar+dt*2.4f):Max(life,hudBar-dt*2.8f);
+        }
+        if(hudGhostHold>0f)hudGhostHold=Max(0f,hudGhostHold-dt);
+        else hudGhost=MoveTowards(hudGhost,life,dt*(ReducedMotion?3.2f:1.7f));
+        hudGhost=Clamp01(Max(hudGhost,hudBar));
+        float hitAge=now-hudHitAt;
+        hudFlash=hitAge>=0f&&hitAge<.36f?Clamp01(1f-hitAge/.36f)*hudHitPower*(ReducedMotion?.35f:1f):0f;
+        float healAge=now-hudHealAt;
+        hudHealFlash=healAge>=0f&&healAge<.45f?Clamp01(1f-healAge/.45f)*(ReducedMotion?.25f:1f):0f;
+        if(hudSeenPoints<0||points<hudSeenPoints||points/2500!=hudSeenPoints/2500||ReducedMotion){
+            hudPointsShown=points;
+        }else if(points!=hudSeenPoints){
+            hudPointsShown=Lerp(hudPointsShown,points,1f-Exp(-12f*dt));
+            if(Abs(points-hudPointsShown)<.6f)hudPointsShown=points;
+        }
+        hudSeenPoints=points;
+        UpdateHudStrip(now,life);
+    }
+    void UpdateHudStrip(float now,float life){
+        float exitDur=ReducedMotion?.10f:.22f;
+        bool danger=life<=.25f;
+        if(!string.IsNullOrEmpty(notice)&&noticeUntil>clock){
+            if(notice!=hudLegacyText||noticeUntil>hudLegacyUntil+.001f)hudLegacyAt=now;
+            hudLegacyText=notice;hudLegacyUntil=noticeUntil;
+            hudLegacyEnd=now+Max(0f,noticeUntil-clock);
+        }
+        bool legacy=!string.IsNullOrEmpty(notice)&&noticeUntil>clock;
+        string key=null,text="";int style=HudNoteInfo;float end=float.PositiveInfinity;bool isEvent=false,urgent=false;
+        if(mode==Mode.Stand){
+            key="stand";style=HudNoteAlarm;
+            text="Qëndresa   "+orders+"/10     ·     "+CeilToInt(timer)+" s";
+        }else if(mode==Mode.Interval){
+            key="interval";style=danger?HudNoteAlarm:HudNoteInfo;
+            text="Sulmi "+(wave+1)+"   ·   "+CeilToInt(timer)+" s";
+        }else if(mode==Mode.March){
+            float best=float.NegativeInfinity;
+            if(now<hudBannerEnd){
+                float score=hudBannerAt*100f+(hudBannerBoss?3f:1f);
+                if(score>best){
+                    best=score;key="wave:"+hudBannerAt.ToString("R");
+                    text="Sulmi "+hudBannerWave+" · "+(hudBannerBoss?"KOMANDANTI ARMIK":"Vala e re");
+                    style=hudBannerBoss?HudNoteBoss:HudNoteWave;end=hudBannerEnd;
+                    isEvent=true;urgent=hudBannerBoss;
+                }
+            }
+            if(now<hudNoticeEnd){
+                float score=hudNoticeAt*100f+(hudNoticeAlarm?4f:0f);
+                if(score>best){
+                    best=score;key="notice:"+hudNoticeAt.ToString("R");
+                    text=hudNoticeText;style=hudNoticeAlarm?HudNoteAlarm:HudNoteInfo;end=hudNoticeEnd;
+                    isEvent=true;urgent=hudNoticeAlarm;
+                }
+            }
+            if(now<hudRewardEnd){
+                float score=hudRewardAt*100f+2f;
+                if(score>best){
+                    best=score;key="reward:"+hudRewardAt.ToString("R");
+                    text=hudRewardText;style=HudNoteReward;end=hudRewardEnd;
+                    isEvent=true;urgent=false;
+                }
+            }
+            // Let an ending banner finish its exit before a persistent message takes over.
+            bool exitingEvent=key==null&&hudStripEvent&&hudStripKey.Length>0&&now>=hudStripEnd&&now<hudStripEnd+exitDur;
+            // Low gate health outranks routine banners and rewards; alarm and boss warnings outrank it.
+            if(HudStaged&&danger){
+                key="danger";text="Porta në rrezik!";style=HudNoteAlarm;end=float.PositiveInfinity;isEvent=false;
+            }else if(danger&&(key==null||!urgent)){
+                if(!exitingEvent){key="danger";text="Porta në rrezik!";style=HudNoteAlarm;end=float.PositiveInfinity;isEvent=false;}
+            }else if(key==null&&legacy&&!exitingEvent){
+                key="legacy:"+hudLegacyAt.ToString("R");
+                text=hudLegacyText;
+                style=hudLegacyText.Contains("KOMANDANT")||hudLegacyText.Contains("rrezik")?HudNoteAlarm:HudNoteInfo;
+                end=hudLegacyEnd;
+            }
+        }
+        // Let a timed banner finish its exit before falling back to a persistent message.
+        bool keep=hudStripEvent&&hudStripKey.Length>0&&now<hudStripEnd+exitDur;
+        if(key!=null){
+            if(key!=hudStripKey){
+                hudStripKey=key;hudStripText=text;hudStripStyle=style;hudStripAt=now;hudStripEnd=end;hudStripEvent=isEvent;
+            }else{
+                hudStripText=text;hudStripStyle=style;hudStripEnd=end;hudStripEvent=isEvent;
+            }
+        }else if(!keep&&hudStripKey.Length>0){
+            if(float.IsPositiveInfinity(hudStripEnd))hudStripEnd=now;
+            if(now>=hudStripEnd+exitDur){hudStripKey="";hudStripEvent=false;}
+        }
+    }
+    readonly List<Rect> damageLabels=new();
     void Effects(){
         ChargeEffects();
         foreach(var arrow in arrows){
@@ -152,11 +337,24 @@ public partial class Siege{
             Line(Curve(Max(0,u-.23f)),a,3,new Color(1,.86f,.46f,.63f));
             Line(a,b,7,Hex("8F4B16"));Line(a,b,4,Hex("FFEA91"));Gem(b.x,b.y,12,white);
         }
+        damageLabels.Clear();
         foreach(var p in pops){
             float t=(clock-p.at)/.58f;if(t>1)continue;
-            float x=p.point.x,y=p.point.y-50*t-22;
-            Text(x-69,y-16,142,44,p.damage.ToString(),31,deep);
-            Text(x-70,y-19,140,44,p.damage.ToString(),31,cream);
+            bool sweep=p.id==-1;
+            string number=p.damage.ToString();
+            int size=sweep?34:27;
+            float width=number.Length*size*.62f+10;
+            float x=Clamp(p.point.x,width/2,1080-width/2);
+            var box=new Rect(x-width/2,p.point.y-50*t-62,width,39);
+            // Reserve space for older labels first and keep the health bar clear.
+            for(int i=0;i<damageLabels.Count;i++){
+                var other=damageLabels[i];
+                if(box.Overlaps(other)){box.y=other.y-box.height-2;i=-1;}
+            }
+            damageLabels.Add(box);
+            Text(box.x+2,box.y+3,width,39,number,size,deep);
+            Text(box.x-1,box.y-1,width,39,number,size,deep);
+            Text(box.x,box.y,width,39,number,size,sweep?gold:cream);
             for(int k=0;k<5;k++)Gem(x+Cos(5*k)*74*t,p.point.y+40+Sin(5*k)*60*t,10*(1-t),gold);
         }
         foreach(var e in army)if(e.boss||e.hp<e.total){
@@ -177,6 +375,7 @@ public partial class Siege{
         Fill(498,1085,144,3,gold);Fill(498,1227,144,3,gold);Fill(498,1085,3,145,gold);Fill(639,1085,3,145,gold);
     }
     void OnGUI(){
+        if(study)return;
         if(portraitView&&!paused&&!inspecting)return;
         if(follow&&charging&&lead>=2&&!paused&&!inspecting)return;
         label??=new GUIStyle{clipping=TextClipping.Clip,richText=false,wordWrap=false};
@@ -189,6 +388,11 @@ public partial class Siege{
         var save=GUI.matrix;
         GUI.matrix=Matrix4x4.TRS(new Vector3(rect.x,Screen.height-rect.yMax,0),Quaternion.identity,Vector3.one*scale);
         if(inspecting||(mode!=Mode.Ready&&viewBlend>.006f)){GUI.matrix=save;return;}
+        if(hudMotionFrame!=Time.frameCount&&!paused){
+            hudMotionFrame=Time.frameCount;
+            float dt=capture||smoke?1f/30f:Clamp(Time.unscaledDeltaTime,0f,.1f);
+            hudNow+=dt;UpdateHudMotion(dt);
+        }
         if(mode!=Mode.Ready)Effects();
         if(paused||mode==Mode.Result)Overlay();
         else if(mode==Mode.Ready)Lobby();else MatchHud();

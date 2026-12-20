@@ -1,16 +1,40 @@
 # Mbro Krujën · Realism experiment
 
-Run **Realms/MbroKrujen.exe** or extract **MbroKrujen-Realism.zip** and launch the executable inside. Keep all adjacent files. The original color version remains in the 1.0 folder at the Git tag `color-edition`. Both previews share local Unity preferences, including your name and high score.
+Run **Realms/MbroKrujen.exe** for the current hero update. The older **MbroKrujen-Realism.zip** predates the marksmen. Keep all adjacent files. The original color version remains in the 1.0 folder at the Git tag `color-edition`. Both previews share local Unity preferences, including your name and high score.
 
-[Compare five scenes offline](Review/Color-vs-Realism.html) · [Watch the experimental build](Review/MbroKrujen.mp4)
+[Compare before and after](Review/SoftLight.html) · [Watch the battle](Review/MbroKrujen.mp4) · [1080×1920 pack](Review/1080x1920/MbroKrujen.mp4) · [Read the art bible](Documentation/ArtBible.md)
 
-This branch tests weathered materials, more detailed faces, beards and armor, leafy trees, a photographed sky, torchlight and atmospheric depth. Its characters still have stylized proportions and rigid joints. The experimental player uses the original Unity lighting shader and an extra texture layer. It has no full PBR or cinematic depth-of-field pass. See [credits](Art/Credits.md) for asset sources. 
+Crimson defenders and blue attackers use separate cloth and metal colors. The stone behind the archers has a softer texture. F10 retains the independent portrait lighting. Each sword sweep shows its total damage above the formation.
+
+The production pass added screen-space ambient occlusion, lit scan overlays with derived normal maps (`Scan.shader`), close-up set dressing that removes the old floating keep/town patch in hero and cavalry shots, gate embers and drifting pollen, animated HUD feedback with a delayed damage ghost, an adaptive four-stem score and 13 procedural cue types, and a reduced-motion option. The **soft-daylight look pass** then replaced ACES with Neutral tonemapping, raised the sky fill, lowered contrast/saturation/vignette/grain, pulled grass toward sage and olive with dry patches, roofs toward clay, muted the cloth and steel dyes, softened the shader speculars and SSAO, and re-inked the HUD from near-black navy to warm slate with antique-gold rims. The **Qeni i Sharrit pass** replaced the puppy-like hound with a huge charcoal mountain dog and added two hound cues (15 procedural cue types). Characters still use stylized proportions and rigid procedural joints, and the portrait inspection camera is the only shallow depth-of-field pass. See [credits](Art/Credits.md) for asset sources, [the soft-light comparison](Review/SoftLight.html) for before/after rates and [production readiness](Documentation/Production-Readiness.md) for verification and remaining limits.
+
+## Battle camera
+
+Press **F9** while a hero is active to follow the fight in slow motion. Scroll down to see more of the battlefield, scroll up to move closer, and click the mouse wheel to reset the distance. The camera frames the hero and the front rank along the road. It anticipates Skënderbeu’s landing and briefly cuts behind Isa or Adem during a special volley. Reduced motion keeps a steady field of view and skips the reverse angle and camera shake. **F10** starts with a full figure and lets you zoom in manually.
+
+[Watch all three heroes](Review/Battle-Camera.mp4)
+
+## Isa Boletini and Adem Jashari
+
+Press **I** during a wave for Isa Boletini or **J** for Adem Jashari (Komandanti Legjendar). **F8** selects Skënderbeu. Each shortcut replaces the active human hero and leaves the score unchanged. **F9** toggles slow-motion follow. In **F10** portrait mode, use **I**, **J** or **F8** to inspect any of the three without affecting the match. Drag to orbit and scroll to zoom.
+
+Isa arrives at 65,000 points for 20 seconds. He alternates revolvers for four quick shots. His crossfire fires up to ten times. Adem arrives at 100,000 points for 30 seconds. He fires ten-round bursts and drops into a low stance for a barrage of up to 22 rounds. Both heroes switch targets during a volley and stop when the road is clear. Isa can defeat a commander in two direct hits and Adem in four. A special replaces every third volley or triggers when attackers reach the gate. The existing repeat reward at 110,000 points summons Isa for 20 seconds. The three human heroes share the same 2.06195 root scale. Headgear, pose and crouch affect visible height.
+
+Run `-smoke` to compare the heroes against 30 wave-18 attackers, including a commander. The test disables supporting fire, oil and reinforcements. The log records game seconds to clear the road and shots fired in the first three seconds.
+
+Run the player with `-isa` or `-adem` for 420 review frames and timed audio under `Review/Isa` or `Review/Adem`. Run `-portrait` for inspection stills. To rebuild the mesh library, run `blender -b -t 6 -P Art/Legends.py` from the project root, then run `./UpdatePlayer.ps1`. The new procedural source is `Art/Marksmen.py`.
+
+[Isa in battle](Review/Isa-Boletini.mp4) · [Adem in battle](Review/Adem-Jashari.mp4)
 
 ## Skënderbeu
 
-Press Enter to play. **F8** summons Skënderbeu for 20 seconds without adding points. Use **F9** to follow him and F9 again to return. The automatic unlock at 45,000 points uses this same model. The hero stands at the gate until he finds an enemy, then runs to intercept the leading attacker. His sweeping sword attack can hit several opponents.
+Press **F10** from the menu or during battle to inspect the hero. Drag to orbit and scroll to zoom. Press **F10** or **Esc** to return. The match and summon timer wait while the portrait is open. [See the profile](Review/Kastrioti-Profile.png), [front view](Review/Kastrioti-Front.png), [three-quarter view](Review/Kastrioti.png) or [full figure](Review/Figure.png).
 
-[Skënderbeu in battle](Review/Skenderbeu.mp4) · [Close-up](Review/Skenderbeu.png)
+Press Enter and give enemies about five seconds to reach the road. **F8** summons Skënderbeu for 20 game seconds without adding points. **F9** follows him in slow motion. Press it again to return to the battle camera. The first automatic summon is at 45,000 points.
+
+Skënderbeu stands 10% taller than the previous version (26.5% above his original scale) and braces a round, gilded shield on his left forearm. Its crimson field and black double-headed eagle reuse the banner and cavalry-shield heraldry. He patrols the road between groups, reacts to spawns on the next simulation tick and intercepts the front rank from the gate side. He saves his dash for the last stretch, once the troops are coming into view. His cuts hit all lanes within 11.5 units, his double spin reaches 13 units and the winged landing clears a 16-unit radius. Each contact deals at least 63% of a soldier’s maximum health or 52% of a commander’s. The slam defeats every exposed enemy in range. He commits to each swing while you keep firing from the wall. Between fights he lowers the sword, scans the road and backs away in guard before turning.
+
+[Skënderbeu in battle](Review/Skenderbeu.mp4) · [Close-up](Review/Skenderbeu.png) · [1080×1920 battle](Review/1080x1920/Skenderbeu.mp4)
 
 The game applies the final lighting, mountain mesh, tree placement and material colors at runtime. Use Play mode to see them.
 
@@ -20,7 +44,13 @@ Press Enter to start a match. Let enemies advance for about five seconds, then p
 
 The captain leads on an ivory mount. Two pairs on bay and dark horses cover the flanks. Each rider can hit each opponent once and deals 720 times the current damage multiplier plus 12% of the opponent's maximum health, reduced to 2.5% for commanders. Survivors are pushed back. The score panel credits individual archers for their own shots. Cavalry damage belongs to the team.
 
-[Charge clip](Review/Cavalry.mp4) · [Captain](Review/Ride209.png) · [Formation](Review/Ride284.png)
+[Charge clip](Review/Cavalry.mp4) · [Captain](Review/Ride209.png) · [Formation](Review/Ride284.png) · [1080×1920 charge](Review/1080x1920/Cavalry.mp4)
+
+## Qeni i Sharrit
+
+The Qeni i Sharrit reward (35,000 points and later non-upgrade milestones) sends a huge charcoal mountain dog into the lane. It is a dog, not a beast: broad shepherd head, tan points, pale chest, one torn ear, a studded leather collar and a broken chain. Its beat is **Stalk → Crouch → Pounce → Crush → Devour → Howl**. The landing crushes the surrounding rank and pins the lead soldier or a nearby commander; an ordinary soldier is held under the jaws, shaken and swallowed, adding 1.1 seconds to the rampage. Commanders are never swallowed; they take a crush and a mauling instead. The crush and howl inflict **Terror**: terrified enemies stop advancing, cannot strike the gate, back away and cower. Each meal extends the hound's stay from 8.5 seconds up to a 14.5-second cap. Press **F9** while the hound is active to follow the kill.
+
+[Hound clip](Review/Qeni/Qeni.mp4) · [Four-beat sheet](Review/Qeni-Beat.png) · [Stalk](Review/Qeni-Stalk.png) · [Pounce](Review/Qeni-Pounce.png) · [Feed](Review/Qeni-Feed.png) · [Howl](Review/Qeni-Howl.png) · [Design notes and tuning](Documentation/Qeni-i-Sharrit.md)
 
 ## Inspect the scene
 
@@ -30,11 +60,11 @@ Press **F5** on the opening screen or during a match. Drag to orbit or pitch the
 
 ## Play
 
-Choose one of four crests, edit your name, then select **Fillo mbrojtjen** or press Enter. Hold Space or hold the wall to fire a volley every 0.8 seconds. Escape pauses. M toggles audio. At zero gate health, order ten volleys within 45 seconds to recover once. A second collapse ends the match. Results last five seconds.
+Choose one of four crests, edit your name, then select **Fillo mbrojtjen** or press Enter. Hold Space or hold the wall to fire a volley every 0.8 seconds. Escape pauses. M toggles sound and the adaptive score. The pause panel has three controls inside the same battle panel: **Vazhdo**, **Fik zërin / Aktivizo zërin**, and **LËVIZJA** (`Normale` / `E reduktuar`). Reduced motion softens screen shake, hit-stop, flashes and HUD animation and is remembered between sessions. At zero gate health, order ten volleys within 45 seconds to recover once. A second collapse ends the match. Results last five seconds.
 
-The HUD is in Albanian. Jeta e portës shows gate health, Sulmi the wave, Armiq the remaining enemies including queued units, Rekordi the best wave, Mbrojtësit the leaders by effective damage, and Pikë progress toward the next team reward.
+The HUD is in Albanian. Jeta e portës shows gate health, Sulmi the wave, Armiq the remaining enemies including queued units, Rekordi the best wave, Mbrojtësit the leaders by effective damage, and Pikë progress toward the next team reward. Rewards, wave starts and boss warnings now enter through one clipped notice strip; a red ghost segment shows recent gate damage.
 
-The combat panel occupies x 20–704 and y 190–480 in the 1080 × 1920 design. The temporary notice ends at y 540. The top strip, right panel, side gutters and lower action areas remain clear of essential HUD controls. F1 shows these boundaries.
+The combat panel occupies x 20–704 and y 190–480 in the 1080 × 1920 design. The temporary notice ends at y 540. The top strip, right panel, side gutters and lower action areas remain clear of essential HUD controls. F1 shows these boundaries. The production pass keeps these safe areas unchanged; the three pause controls sit at x 48–672 and y 354–442 inside the combat panel, and the notice slides are clipped by `GUI.BeginGroup`. The build checks the layout on 360 × 640, 1080 × 1920, 1080 × 2340 (9:19.5), 1080 × 2400 (9:20) and an inset 1040 × 2120 safe area at (20, 94).
 
 The solo preview occupies 42 of the 96 sockets with one local player and 41 simulated allies. Manual orders contribute 10 points times the scene's Credit Scale, currently 10 for testing. Set it to 1 for the reference rate. Every third wave includes a boss.
 
@@ -42,21 +72,22 @@ The solo preview occupies 42 of the 96 sockets with one local player and 41 simu
 
 Open this directory in **Unity 6000.7.1f1** with Universal RP **17.7.0** and Windows build support. Load **Assets/Kruje.unity**. Expand District for the individual terrain, wall, vegetation, ridge, banner and town meshes. They are present in edit mode. The preview gate is an EditorOnly object. Play mode replaces it with a responsive oak gate and populates the units. Use a 9:16 Game view.
 
-**Kruje → Build Windows** builds the saved scene into Windows. The batch entry point is Forge.Windows. The separate Forge.AssembleAndBuild command regenerates the scene hierarchy from the import and overwrites scene edits. Reserve it for a full reconstruction.
+**Kruje → Build Windows** builds the saved scene into Windows. The batch entry point is Forge.Windows. The separate Forge.AssembleAndBuild command regenerates the scene hierarchy from the import and overwrites scene edits. Reserve it for a full reconstruction. The build copies `Play.txt` and both font licences beside the player; sync `Windows/` to `Realms/` after a successful build to refresh the playable preview.
 
-- **Assets/Scripts/ArtDirection.cs** controls the atmospheric color grade, mountain ridges, vegetation, stone weathering and cavalry pigments.
+- **Assets/Scripts/ArtDirection.cs** controls the soft-daylight grade (Neutral tonemapping, warm white balance, lifted shadows, reduced vignette/grain, portrait Bokeh DoF), SSAO, bloom, mountain ridges, vegetation, stone weathering, company dyes and cavalry pigments.
+- **Assets/Scripts/Weathering.cs** and **Assets/Resources/Scan.shader** turn the Poly Haven scans into lit detail overlays with derived normal maps and calibrate the sky tint and ground-overlay colours; the script-only preview falls back to `Sprites/Default`.
 - **Assets/Scripts/Cavalry.cs** animates the lancers, steers the formation, resolves collisions and controls the follow camera.
-- **Assets/Scripts/Valley.cs** contains the camera, road sampling, mesh loading and character poses.
-- **Assets/Scripts/Siege.cs** contains the simulation, camera controls, scoring, progression, sound cues and tests.
-- **Assets/Scripts/BattleHud.cs** defines the battle layout, safe-zone checks, heraldic badges and health and reward bars.
-- **Assets/Scripts/Hud.cs** draws the heraldic crests, controls and impact feedback.
+- **Assets/Scripts/Valley.cs** contains the camera, road sampling, mesh loading and varied mass-unit poses; **Stage.cs** parks the upper town/keep only while the hero or cavalry follow camera is actually running; **Ambience.cs** adds gate embers and drifting pollen.
+- **Assets/Scripts/Siege.cs** contains the simulation, camera controls, scoring, progression, impact feedback and tests. **Kastrioti.cs**, **EagleRig.cs**, **EagleEffects.cs** and **Portrait.cs** own the hero, blade wake, wings and portrait inspection. **Qeni.cs** and **QeniRig.cs** own the Mountain Hound reward, its six-beat state machine, Terror status, follow camera and thirteen-part rig.
+- **Assets/Scripts/AudioLayer.cs** synthesises the cue bank and four adaptive music stems at startup, mixes them through a soft limiter on the listener and exposes offline mix hooks for the review WAV.
+- **Assets/Scripts/BattleHud.cs** defines the battle layout, safe-zone checks, heraldic badges, health/reward bars and notice strip; **Hud.cs** draws the crests, lobby, pause controls, damage labels and feedback hooks.
 - **Assets/Editor/DistrictImporter.cs** converts the Blender export into imported Unity meshes. The scene uses stable mesh names as asset identifiers.
 
 ## Work in Blender
 
 Open **Art/District.blend** in Blender 5.2.3. The landscape and architecture use a corner color layer called Pigment. The road follows a distance attribute called Road on the hillside mesh. Edit the meshes, keep those attributes, save and re-export from this project root with `blender -b Art/District.blend -P Art/ExportDistrict.py`. Apply new modifiers before exporting. Unity reimports Assets/District.fort on refresh. Drag any newly added mesh objects into the scene from the imported asset.
 
-**Art/Legends.blend** contains the new soldiers, Skënderbeu, the enemy standard, fir trees, undergrowth and carved gate details. Run `blender -b -P Art/Legends.py` to regenerate this file and Assets/Resources/Legends.bytes from the script. This overwrites manual changes to that Blender file.
+**Art/Eagle.py** builds the articulated hero and loads **Art/Portrait.py** for his face, beard, mail, helmet, cuirass and mantle. Both run as part of the Legends export. **Art/Legends.blend** contains the new soldiers, Skënderbeu, the enemy standard, fir trees, undergrowth and carved gate details. Run `blender -b -P Art/Legends.py` to regenerate this file and Assets/Resources/Legends.bytes from the script. This overwrites manual changes to that Blender file.
 
 **Art/Cavalry.blend** holds the articulated horses, riders, shields, lances, and hinged gate. Modify the procedural source **Art/Cavalry.py** and run `blender -b -P Art/Cavalry.py` here to regenerate the master and Assets/Resources/Lancers.bytes. This replaces manual edits to Cavalry.blend.
 
@@ -64,12 +95,18 @@ Open **Art/District.blend** in Blender 5.2.3. The landscape and architecture use
 
 ## Windows player update
 
-The Realms preview uses the existing Unity Mono player and scene. The Unity Editor reported no active license for a fresh build on this machine. UpdatePlayer.ps1 builds Assembly-CSharp.dll from the project's C# files against the existing player libraries and copies the Materials folder, Lancers.bytes and Legends.bytes into Realms/MbroKrujen_Data/StreamingAssets. Close the game before using it. This script updates scripts, materials and the two mesh libraries. Use a full editor build to change scenes or shaders. The player uses the bundled Sprites/Default shader with a procedural dust texture. A full editor build loads the same meshes through Resources and uses Plume.shader.
+A full editor build (`Forge.Windows`) delivers scripts, shaders, `Scan.shader`, SSAO renderer settings, the saved scene and the mesh libraries together. Unity 6000.7.1f1 needs an active licence; on this machine Unity Hub must be running and signed in for batch mode to resolve the Personal entitlement. The build writes `Windows/MbroKrujen.exe`; copy the complete folder (without `MbroKrujen_BackUpThisFolder_ButDontShipItWithYourGame`) to `Realms/` when refreshing the preview.
 
-## Review and current limits
+`UpdatePlayer.ps1` remains a fast script-only fallback: it compiles `Assembly-CSharp.dll` against the existing player libraries and copies `Materials`, `Lancers.bytes` and `Legends.bytes` into `Realms/` (or `-Player Windows`). The player's mesh loader prefers that `StreamingAssets` copy, so the two mesh libraries refresh without a full build. It cannot deliver shader, renderer, scene or `Play.txt` changes. A preview refreshed only with that script falls back to the bundled `Sprites/Default` pass for scans and dust; it picks up the runtime grade and palette changes but not SSAO or the lit `Scan.shader`; use a full build for the production look.
 
-F1 displays frame masks and sockets. F2 awards 2,500 points, F3 forces a collapse and F4 clears the wave during combat. The build checks 14 road samples, 96 socket projections, frame fitting on five sample rectangles, damage and two later rewards. The Windows player supports scripted recovery, restart, charge, boss, queue and reset checks with `-smoke`.
+## Review, performance and current limits
 
-For a new capture run the local Windows executable visibly with `-showcase -screen-fullscreen 0 -screen-width 720 -screen-height 1280 -force-d3d11` and let it return to the menu. The review directory receives 450 frames, several stills and the mask reference. Install imageio-ffmpeg under Library/CaptureTools and run Review/Encode.ps1. Use `-ride` and `-kastrioti` instead of `-showcase` in separate runs for close-up frames before encoding. The review clips are silent. All playback assets are local.
+F1 displays frame masks and sockets. F2 awards 2,500 points, F3 forces a collapse and F4 clears the wave during combat. The build checks 14 road samples, 96 socket projections, frame fitting on five sample rectangles, HUD safe areas, damage and two later rewards. The Windows player supports scripted recovery, restart, charge, boss, queue, portrait, pursuit and hero checks with `-smoke`; the latest run passes all of them cleanly.
 
-This preview targets Windows. Characters use rigid joints, stylized materials and a dedicated Skënderbeu sword animation. The marksman interval, record monument, additional enemy families, multiplayer controls, mobile builds and hardware performance tests remain open.
+For captures, run the local Windows executable visibly with `-showcase -screen-fullscreen 0 -screen-width 720 -screen-height 1280 -force-d3d11` and let it return to the menu. The review directory receives 450 frames, stills and the mask reference. Install imageio-ffmpeg under `Library/CaptureTools` and run `Review/Encode.ps1`; pass `-Dir <folder>` to encode another folder. Use `-ride` and `-kastrioti` in separate runs for close-up frames, `-qeni` for the 720-frame hound review in `Review/Qeni/` (Encode.ps1 writes `Review/Qeni/Qeni.mp4`), and `-portrait` for the five portrait angles plus the full figure. `-showcase` captures stay silent; normal play uses the live adaptive score. `-qenitest` runs a fixed-tick hound probe with live archery and writes its result to the player log.
+
+The evidence pack keeps 720×1280 stills and clips at the root of `Review/`, a native 810×1440 9:16 pack in `Review/810x1440/`, and a 1080×1920 delivery pack in `Review/1080x1920/`. This desktop is 2560×1440, so a portrait window cannot exceed 1440 px in height: the 1080×1920 files are Lanczos-upscaled from the native 810×1440 captures, not native 1080p renders. The 9:19.5 and 9:20 safe-area cases are verified by `BattleLayout.Check` in the build; they were not visually captured because of the same display height limit.
+
+`-benchmark` runs a real-time wave-15 stress scene (42+ enemies, hero, cavalry, arrows, gate strikes, live HUD and audio, vsync and frame cap off) for 15 seconds and writes `Review/benchmark.txt`. On this machine, plugged in, the isolated 720×1280 production-pass run averages 6.98 ms/frame (143.2 fps) with p95 7.81 ms and p99 8.86 ms; the 1080×1440 run averages 7.68 ms (130.2 fps) with p95 8.31 ms and p99 8.97 ms. Steady state is well inside the 60 fps budget. The final soft-daylight build was only exercised on battery, where the Windows/Nvidia power state held the 720×1280 run at ≈60 fps (898 frames, 16.72 ms average; `Review/benchmark-battery-softlight.txt`), so the AC table above is retained as the reference; the look pass only lowers post/SSAO cost and adds no new passes. One-off hitches remain on the first combat frame (≈75–80 ms, plus a ≈25 ms follow-up) and the first gate strike (≈50 ms, plus ≈33 ms) as HUD, particle and audio paths warm up; steady-state p99 is unaffected. Audio synthesis takes ≈0.75 s in `Awake` after parallelising the four stems and 40 cue variants. Full details and the offline audio measurements are in [production readiness](Documentation/Production-Readiness.md) and [Audio-Mix.md](Documentation/Audio-Mix.md).
+
+This preview targets Windows. Characters use stylized materials and rigid procedural joints; Skënderbeu, Isa Boletini and Adem Jashari have articulated procedural rigs with deforming garments. The soft-daylight pass changes grade, shader light constants, runtime pigments and HUD ink, not meshes, animation or texture resolution; the lit scans and normal maps are a first pass rather than a full PBR pipeline. Audio was measured offline and mixed blind, not auditioned on speakers; the marksman interval, record monument, additional enemy families, multiplayer controls, mobile builds and a broader GPU/CPU profile remain open.

@@ -126,7 +126,6 @@ public partial class Siege {
     }
     Lancer[] riders;
     ParticleSystem dust;
-    AudioClip hoofbeat;
     int waiting,deployed,departed,impacts,inflicted;
     bool charging,follow;
     float lead,pace,lastCrash;
@@ -139,7 +138,6 @@ public partial class Siege {
             new Lancer(world,"Onyx",-1,14.3f,11.1f,1.07f),
             new Lancer(world,"Bay",1,19,12.7f,1.08f)
         };
-        hoofbeat=Cue(109,.173f,.29f,1.1f);
         dust=new GameObject("Hoof dust").AddComponent<ParticleSystem>();
         dust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
         var emission=dust.emission;emission.enabled=false;
@@ -190,7 +188,7 @@ public partial class Siege {
             r.struck.Clear();r.distance=lead-r.file;r.stride=r.file*.314f;
             r.turn=r.thrust=0;r.previous=Road(r,r.distance)+Vector3.back*1.55f;
         }
-        Play(horn,.55f);Say("Kalorësia   ·   5",2.5f);
+        Play(AudioCue.Horn,.9f);HudNotice("Kalorësia   ·   5",false,2.5f);
     }
     Vector3 Road(Lancer r,float d){
         var straight=route.Point(route.length)+Vector3.back*d;
@@ -198,9 +196,9 @@ public partial class Siege {
         var lateral=Vector3.Cross(Vector3.up,route.Forward(route.length-d));
         return center+lateral*(r.lane*2.24f*SmoothStep(0,1,InverseLerp(2.45f,9.75f,d)));
     }
-    void Puff(Vector3 at,Vector3 velocity,float size){
+    void Puff(Vector3 at,Vector3 velocity,float size,Color? tint=null){
         dust.Emit(new ParticleSystem.EmitParams{
-            position=at,velocity=velocity,startSize=size,startLifetime=.79f,startColor=Color.white
+            position=at,velocity=velocity,startSize=size,startLifetime=.79f,startColor=tint??Color.white
         },1);
     }
     void Trample(Lancer r,Vector3 tip){
@@ -219,11 +217,11 @@ public partial class Siege {
             int damage=RoundToInt(720*mult[tier]+foe.total*(foe.boss?.025f:.12f));
             impacts++;inflicted+=Min(foe.hp,damage);
             Hit(foe,damage,null,r);
-            if(foe.hp>0){foe.recoil=foe.boss?.74f:1.63f;foe.attack=0;}
+            if(foe.hp>0){foe.recoil=foe.boss?.74f:1.63f;foe.attack=0;foe.a.Flinch(.85f);}
             Scatter(at+Vector3.up*1.28f);
             sparks.Add((Frame.Project(at+Vector3.up*1.28f),clock));
             for(int j=0;j<8;j++)Puff(at+Vector3.up*.15f,new Vector3(3*Sin(j*2.4f),1+j*.24f,3*Cos(j*2.4f)),2.55f);
-            if(clock-lastCrash>.085f){Play(drum,.63f);Play(clash,.23f);lastCrash=clock;}
+            if(clock-lastCrash>.085f){Play(AudioCue.GateHit,.7f);Play(AudioCue.SteelHit,.8f);lastCrash=clock;}
         }
         r.thrust=MoveTowards(r.thrust,ready,dt*6);
     }
@@ -267,7 +265,7 @@ public partial class Siege {
                 var foot=r.hoof[k].position;
                 Puff(foot,Vector3.up*1.52f+r.root.right*sign*1.2f-dir*.86f,2.18f);
                 Puff(foot,Vector3.up*.72f+r.root.right*sign*.64f-dir*2.7f,1.69f);
-                if(k>=2||r.lane==0)Play(hoofbeat,r.lane==0?.25f:.103f);
+                if(k>=2||r.lane==0)Play(AudioCue.Hoof,r.lane==0?.7f:.42f);
             }
         }
         if(lead>route.length+3)follow=false;

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mbro Krujën — soft daylight pass</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b1016; --panel:#131c26; --ink:#f1e6d2; --muted:#b9a987; --gold:#e6bc7e; --line:#314255; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Georgia, "Times New Roman", serif; }
+  header { padding: 40px 28px 20px; max-width: 1500px; margin: 0 auto; }
+  h1 { font-size: clamp(30px, 5vw, 58px); margin: 0 0 10px; color: var(--gold); letter-spacing: .02em; }
+  h2 { font-size: clamp(22px, 3vw, 34px); margin: 44px 0 12px; color: var(--gold); }
+  h3 { font-size: 20px; margin: 24px 0 8px; }
+  p, li { color: var(--ink); }
+  .lede { color: var(--muted); max-width: 920px; }
+  a { color: var(--gold); }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 0 28px 60px; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 22px 0; }
+  .metric { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .metric b { display: block; font-size: 28px; color: var(--gold); }
+  .metric span { color: var(--muted); font-size: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 16px 0 28px; }
+  .pair figure { margin: 0; }
+  .pair img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid #263341; }
+  figcaption { color: var(--muted); font-size: 14px; padding: 8px 2px 2px; }
+  figcaption strong { color: var(--ink); }
+  .note { background: #1b2430; border-left: 4px solid var(--gold); padding: 12px 16px; border-radius: 6px; color: var(--muted); margin: 18px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .grid a { display: block; }
+  .grid img { width: 100%; height: auto; border-radius: 8px; border: 1px solid #263341; }
+  .wide { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid #263341; }
+  ul { padding-left: 22px; }
+  footer { color: var(--muted); border-top: 1px solid var(--line); margin-top: 40px; padding-top: 16px; font-size: 14px; }
+  @media (max-width: 760px) { .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mbro Krujën — soft daylight pass</h1>
+  <p class="lede">Same 720×1280 cameras and moments, captured from the Windows player before (the earlier ACES realism pass) and after (the soft-daylight build). The picture now uses Neutral tonemapping, lifted sky fill, less saturation and vignette, sage and olive greens, clay roofs, muted crimson/navy cloth, and a warm ink-slate HUD. Layout, controls and safe areas are unchanged.</p>
+  <p class="lede">Jump to: <a href="#stills">still comparisons</a> · <a href="#moving">moving clips</a> · <a href="Production.html">the previous production-pass page</a>.</p>
+</header>
+<div class="wrap">
+  <div class="metrics">
+    <div class="metric"><b>9.8% → 0.5%</b><span>Battle pixels below 10% luma — hard black crushes are gone</span></div>
+    <div class="metric"><b>0.45 → 0.32</b><span>median Battle saturation; overall colour stays, the neon edge goes</span></div>
+    <div class="metric"><b>12.7% → 3.6%</b><span>opening-screen pixels below 10% luma</span></div>
+    <div class="metric"><b>21 + 3</b><span>stills + clips refreshed at 720×1280, 810×1440 and 1080×1920</span></div>
+  </div>
+
+  <img class="wide" src="SoftLight-BeforeAfter.png" alt="Battle before and after the soft-daylight pass">
+
+  <h2 id="stills">What changed</h2>
+  <ul>
+    <li><strong>Grade:</strong> ACES replaced by Neutral tonemapping; battle exposure +0.09, contrast 8, saturation +3, white balance +10 / −2, vignette 0.07, grain 0.03. Portrait: exposure +0.10, contrast 10, saturation −2, vignette 0.12, grain 0.09.</li>
+    <li><strong>Light:</strong> stronger cool-neutral sky fill, less direct sun, softer albedo occlusion and specular, SSAO lowered to intensity 0.46 / radius 0.36. <code>Enamel.shader</code> and <code>Scan.shader</code> share the same constants.</li>
+    <li><strong>Colour:</strong> lime/emerald grass pulled toward sage and olive with dry patches; roofs pulled toward baked clay; crimson dye <code>#BA3B34</code>/<code>#A1262A</code> and navy <code>#2A4668</code>/<code>#3A6888</code>; muted trim and steel; calmer sky tint.</li>
+    <li><strong>HUD:</strong> the same panels, geometry and type, re-inked from near-black navy to warm slate with antique-gold rims, cream text and gentler bar ramps.</li>
+    <li><strong>Unchanged:</strong> battle and follow cameras, HUD safe areas (Panel 20/190/684/290, Notice y 488–540, Pause inside Panel, Wall 20/600/1040/550), the five mask regions, unit identities, all game logic and the 9:16 fit.</li>
+  </ul>
+
+  <h2>Battle — ranks and the road</h2>
+  <div class="pair">
+    <figure><img src="PreviousLook/Battle.png" alt="Battle before the soft-daylight pass"><figcaption><strong>Previous</strong> — ACES contrast, deep shadows, lime grass and a near-black HUD.</figcaption></figure>
+    <figure><img src="Battle.png" alt="Battle after the soft-daylight pass"><figcaption><strong>Soft daylight</strong> — open shadows, sage/olive ground, muted crimson, warm slate HUD. Ranks still read red vs blue.</figcaption></figure>
+  </div>
+
+  <h2>Opening screen</h2>
+  <div class="pair">
+    <figure><img src="PreviousLook/Start.png" alt="Start menu before the soft-daylight pass"><figcaption><strong>Previous</strong> — hard sky gradient and dark, heavy text panels.</figcaption></figure>
+    <figure><img src="Start.png" alt="Start menu after the soft-daylight pass"><figcaption><strong>Soft daylight</strong> — calm blue sky, clay roofs, sage foliage; title and start button unchanged in layout.</figcaption></figure>
+  </div>
+
+  <h2>Gatehouse close-up</h2>
+  <div class="pair">
+    <figure><img src="PreviousLook/Gatehouse.png" alt="Gatehouse before the soft-daylight pass"><figcaption><strong>Previous</strong> — high-contrast stone and vivid roof orange.</figcaption></figure>
+    <figure><img src="Gatehouse.png" alt="Gatehouse after the soft-daylight pass"><figcaption><strong>Soft daylight</strong> — limestone keeps its courses without chalk-white glare; banners stay the focal red.</figcaption></figure>
+  </div>
+
+  <h2>Cavalry follow shot</h2>
+  <div class="pair">
+    <figure><img src="PreviousLook/Ride284.png" alt="Cavalry before the soft-daylight pass"><figcaption><strong>Previous</strong> — saturated lime meadow and hard cast shadows.</figcaption></figure>
+    <figure><img src="Ride284.png" alt="Cavalry after the soft-daylight pass"><figcaption><strong>Soft daylight</strong> — readable horse and rider silhouettes; dust, shield and caparison colours no longer compete with the road.</figcaption></figure>
+  </div>
+
+  <h2>Hero close-up (F9 follow)</h2>
+  <div class="pair">
+    <figure><img src="PreviousLook/Skenderbeu.png" alt="Hero before the soft-daylight pass"><figcaption><strong>Previous</strong> — crushed mail, cape folds and grass.</figcaption></figure>
+    <figure><img src="Skenderbeu.png" alt="Hero after the soft-daylight pass"><figcaption><strong>Soft daylight</strong> — mail, beard, steel and the oxblood mantle keep their detail in the same camera.</figcaption></figure>
+  </div>
+
+  <h2>Portrait (F10)</h2>
+  <div class="pair">
+    <figure><img src="PreviousLook/Profile40.png" alt="Portrait before the soft-daylight pass"><figcaption><strong>Previous</strong> — the portrait grade carried 26% near-black pixels.</figcaption></figure>
+    <figure><img src="Profile40.png" alt="Portrait after the soft-daylight pass"><figcaption><strong>Soft daylight</strong> — ~6% near-black pixels; skin, brass, steel and mantle read together. Bokeh DoF is unchanged.</figcaption></figure>
+  </div>
+
+  <h2>More current stills</h2>
+  <div class="grid">
+    <a href="Citadel.png"><img src="Citadel.png" alt="Citadel overview"></a>
+    <a href="Bend.png"><img src="Bend.png" alt="Road bend"></a>
+    <a href="Pause.png"><img src="Pause.png" alt="Pause panel with three controls"></a>
+    <a href="Danger.png"><img src="Danger.png" alt="Low gate health with alarm strip"></a>
+    <a href="Figure.png"><img src="Figure.png" alt="Hero inspection figure on the quiet backdrop"></a>
+    <a href="Masks.png"><img src="Masks.png" alt="HUD mask reference"></a>
+  </div>
+
+  <h2 id="moving">Moving clips</h2>
+  <ul>
+    <li><a href="MbroKrujen.mp4">MbroKrujen.mp4</a> — 15 s gameplay, 720×1280</li>
+    <li><a href="Cavalry.mp4">Cavalry.mp4</a> — 6.6 s charge, 720×1280; busiest hoof/shield moment</li>
+    <li><a href="Skenderbeu.mp4">Skenderbeu.mp4</a> — 14 s hero duel with audio, 720×1280</li>
+    <li><a href="810x1440/MbroKrujen.mp4">810×1440 native pack</a> — all stills and three clips</li>
+    <li><a href="1080x1920/MbroKrujen.mp4">1080×1920 delivery pack</a> — Lanczos-upscaled from the 810×1440 native captures</li>
+  </ul>
+  <p class="note"><strong>Checks.</strong> Final full build <code>Forge.Windows</code>: success, “Verified HUD and controls on 5 screens, road, frame fit and sockets”. <code>-smoke</code> passed on the final build (recovery, defeat, restart, commander, queue, portrait return, pursuit, hero expiry/reset). <code>-review</code>, <code>-kastrioti</code>, <code>-ride</code> and <code>-portrait</code> all completed on the final build at 720×1280 and 810×1440; 1080×1920 stills and clips were Lanczos-upscaled from the 810×1440 files (the 1440 desktop caps a portrait window at 1440 px high). The 810×1440 pack now has 21 stills and 3 clips.</p>
+  <p class="note"><strong>Performance note.</strong> The final look build was exercised on this laptop on battery, where the Windows/Nvidia power state held the 720×1280 stress run at ≈60 fps (898 frames, 16.72 ms average). That is a power-state frame cap, not a measured regression; the AC-measured production numbers remain in the benchmark files and README for reference.</p>
+  <p class="note"><strong>Look limits.</strong> This pass changes grade, lighting constants, runtime pigment dyes, scan overlay tint and HUD ink colours. It does not rebuild meshes, add an Animator, add PBR textures, or change the procedural rigid joints. The earlier production-pass history is frozen in <a href="Production.html">Production.html</a> using the stills in <code>PreviousLook/</code>.</p>
+
+  <footer>Mbro Krujën · soft daylight pass · 2026-12-20 · 720×1280 root pack, 810×1440 native pack, 1080×1920 upscaled pack · see <a href="../Documentation/ArtBible.md">Art Bible</a> and <a href="../Documentation/Production-Readiness.md">Production Readiness</a>.</footer>
+</div>
+</body>
+</html>

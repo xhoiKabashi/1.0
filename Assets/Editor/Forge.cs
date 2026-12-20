@@ -70,6 +70,7 @@ public static class Forge {
         Directory.CreateDirectory("Windows");
         File.Copy("Assets/Almendra-OFL.txt","Windows/Almendra-OFL.txt",true);
         File.Copy("Assets/Noto-LICENSE.txt","Windows/Noto-LICENSE.txt",true);
+        if(File.Exists("Play.txt"))File.Copy("Play.txt","Windows/Play.txt",true);
         var report=BuildPipeline.BuildPlayer(new[]{path},"Windows/MbroKrujen.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
         if(report.summary.result!=BuildResult.Succeeded)throw new Exception(report.summary.result.ToString());
     }

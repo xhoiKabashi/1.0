@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Unity editor bridge",
+    "description": "Connects the official MCP manager to the mcp-unity editor server for this Unity project. Unity tools load on demand and require the project open in Unity with the MCP Unity server running."
+  }
+}
