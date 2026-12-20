@@ -1,0 +1,314 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+using System.Collections.Generic;
+
+public partial class Siege {
+    // Each rig shares one of the three sets of meshes exported by Cavalry.py.
+    sealed class Lancer {
+        public readonly Transform root,spine,neck,tail,knight,mantle,lance;
+        public readonly Transform[] upper=new Transform[4],lower=new Transform[4],hoof=new Transform[4];
+        public readonly Vector3[] hips=new Vector3[4];
+        public readonly HashSet<Fighter> struck=new();
+        public readonly int lane;
+        public readonly float file,rank;
+        public float stride,thrust,distance,turn;
+        public Vector3 previous;
+        public Lancer(Valley world,string coat,int side,float delay,float gap,float scale){
+            lane=side;file=delay;rank=gap;
+            root=new GameObject(coat+" · Kalorësia").transform;
+            root.localScale=Vector3.one*scale;
+            world.Shadow(root,1.1f,2.2f);
+            spine=new GameObject("Withers").transform;
+            spine.SetParent(root,false);
+            Transform Mount(string id){
+                var t=world.Part(coat+id,spine);
+                t.localPosition-=Vector3.up*1.42f;
+                return t;
+            }
+            Mount("Barrel");neck=Mount("Neck");tail=Mount("Tail");
+            knight=Mount("Knight");mantle=Mount("Mantle");lance=Mount("Lance");
+            // Keep the mantle and grip attached as the rider leans into the hit.
+            foreach(var t in new[]{mantle,lance}){
+                var bind=t.localPosition-knight.localPosition;
+                t.SetParent(knight,false);
+                t.localPosition=bind;
+            }
+            for(int j=0;j<4;j++){
+                upper[j]=world.Part(coat+"Upper"+j,root);
+                hips[j]=upper[j].localPosition-Vector3.up*1.42f;
+                lower[j]=world.Part(coat+"Cannon"+j,root);
+                hoof[j]=world.Part(coat+"Hoof"+j,root);
+            }
+            root.gameObject.SetActive(false);
+        }
+        static void Bone(Transform bone,Vector3 a,Vector3 b,float length){
+            bone.localPosition=a;
+            bone.localRotation=Quaternion.FromToRotation(Vector3.down,b-a);
+            bone.localScale=new Vector3(1,(b-a).magnitude/length,1);
+        }
+        public void Pose(float metres,float bank){
+            stride+=metres/(5.62f*root.localScale.x);
+            float p=stride*PI*2, lift=Cos(p+.92f);
+            turn=Lerp(turn,bank,.15f);
+
+            spine.localPosition=Vector3.up*(1.426f+lift*.081f);
+            spine.localRotation=Quaternion.Euler(3.6f*Sin(p),0,turn);
+            neck.localRotation=Quaternion.Euler(5*Sin(p-.7f)-lift*2,1.5f*lift,0);
+            tail.localRotation=Quaternion.Euler(13+7*lift,Sin(p*.5f)*14,0);
+            knight.localRotation=Quaternion.Euler(9+lift*3+thrust*9,0,turn*.33f);
+            mantle.localRotation=Quaternion.Euler(9+Sin(p-1)*8,Sin(p*.76f)*8,0);
+            float raised=SmoothStep(0,1,InverseLerp(.65f,3.6f,distance));
+            lance.localRotation=Quaternion.Euler(raised*Lerp(-29,15,thrust)-9-thrust*9-lift,-5*thrust,0);
+            // Four-beat gallop. Plant the feet through stance, then fold the
+            // fore knee forward and the hind hock back on the return stroke.
+            for(int j=0;j<4;j++){
+                float phase=Repeat(stride-(j<2?.42f:0)-.134f*(j%2),1);
+                float swing=Clamp01((phase-.23f)/.77f);
+                float reach=phase<.23f?.6463f-phase*5.62f:SmoothStep(-.6463f,.6463f,swing);
+                float rise=Sin(swing*PI);
+                var hip=spine.localPosition+spine.localRotation*hips[j];
+                var foot=new Vector3(hips[j].x,.121f+.41f*rise,hips[j].z+reach);
+                float bend=Sqrt(Max(0,.433f-(foot-hip).sqrMagnitude*.25f));
+                var knee=Vector3.Lerp(hip,foot,.536f)+Vector3.Cross(Vector3.right,(hip-foot).normalized)*(j<2?1:-1)*(.047f+.86f*bend);
+                Bone(upper[j],hip,knee,.695f);Bone(lower[j],knee,foot,.597f);
+                hoof[j].localPosition=foot;
+                hoof[j].localRotation=Quaternion.Euler(rise*(38-57*swing),0,0);
+            }
+        }
+    }
+    struct Fallen {
+        public Transform root;
+        public Vector3 start,direction;
+        public Quaternion facing;
+        public float time,scale;
+    }
+    readonly List<Fallen> falling=new();
+    void KnockAway(Fighter foe,Lancer rider){
+        Vector3 side=rider.root.right;
+        float s=Vector3.Dot(side,foe.position-rider.root.position);
+        if(Abs(s)<.15f)s=foe.number%2==0?1:-1;
+        var direction=(side*Sign(s)+rider.root.forward*.53f).normalized;
+        var root=foe.a.root;
+        root.GetChild(0).gameObject.SetActive(false); // remove projected foot shadow
+        falling.Add(new Fallen{root=root,start=root.position,direction=direction,
+            facing=root.rotation,time=clock,scale=root.localScale.x});
+    }
+    void Tumble(){
+        for(int i=falling.Count-1;i>=0;i--){
+            var body=falling[i];
+            float u=Clamp01((clock-body.time)/.54f);
+            float scale=body.scale*(1-SmoothStep(0,1,InverseLerp(.56f,1,u)));
+            var rotation=Quaternion.AngleAxis(121*u,Vector3.Cross(Vector3.up,body.direction))*body.facing;
+            var center=body.start+body.direction*(3.3f*u)+Vector3.up*(4.5f*u*(1-u)+scale);
+            body.root.SetPositionAndRotation(center-rotation*Vector3.up*scale,rotation);
+            body.root.localScale=Vector3.one*scale;
+            if(u>=1){Destroy(body.root.gameObject);falling.RemoveAt(i);}
+        }
+    }
+    readonly List<(Transform shard,Vector3 start,Vector3 velocity,float born)> fragments=new();
+    void Scatter(Vector3 center){
+        for(int j=0;j<12;j++){
+            var velocity=new Vector3(Cos(j*2.4f)*5.2f,2+6*Sin(3.81f*j),Sin(j*2.4f)*5.2f);
+            var shard=world.Part("Flint",null);
+            shard.position=center;
+            shard.rotation=Quaternion.LookRotation(velocity);
+            fragments.Add((shard,center,velocity,clock));
+        }
+    }
+    void AdvanceFragments(){
+        for(int j=fragments.Count-1;j>=0;j--){
+            var f=fragments[j];
+            float t=clock-f.born;
+            if(t>.32f){Destroy(f.shard.gameObject);fragments.RemoveAt(j);continue;}
+            f.shard.position=f.start+f.velocity*t-Vector3.up*(9*t*t);
+            f.shard.localScale=Vector3.one*(1-t/.32f);
+        }
+    }
+    Lancer[] riders;
+    ParticleSystem dust;
+    AudioClip hoofbeat;
+    int waiting,deployed,departed,impacts,inflicted;
+    bool charging,follow;
+    float lead,pace,lastCrash;
+    readonly List<(Vector2 point,float start)> sparks=new();
+    void InitCharge(){
+        riders=new[]{
+            new Lancer(world,"Ivory",0,0,0,1.16f),
+            new Lancer(world,"Bay",-1,5,5,1.09f),
+            new Lancer(world,"Onyx",1,9.6f,6.6f,1.1f),
+            new Lancer(world,"Onyx",-1,14.3f,11.1f,1.07f),
+            new Lancer(world,"Bay",1,19,12.7f,1.08f)
+        };
+        hoofbeat=Cue(109,.173f,.29f,1.1f);
+        dust=new GameObject("Hoof dust").AddComponent<ParticleSystem>();
+        dust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        var emission=dust.emission;emission.enabled=false;
+        var shape=dust.shape;shape.enabled=false;
+        var main=dust.main;main.simulationSpace=ParticleSystemSimulationSpace.World;
+        main.maxParticles=256;main.playOnAwake=false;
+        var opacity=dust.colorOverLifetime;opacity.enabled=true;
+        var fade=new Gradient();
+        fade.SetKeys(new[]{new GradientColorKey(new Color(.83f,.6f,.39f),0),new GradientColorKey(new Color(1,.88f,.66f),.52f)},
+                     new[]{new GradientAlphaKey(.96f,0),new GradientAlphaKey(.46f,.53f),new GradientAlphaKey(0,1)});
+        opacity.color=fade;
+        var size=dust.sizeOverLifetime;size.enabled=true;
+        size.size=new ParticleSystem.MinMaxCurve(1,AnimationCurve.EaseInOut(0,.22f,1,1));
+        var shader=Resources.Load<Shader>("Plume");
+        if(shader) dust.GetComponent<ParticleSystemRenderer>().sharedMaterial=new Material(shader);
+        else {
+            // A previously built player can use its bundled transparent sprite pass.
+            shader=Shader.Find("Sprites/Default")??Shader.Find("UI/Default");
+            if(shader){
+                var cloud=new Texture2D(64,64,TextureFormat.RGBA32,false);
+                for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+                    float f=Clamp01(1-new Vector2(x-31.5f,y-31.5f).sqrMagnitude/992);
+                    cloud.SetPixel(x,y,new Color(1,1,1,f*f));
+                }
+                cloud.Apply();
+                dust.GetComponent<ParticleSystemRenderer>().sharedMaterial=new Material(shader){mainTexture=cloud};
+                Debug.Log("Dust shader "+shader.name);
+            }else{
+                dust.GetComponent<ParticleSystemRenderer>().enabled=false;
+                Debug.LogWarning("Dust shading unavailable");
+            }
+        }
+        dust.Pause();
+    }
+    void ClearCharge(){
+        charging=follow=false;waiting=deployed=departed=impacts=inflicted=0;
+        foreach(var r in riders){r.root.gameObject.SetActive(false);r.struck.Clear();}
+        foreach(var body in falling)Destroy(body.root.gameObject);
+        falling.Clear();
+        foreach(var f in fragments)Destroy(f.shard.gameObject);
+        fragments.Clear();
+        world.Gate(0);sparks.Clear();dust.Clear();
+    }
+    void QueueCharge(){waiting++;}
+    void DeployCharge(){
+        waiting--;charging=true;lead=-6;pace=6.5f;lastCrash=-1;
+        foreach(var r in riders){
+            r.struck.Clear();r.distance=lead-r.file;r.stride=r.file*.314f;
+            r.turn=r.thrust=0;r.previous=Road(r,r.distance)+Vector3.back*1.55f;
+        }
+        Play(horn,.55f);Say("Kalorësia   ·   5",2.5f);
+    }
+    Vector3 Road(Lancer r,float d){
+        var straight=route.Point(route.length)+Vector3.back*d;
+        var center=Vector3.Lerp(straight,route.Point(route.length-d),SmoothStep(0,1,InverseLerp(.35f,6,d)));
+        var lateral=Vector3.Cross(Vector3.up,route.Forward(route.length-d));
+        return center+lateral*(r.lane*2.24f*SmoothStep(0,1,InverseLerp(2.45f,9.75f,d)));
+    }
+    void Puff(Vector3 at,Vector3 velocity,float size){
+        dust.Emit(new ParticleSystem.EmitParams{
+            position=at,velocity=velocity,startSize=size,startLifetime=.79f,startColor=Color.white
+        },1);
+    }
+    void Trample(Lancer r,Vector3 tip){
+        var sweep=tip-r.previous;
+        float ready=0;
+        for(int i=army.Count-1;i>=0;i--){
+            Fighter foe=army[i];
+            if(foe.t<5||r.struck.Contains(foe))continue;
+            var offset=foe.position-r.previous;
+            if(offset.sqrMagnitude<49&&Vector3.Dot(offset,r.root.forward)>0)ready=1;
+            var near=r.previous+sweep*Clamp01(Vector3.Dot(offset,sweep)/Max(.00001f,sweep.sqrMagnitude));
+            float radius=foe.boss?1.94f:1.45f;
+            if((foe.position-near).sqrMagnitude>radius*radius)continue;
+            r.struck.Add(foe);
+            var at=foe.position;
+            int damage=RoundToInt(720*mult[tier]+foe.total*(foe.boss?.025f:.12f));
+            impacts++;inflicted+=Min(foe.hp,damage);
+            Hit(foe,damage,null,r);
+            if(foe.hp>0){foe.recoil=foe.boss?.74f:1.63f;foe.attack=0;}
+            Scatter(at+Vector3.up*1.28f);
+            sparks.Add((Frame.Project(at+Vector3.up*1.28f),clock));
+            for(int j=0;j<8;j++)Puff(at+Vector3.up*.15f,new Vector3(3*Sin(j*2.4f),1+j*.24f,3*Cos(j*2.4f)),2.55f);
+            if(clock-lastCrash>.085f){Play(drum,.63f);Play(clash,.23f);lastCrash=clock;}
+        }
+        r.thrust=MoveTowards(r.thrust,ready,dt*6);
+    }
+    void UpdateCharge(){
+        Tumble();AdvanceFragments();
+        if(dust.particleCount>0)dust.Simulate(dt,false,false,false);
+        sparks.RemoveAll(s=>clock-s.start>.33f);
+        if(!charging){
+            if(waiting==0||mode!=Mode.March)return;
+            DeployCharge();
+        }
+        pace=MoveTowards(pace,10.35f,dt*3.15f);
+        lead+=pace*dt;
+        world.Gate(SmoothStep(0,1,InverseLerp(-6,-2,lead))*(1-SmoothStep(0,1,InverseLerp(22,26,lead))));
+        foreach(var r in riders){
+            // Compress the single file into two staggered pairs beyond the doors.
+            float file=lead-r.file;
+            float d=file+(r.file-r.rank)*SmoothStep(0,1,InverseLerp(4,20,file));
+            if(d<-5.2f)continue;
+            if(d>route.length+3){
+                if(r.root.gameObject.activeSelf){r.root.gameObject.SetActive(false);departed++;}
+                continue;
+            }
+            if(!r.root.gameObject.activeSelf){r.root.gameObject.SetActive(true);deployed++;}
+            var pos=Road(r,d);
+            var dir=(Road(r,d+1)-Road(r,d-1)).normalized;
+            var next=(Road(r,d+2)-pos).normalized;
+            r.root.SetPositionAndRotation(pos,Quaternion.LookRotation(dir));
+            float travel=Vector3.Distance(pos,Road(r,r.distance));
+            float prior=r.stride;
+            r.distance=d;
+            var tip=pos+dir*1.55f;
+            if(d>-.55f&&d<route.length-3)Trample(r,tip);
+            r.previous=tip;
+            r.Pose(travel,Clamp(-Vector3.SignedAngle(dir,next,Vector3.up)*.78f,-9,9));
+            if(d<1.5f||d>route.length-5)continue;
+            for(int k=0;k<4;k++){
+                float phase=(k<2?.42f:0)+.134f*(k%2);
+                if(Floor(prior-phase)==Floor(r.stride-phase))continue;
+                float sign=k%2==0?-1:1;
+                var foot=r.hoof[k].position;
+                Puff(foot,Vector3.up*1.52f+r.root.right*sign*1.2f-dir*.86f,2.18f);
+                Puff(foot,Vector3.up*.72f+r.root.right*sign*.64f-dir*2.7f,1.69f);
+                if(k>=2||r.lane==0)Play(hoofbeat,r.lane==0?.25f:.103f);
+            }
+        }
+        if(lead>route.length+3)follow=false;
+        if(lead>route.length+16){charging=follow=false;world.Gate(0);}
+    }
+    bool FollowCharge(){
+        if(!charging||!follow||lead<2||lead>route.length+3)return false;
+        // Track the captain, then hold the camera at the foot of the road
+        // so the rearmost pair can ride out of shot.
+        float d=Min(lead,route.length-13);
+        var rider=riders[0];
+        Vector3 forward=(Road(rider,d+6)-Road(rider,d-6)).normalized;
+        Vector3 left=Vector3.Cross(forward,Vector3.up);
+        var target=Road(rider,d)+Vector3.up*2.21f;
+        var camera=world.camera;
+        float high=SmoothStep(0,1,InverseLerp(8,19,d));
+        float bend=SmoothStep(0,1,InverseLerp(19,36,d));
+        camera.orthographic=false;
+        camera.nearClipPlane=.11f;
+        camera.fieldOfView=48+high*11;
+        camera.transform.position=target+forward*(9.4f+high*.65f)+left*(4.95f+high*.65f-bend*3.5f)+Vector3.up*(2.15f+high*6.65f);
+        camera.transform.LookAt(target+Vector3.up*.33f-forward*(high*1.55f));
+        camera.ResetProjectionMatrix();
+        return true;
+    }
+    void ChargeEffects(){
+        foreach(var spark in sparks){
+            float u=(clock-spark.start)/.33f;
+            float intensity=1-Clamp01(u);
+            float radius=13+68*Sqrt(u);
+            var flash=new Color(1,.77f,.27f,intensity);
+            for(int sign=-1;sign<=1;sign+=2){
+                var axis=new Vector2(sign,.31f);
+                Line(spark.point,spark.point+axis*radius*intensity,6*intensity,cream);
+            }
+            for(int j=0;j<11;j++){
+                var vector=new Vector2(Cos(2.4f*j),Sin(2.4f*j))*(.67f+.33f*Cos(j*7));
+                var point=spark.point+vector*radius+Vector2.up*(u*u*36);
+                Line(point-vector*intensity*36,point,7*intensity,flash);
+                Gem(point.x,point.y,9*intensity,cream);
+            }
+        }
+    }
+}

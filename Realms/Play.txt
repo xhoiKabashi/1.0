@@ -1,0 +1,19 @@
+MBRO KRUJËN    /    Windows preview
+
+Extract the complete folder and open MbroKrujen.exe.
+Choose a crest and edit the name. Click FILLO MBROJTJEN or press Enter.
+Hold the mouse on the fortress wall or hold Space to fire.
+Press Escape to pause. Press M to toggle sound.
+At zero gate health, make ten volley orders in 45 seconds to recover once.
+
+Skënderbeu fights for 20 seconds at 45,000 points.
+Press F8 during a battle to try him. F9 toggles the hero camera.
+
+Kalorësia rides out automatically at 2,500 points. Five lancers charge to the end of the road.
+To try it immediately, start a match, wait five seconds for enemies, then press F6.
+Press F7 during a charge to follow the captain in slow motion. Press it again to return.
+
+This is a local preview. The 41 other defenders are simulated.
+
+3D edition. Press F5 to hide the interface and inspect the fortress. Drag to orbit, scroll to zoom, then press F5 to go back.
+

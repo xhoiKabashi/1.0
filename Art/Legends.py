@@ -1,0 +1,384 @@
+"""Run with blender -b -t 4 -P Art/Legends.py. Local forward is Blender Y.
+Each named joint exports one indexed, vertex-painted mesh for the fixed camera."""
+import bpy, math, struct, random
+from mathutils import Vector, Matrix
+from pathlib import Path
+from math import sin, cos, pi
+root=Path(__file__).resolve().parents[1]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.filepaths.save_version=0
+random.seed(82)
+parts=[]
+palette={}
+iron='425068'; edge='b8ced8'; gold='eca53e'; sun='ffe698'; boot='39202a'; leather='824328'; dark='211622'; red='bb1721'; plum='67102a'; jade='08706b'; teal='123a48'; skin='e69c61'
+def start(name,p=(0,0,0)):
+    global verts,faces,colors,piv
+    verts=[]; faces=[]; colors=[]; piv=Vector(p)
+    parts.append((name,piv,verts,faces,colors))
+def face(indices,c):
+    faces.append(indices); colors.append(c)
+def rings(levels,c,n=12):
+    j=len(verts)
+    for h,(x,y,z,rx,ry) in enumerate(levels):
+        for k in range(n):
+            a=(k+.5)*pi*2/n
+            verts.append(Vector((x+rx*cos(a),y+ry*sin(a),z))-piv)
+        if h:
+            for k in range(n):
+                a=j+(h-1)*n+k; b=j+(h-1)*n+(k+1)%n
+                face([a,b,b+n,a+n],c[h-1] if type(c)==list else c)
+    face(list(reversed(range(j,j+n))),c[0] if type(c)==list else c)
+    face(list(range(j+h*n,j+(h+1)*n)),c[-1] if type(c)==list else c)
+def orb(x,y,z,w,d,h,c,n=10):
+    rings([(x,y,z+h*sin(a),w*cos(a),d*cos(a)) for a in (-1.45,-.79,-.25,.28,.82,1.45)],c,n)
+def bar(a,b,r,c,w=None,n=8):
+    a,b=Vector(a),Vector(b)
+    i=len(verts)
+    rings([(0,0,0,r,r),(0,0,(b-a).length,w if w!=None else r,w if w!=None else r)],c,n)
+    rot=(b-a).to_track_quat('Z','Y')
+    for k in range(i,len(verts)):verts[k]=rot@(verts[k]+piv)+a-piv
+def block(x,y,z,w,d,h,c):
+    rings([(x,y,z+t*h/2,w*.7071,d*.7071) for t in [-1,1]],c,4)
+
+# One object per articulated joint. Local forward is +Y. All distances in metres.
+brass='eab24f'; glint='ffe5a0';steel='687998';blue='273853';ebony='211723'
+wine='71152b'; scarlet='d3222a'; satin='ff4931'
+def cloth(a,b,c,d,color):
+    i=len(verts);verts.extend([Vector(p)-piv for p in (a,b,c,d)])
+    face([i,i+1,i+2],color);face([i,i+2,i+3],color)
+def line(nodes,r,c,n=6):
+    for a,b in zip(nodes,nodes[1:]):bar(a,b,r,c,n=n)
+def haunch(levels,c,n=14):
+    # Lenticular sections along the spine, from tail to chest.
+    i=len(verts)
+    rings([(0,-z,y,w,h) for y,z,w,h in levels],c,n)
+    for k in range(i,len(verts)):
+        p=verts[k]+piv;verts[k]=Vector((p.x,p.z,-p.y))-piv
+def medallion(p,normal,r,c):
+    p=Vector(p);d=Vector(normal).normalized()
+    for a,b,k,color in [(0,.09,1,brass),(.08,.12,.86,c),(.11,.16,.52,glint),(.16,.32,.379,brass)]:
+        bar(p+d*(r*a),p+d*(r*b),r*k,color,n=12)
+
+# Krujë, a late-medieval fantasy interpretation. Dimensions in a 2.40 unit figure.
+gilt='b47a37';light='e5bb74';shade='332433';carbon='22232b';steel='485265';silver='98a7ad';night='242b37'
+blood='791629';silk='ac2031';blue='17434d';russet='5d3023'; hide='362125';fine='cb9461'
+def band(x,y,z,w,d,h,c,n=12):
+    rings([(x,y,z,w,d),(x,y,z+h,w,d)],c,n)
+def patch(pts,c):
+    i=len(verts);verts.extend([Vector(v)-piv for v in pts]); face(list(range(i,i+len(pts))),c)
+def loop(x,y,z,w,d,r,c):
+    line([(x+w*sin(j*pi/8),y+d*cos(j*pi/8),z) for j in range(17)],r,c)
+def tip(a,b,w,c):bar(a,b,w,c,.002,7)
+def faceplate(hero,ally,chief,hood):
+    # Anatomical planes of forehead, cheek, jaw and brow
+    skin='b27856' if hero else '956447'
+    cheek='c38a65' if hero else 'b17a52'
+    hair='332124' if not hero else '493535'
+    rings([(0,.084,z,w,d) for z,w,d in [(2.009,.073,.079),(2.077,.124,.122),(2.175,.149,.15),(2.27,.145,.148),(2.381,.108,.112)]],[russet,skin,cheek,skin],14)
+    rings([(0,y,z,w,d) for y,z,w,d in [(.139,1.81 if hero else 1.98,.019,.035),(.136,1.992,.128,.125),(.113,2.072,.159,.147),(.092,2.154,.161,.104)]],[hair,hair,hide],12)
+    for s in [-1,1]:
+        orb(s*.137,.065,2.154,.031,.027,.061,skin,8)
+        bar((s*.13,.126,2.22),(s*.143,.137,2.07),.036,hair,.044)
+        # inset eyes under a heavy brow
+        bar((s*.018,.232,2.172),(s*.108,.193,2.189),.019,'462b26',.014)
+        bar((s*.028,.24,2.172),(s*.086,.214,2.176),.008,'ceae86',.004)
+        orb(s*.05,.232,2.174,.009,.006,.01,carbon,6)
+        bar((s*.016,.235,2.181),(s*.121,.18,2.21),.016,hair,.009)
+        patch([(s*.107,.204,2.152),(s*.065,.218,2.125),(s*.133,.158,2.099),(s*.151,.14,2.156)],skin)
+        bar((s*.01,.249,2.078),(s*.089,.228,2.046),.023,hair,.036)
+        tip((s*.089,.228,2.046),(s*.134,.215,1.983),.035,hair)
+        if hero:
+            for k in range(6):
+                x=s*(.012+.022*k);base=2.046+.004*k
+                y=.26-.046*(k/5)**2
+                col=['4b3631','725346','3d2927','674e43','867062','5d4842'][k]
+                tip((x,y,base),(x*.54,.263-.027*k,1.774+.032*k),.033,col)
+            tip((s*.013,.274,2.088),(s*.129,.238,2.011),.021,'795743')
+            bar((s*.102,-.014,2.19),(s*.182,-.074,1.887),.079,hair,.046)
+    rings([(0,y,z,w,d) for z,y,w,d in [(2.094,.235,.038,.024),(2.112,.254,.031,.037),(2.19,.226,.015,.018),(2.207,.223,.017,.009)]],[skin,cheek,skin],7)
+    if hero:
+        bar((-.049,.265,2.044),(.049,.265,2.044),.007,'241719')
+        # Burnished iron cap, gilded etched circlet, herringbone seams
+        rings([(0,.052,z,w,d) for z,w,d in [(2.206,.195,.222),(2.255,.19,.214),(2.326,.169,.19),(2.397,.098,.111),(2.416,.055,.062)]],[gilt,night,steel,carbon],24)
+        for z in [2.21,2.254]:loop(0,.052,z,.193,.22,.009,light)
+        for j in range(24):
+            a=pi*j/12
+            orb(.194*sin(a),.052+.222*cos(a),2.234,.009,.009,.011,light,6)
+            if j%3==0:line([(.185*sin(a),.052+.216*cos(a),2.253),(.16*sin(a),.052+.19*cos(a),2.33),(.081*sin(a),.052+.095*cos(a),2.404)],.009,gilt)
+        # Cast bronze goat head, hanging beard, ears and ribbed, recurved horns.
+        crestBase=len(verts)
+        band(0,.05,2.399,.098,.106,.029,gilt)
+        rings([(0,y,z,w,d) for y,z,w,d in [(.067,2.418,.078,.076),(.095,2.503,.066,.081),(.124,2.579,.092,.102),(.112,2.629,.063,.061)]],[gilt,light,gilt],10)
+        bar((0,.162,2.572),(0,.302,2.483),.079,gilt,.044)
+        tip((0,.27,2.477),(0,.242,2.388),.029,light)
+        for s in [-1,1]:
+            tip((s*.059,.082,2.569),(s*.172,.011,2.599),.032,gilt)
+            orb(s*.063,.195,2.565,.014,.011,.012,carbon,7)
+            def horn(t):
+                return (s*(.049+.201*t+.038*sin(pi*t)),.108-.401*t,2.591+.216*sin(pi*t*.98)+.017*t)
+            for j in range(18):
+                bar(horn(j/18),horn((j+1)/18),.044-.0023*j,light if j%3==0 else gilt,.042-.0023*j)
+        for side in [-1,1]:
+            orb(.039*side,.306,2.488,.009,.012,.011,'4b3521',7)
+            line([(.068*side,.186,2.588),(.055*side,.255,2.534),(.035*side,.315,2.501)],.008,light)
+        for i in range(crestBase,len(verts)):
+            q=verts[i]+piv-Vector((0,.05,2.4))
+            verts[i]=Vector((0,.05,2.4))+q*.79-piv
+    elif hood:
+        rings([(0,-.042,1.845,.276,.235),(0,-.108,2.175,.201,.194),(0,-.041,2.341,.177,.179),(0,.033,2.451,.04,.068)],['451523',blood,'721626'])
+        for s in [-1,1]:
+            line([(0,.272,2.25),(s*.144,.166,2.221),(s*.168,.122,2.054),(s*.214,.055,1.902)],.038,blood)
+        band(0,.077,2.077,.157,.17,.08,hide)
+    else:
+        rings([(0,.044,z,w,w*1.1) for z,w in [(2.193,.201),(2.218,.207),(2.244,.176),(2.34,.148),(2.425,.052),(2.481,.013)]],[gilt if chief else silver,night,steel,night,gilt],16)
+        for s in [-1,1]:
+            bar((s*.169,.071,2.206),(s*.171,.063,1.954),.045,night,.066)
+            line([(s*.15,.174,2.217),(s*.126,.198,2.121),(s*.143,.149,2.018)],.015,gilt if chief else steel)
+        bar((0,.26,2.22),(0,.265,2.103),.018,gilt if chief else steel,.012)
+        if not ally:
+            bar((0,.042,2.397),(0,.042,2.54),.035,gilt)
+            tip((0,.041,2.537),(0,-.293,2.378),.064,blue)
+def soldier(role):
+    archer=role in ['Bow','Veteran','Hood']
+    hero=role=='Kastrioti'
+    chief=role in ['Lord','Chief','Veteran'] or hero
+    ally=role not in ['Chief','Guard']
+    fabric=(blood if role!='Veteran' else '512335') if ally else blue
+    hem=silk if ally else '286674'
+    trim=light if hero else gilt if chief else '826044'
+    plate='3c404d' if hero else ('484c54' if ally else '344856')
+    start(role+'Body',(0,0,.94))
+    # Fluted fauld, fitted cuirass and wrapped belt
+    rings([(0,0,z,x,y) for z,x,y in [(.667,.34,.251),(.709,.344,.253),(1.053,.24,.171),(1.236,.227,.155),(1.55,.321,.196),(1.709,.386,.223),(1.839,.286,.162),(1.888,.172,.142)]],[trim,fabric,hide,plate,steel,plate,night],16)
+    for j in range(12):
+        a=j*pi/6
+        def seg(b,t):return ((.288+.07*t)*sin(b),(.223+.069*t)*cos(b),1.092-.329*t+.046*cos(2*b)*t)
+        cloth(seg(a,0),seg(a+.48,0),seg(a+.48,1),seg(a,1),plate if j%2==0 else night)
+        line([seg(a,1),seg(a+.48,1)],.009,trim)
+    for i in range(4):
+        z=1.166+.079*i
+        band(0,0,z,.257+i*.016,.192+i*.012,.063,plate,16)
+        band(0,0,z,.26+i*.016,.192+i*.012,.012,trim if hero else steel,16)
+    band(0,0,1.041,.279,.207,.11,russet,16)
+    block(0,.216,1.094,.151,.044,.109,gilt)
+    block(0,.246,1.092,.105,.018,.059,hide)
+    band(0,0,1.858,.159,.149,.191,hide)
+    for s in [-1,1]:
+        line([(0,.235,1.398),(s*.227,.184,1.504),(s*.322,.102,1.703)],.017,trim)
+        bar((s*.228,.132,1.781),(0,.23,1.568),.025,trim,.016)
+        orb(s*.273,.146,1.762,.066,.038,.068,trim)
+        orb(s*.273,.181,1.762,.038,.016,.039,night)
+        # overlapping spaulders
+        for j in range(3):
+            x=s*(.344+.034*j);z=1.827-.078*j
+            w=.178-.023*j
+            rings([(x,0,z-.062,w,.205),(x,0,z-.039,w+.003,.214),(x,0,z+.035,w*.88,.182),(x,0,z+.098,w*.39,.106)],[trim,plate,steel],10)
+        if hero:
+            # Articulated golden shoulders, rivets and small embossed ribs
+            for j in range(3):
+                x=s*(.344+.034*j);z=1.827-.078*j
+                for n in range(5):
+                    a=(n-2)*.54
+                    orb(x+(.178-.023*j)*sin(a),.205*cos(a),z-.025,.012,.012,.012,light,6)
+            for j in range(13):
+                x=s*(.099+.029*j);y=.112*cos(j*.21);z=1.893+.048*sin(j*.29)
+                tip((x,y,z),(x+s*.047,y+.092,z-.17-random.random()*.083),.068,random.choice(['493832','756053','392f2b','685145']))
+    orb(0,0,1.863,.279,.21,.078,fabric)
+    if hero or not archer:
+        def fold(u,t):
+            return ((u-.5)*(.73+.55*t),-.16-t*(.58 if hero else .258)+.074*sin(u*33+t*2)*(.41+t)+.23*(u-.5)**2,1.833-t*(1.572 if hero else 1.032)+t*.142*abs(u-.5)+.051*t*sin(11*u))
+        for j in range(22):
+            for k in range(6):
+                a=j/22;b=(j+1)/22;t=k*.194
+                cloth(fold(a,t),fold(a,t+.194),fold(b,t+.194),fold(b,t),trim if k==5 or j in [0,21] else [fabric,hem,fabric][j%3])
+        if not ally:
+            for s in [-1,1]:
+                line([(0,-.34,1.648),(s*.222,-.425,1.367),(0,-.494,1.051)],.019,light)
+    if archer:
+        bar((-.183,-.173,1.071),(.238,-.237,1.948),.124,russet)
+        for j in range(4):
+            bar((.214+j*.032,-.224,1.837),(.313+j*.034,-.26,2.146+.021*j),.013,fine)
+    if hero:
+        # Arms of Kastrioti worked onto the breastplate.
+        for s in [-1,1]:
+            line([(0,.251,1.57),(s*.083,.237,1.632),(s*.131,.227,1.605)],.016,gilt)
+            for i in range(4):
+                x=.055+i*.035
+                tip((s*x,.238-.16*x,1.563+i*.024),(s*(x+.014),.231-.16*x,1.447+i*.022),.018,light)
+            for j in range(5):
+                x=s*(.06+j*.043)
+                orb(x,.213-1.47*x*x,1.097,.012,.014,.014,gilt,6)
+            for j in range(7):
+                tip((s*(.155+.036*j),.158,1.912),(s*(.18+.039*j),.207,1.807+.034*sin(j)),.037,random.choice(['513d32','896d52','3c2a24']))
+        orb(0,.237,1.523,.043,.022,.089,gilt,9)
+        orb(0,.243,1.537,.035,.028,.055,'6b1620',8)
+    faceplate(hero,ally,chief,role=='Hood')
+
+    for s in [-1,1]:
+        x=.155*s
+        start(role+('Heel' if s<0 else 'Toe'),(x,0,1.031))
+        rings([(x+q*s,y,z,r,r*1.12) for q,y,z,r in [(.041,0,.082,.08),(.047,-.025,.195,.074),(.037,-.018,.362,.107),(.032,.054,.516,.094),(.028,.055,.576,.106),(0,0,.937,.14),(0,0,1.05,.126)]],[hide,plate,steel,hide,night,night],9)
+        orb(x+.042*s,.084,.084,.103,.209,.087,hide)
+        orb(x+.032*s,.124,.534,.102,.078,.113,plate,8)
+        for z in [.176,.447,.609]:band(x+s*.036,.023,z,.109,.121,.023,trim,9)
+        x=.39*s
+        start(role+('Left' if s<0 else 'Right'),(x,0,1.713))
+        bar((x,0,1.736),(s*.494,.109,1.314),.125,fabric,.098)
+        bar((s*.494,.109,1.314),(x,.532,1.43),.103,plate,.071)
+        orb(s*.49,.11,1.317,.105,.134,.127,steel)
+        for y in [.196,.387,.459]:
+            bar((s*(.52-.245*y),y,1.281+.28*y),(s*(.52-.245*y),y+.033,1.292+.28*y),.113-.043*y,trim)
+        orb(x,.53,1.431,.077,.085,.103,hide)
+        if hero:
+            for j in range(4):
+                bar((x-.063,.555,1.367+j*.039),(x+.044,.618,1.372+j*.039),.023,'754830',.019)
+                bar((x+.044,.618,1.372+j*.039),(x+.079,.546,1.372+j*.039),.02,'613523',.018)
+            bar((x+.062,.55,1.481),(x-.029,.591,1.476),.03,russet,.027)
+        if s<0 and archer:
+            for v in [-1,1]:
+                a=(x,.557,1.43);b=(x+.045,.764,1.43+v*.556);c=(x+.105,.501,1.43+v*.902)
+                line([a,b,c],.035,russet)
+                bar(c,(x+.515,.151,1.43),.008,'c0b496')
+                bar(c,Vector(c).lerp(Vector(b),.14),.038,gilt)
+        elif s<0 and not hero:
+            a=Vector((-.529,.509,1.329));n=Vector((-.734,.68,.061))
+            for d,r,c in [(0,.51,gilt),(.042,.472,fabric),(.078,.365,plate),(.098,.19,gilt),(.139,.151,steel)]:
+                bar(a+n*d,a+n*(d+.046),r,c,n=18)
+            for j in range(12):
+                b=j*pi/6
+                orb(*(a+n*.091+Vector((.68,.734,0))*.424*sin(b)+Vector((0,0,.424*cos(b)))),.024,.024,.024,light,6)
+        elif not archer and s>0:
+            bar((x,.53,1.146),(x,.53,1.631),.046,russet)
+            orb(x,.53,1.159,.069,.061,.076,gilt)
+            for j in [-1,1]:
+                bar((x,.53,1.602),(x+j*.229,.566,1.657),.045,light,.025)
+            for j in range(10):
+                def blade(t,u):
+                    w=(.068 if t<.91 else 0)
+                    return (x+w*u,.53+t*.366-.224*t*t*t+(.028 if u==0 else 0),1.624+t*(1.405 if hero else 1.16))
+                for u in [-1,0]:
+                    a=j/10;b=a+.1
+                    cloth(blade(a,u),blade(a,u+1),blade(b,u+1),blade(b,u),silver if u else 'e6eef3')
+                    line([blade(a,u),blade(b,u)],.009,light if u==0 and hero else 'c6d2df')
+for r in ['Kastrioti','Guard','Chief','Bow','Veteran','Hood','Lord']:soldier(r)
+
+# Hammered bronze standard and a stitched, wind-swept split pennon.
+start('Standard')
+bar((0,-.313,.91),(0,-.313,3.73),.031,'51372c',.023)
+for i in range(4):
+    band(0,-.313,3.39+.092*i,.044,.044,.048,gilt,9)
+rings([(0,-.313,z,w,w) for z,w in [(3.725,.019),(3.778,.113),(3.851,.084),(4.059,.002)]],[gilt,light,gilt],6)
+def sail(t,f,d=0):
+    return (.029+1.451*t,-.313-.18*t+.108*sin(7.1*t+.64*f)+d,3.653-.169*t+.06*sin(6*t)-f*(.943-.131*t-.297*t**5*(1-abs(2*f-1))))
+for i in range(28):
+    a=i/28;b=(i+1)/28
+    for k in range(12):
+        t=k/12
+        cloth(sail(a,t),sail(a,t+1/12),sail(b,t+1/12),sail(b,t),blue if k%3 else '154451')
+    for k in [.045,.949]:line([sail(a,k),sail(b,k)],.012,gilt)
+for sign in [-1,1]:
+    for i in range(24):
+        def mark(t,r):return sail(.376+r*cos(t),.5+r*1.58*sin(t),sign*.014)
+        a=i*pi/12;b=(i+1)*pi/12
+        cloth(mark(a,.142),mark(b,.142),mark(b,.161),mark(a,.161),light)
+    for i in range(8):
+        a=i*pi/4
+        patch([mark(a,.221 if i%2==0 else .133),mark(a+.4,.051),mark(a-.4,.051)],light)
+# Cut and split the foliage into layered sprays, leaving daylight between the boughs.
+guide=[(344,2110),(300,1916),(286,1860),(318,1790),(390,1720),(495,1655),(620,1595),(718,1535),(774,1475),(783,1420),(754,1372),(692,1324),(633,1280),(592,1247),(570,1221),(570,1130)]
+knots=[Vector(((x-540)/36,(1221-y)/18)) for x,y in guide]
+curve=[]
+for i in range(len(knots)-1):
+    a,b,c,d=knots[max(i-1,0)],knots[i],knots[i+1],knots[min(i+2,len(knots)-1)]
+    for j in range(14):
+        u=j/14
+        p=.5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u**3)
+        curve.append(p)
+from mathutils.kdtree import KDTree
+tree=KDTree(len(curve))
+for i,v in enumerate(curve):tree.insert((v.x,v.y,0),i)
+tree.balance()
+def dist(x,y):return tree.find((x,y,0))[2]
+def height(x,y,d):
+    edge=min(1,max(0,(d-3.3)/4.1))*min(1,max(0,(-y-2)*.25))
+    return -.014+edge*(.456+.247*cos(x*.86+y*.5)+.225*sin(y*.744)+.102*cos(x*1.8)+max(0,abs(x)-10)*.231)
+def ground(x,y):return height(x,y,dist(x,y))
+
+rnd=random.uniform
+for i in range(3):
+    start('Fir'+str(i))
+    bar((0,0,-.12),(0,0,6.9),.168,'452d25',.025)
+    for k in range(114):
+        a=k*2.399;t=k/114;z=1+t*5.96;length=(1-t)**.66*rnd(1.15,2.15)+.06
+        f=Vector((cos(a),sin(a),0));side=Vector((-sin(a),cos(a),0))
+        o=Vector((0,0,z))
+        def frond(u):return o+f*length*u+Vector((0,0,length*(.24*u*u-.55*u)+.38*t*u))
+        bar(o,frond(.94),.046,'382928',.006,5)
+        c=random.choice(['162f2a','244437','304a36','1e3d33','435d41'])
+        for j in range(5):
+            u=j/6;w=.156*(1.56-u)*length
+            for s in [-1,1]:
+                r=frond(u);p=frond(u+.33)+side*w*s
+                tip(r,p-Vector((0,0,.18)),w*.54,c)
+                tip(r+Vector((0,0,.052)),p+f*.095,w*.29,random.choice(['466140','3a553c','345142','587046']))
+start('Masonry')
+for s in [-1,1]:
+    cx=.833
+    # iron studs, carved tracery and a shallow projecting arch
+    for j in range(32):
+        def rim(a,r):return (cx+r*cos(a),-.64,2.491+r*sin(a))
+        a=j*pi/32;b=(j+1)*pi/32
+        for r,w,c in [(2.065,.046,'453738'),(2.476,.042,'6b5b4a'),(2.552,.045,'c2a677')]:
+            if s==1:bar(rim(a,r),rim(b,r),w,c)
+        if s==1:orb(*rim((a+b)/2,2.277),.036,.036,.036,'96713d',6)
+    for i in range(3):
+        x=cx+s*(2.09+i*.216)
+        bar((x,-.628,.196),(x,-.628,2.48),.045,'aa9370',.058)
+    for k in range(7):
+        x=cx+s*(4.03+k*1.6)
+        if k in [0,1,2]:continue
+        block(x,-.28,3.345,.187,.22,2.637,'706150')
+        block(x,-.315,3.661,.244,.25,.106,'99805a')
+        bar((x,-.115,2.17),(x,-.522,4.48),.11,'594e42')
+    for j in range(26):
+        x=cx+s*(4.02+rnd(0,.68) if j<13 else 6.22+rnd(0,.595))
+        y=-2.12;h=rnd(.182,2.92)
+        for f in range(int(h*6)):
+            x+=rnd(-.093,.093)
+            tip((x,y,4.923-f*.157),(x+rnd(-.167,.166),y-.063,4.67-f*.157),rnd(.054,.127),random.choice(['3d4624','48502a','292f21','656532']))
+for group in range(6):
+    start('Underbrush'+str(group))
+    for j in range(115):
+        x=rnd(-16,16);y=rnd(-43,-3.84)
+        if dist(x,y)<4.22:continue
+        z=ground(x,y)
+        h=rnd(.15,.492)
+        for f in range(10):
+            a=2.4*f;r=h*rnd(.62,1.355)
+            o=Vector((x,y,z));v=Vector((cos(a),sin(a),0));u=Vector((-sin(a),cos(a),0))
+            p=o+r*v+Vector((0,0,h*rnd(.31,1.24)))
+            mid=(o+p)*.5+Vector((0,0,.121))
+            for s in [-1,1]:
+                patch([o,mid+u*s*.065,p,mid],random.choice(['75804b','9b9053','748332','64713c','5f7137','898237']))
+with (root/'Assets/Resources/Legends.bytes').open('wb') as f:
+    def put(fmt,*v):f.write(struct.pack('<'+fmt,*v))
+    def vec(v):put('3f',v.x,v.z,v.y)
+    put('i',len(parts))
+    for name,p,v,faces,cs in parts:
+        mesh=bpy.data.meshes.new(name);mesh.from_pydata(v,[],faces);mesh.update()
+        ob=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(ob)
+        col=next((i for i,key in enumerate(['Kastrioti','Guard','Chief','Bow','Veteran','Hood','Lord','Fir0','Fir1','Fir2']) if name.startswith(key)),12)
+        ob.location=p+Vector((col*3,0,0))
+        for c in dict.fromkeys(cs):
+            if c not in palette:
+                m=bpy.data.materials.new(c);m.diffuse_color=tuple((int(c[t:t+2],16)/255)**2.2 for t in (0,2,4))+(1,);palette[c]=m
+            mesh.materials.append(palette[c])
+        put('B',len(name));f.write(name.encode());vec(p)
+        put('ii',len(v),len(faces))
+        for a in v:vec(a)
+        for poly,c in zip(mesh.polygons,cs):
+            poly.material_index=mesh.materials.find(c)
+            f.write(bytes.fromhex(c));vec(poly.normal)
+            put('B',len(poly.vertices))
+            for a in poly.vertices:put('H',a)
+bpy.ops.wm.save_as_mainfile(filepath=str(root/'Art/Legends.blend'))
