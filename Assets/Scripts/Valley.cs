@@ -131,7 +131,7 @@ public sealed partial class Valley {
     }
     public Transform Part(string name,Transform parent){
         var (mesh,pivot)=shapes[name];
-        var t=Model(mesh,enamel,parent);t.localPosition=pivot;return t;
+        var t=Model(mesh,enamel,parent);t.localPosition=pivot;Worn(t,mesh,name);return t;
     }
     public Transform Shadow(Transform parent,float width,float depth){
         var t=Model(disc,shade,parent);t.localScale=new Vector3(width,1,depth);t.localPosition=new Vector3(0,.019f,0);return t;
@@ -228,8 +228,8 @@ public class Actor {
                 body.localRotation=turn;
                 left.localPosition=body.localPosition+turn*new Vector3(-.39f,.773f,0);
                 right.localPosition=body.localPosition+turn*new Vector3(.39f,.773f,0);
-                float pitch=-32+100*cut-52*recover;
-                right.localRotation=turn*Quaternion.Euler(pitch+9*swing,23-44*cut+34*recover,8+27*lean);
+                float pitch=-32+100*cut-36*recover;
+                right.localRotation=turn*Quaternion.Euler(pitch+9*swing,23-44*cut+34*recover,-8+37*lean);
                 left.localRotation=turn*Quaternion.Euler(-8+16*swing+lean*21,-16,-19);
                  
                 l.localRotation=Quaternion.Euler(24*swing-5,0,-4);

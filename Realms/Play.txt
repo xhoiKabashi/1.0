@@ -1,4 +1,4 @@
-MBRO KRUJËN    /    Windows preview
+MBRO KRUJËN    /    Realism experiment · Windows
 
 Extract the complete folder and open MbroKrujen.exe.
 Choose a crest and edit the name. Click FILLO MBROJTJEN or press Enter.
@@ -13,6 +13,7 @@ Kalorësia rides out automatically at 2,500 points. Five lancers charge to the e
 To try it immediately, start a match, wait five seconds for enemies, then press F6.
 Press F7 during a charge to follow the captain in slow motion. Press it again to return.
 
+Textures and sky from Poly Haven under CC0. See https://polyhaven.com/license
 This is a local preview. The 41 other defenders are simulated.
 
 3D edition. Press F5 to hide the interface and inspect the fortress. Drag to orbit, scroll to zoom, then press F5 to go back.

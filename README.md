@@ -1,6 +1,10 @@
-# Mbro Krujën · 3D edition
+# Mbro Krujën · Realism experiment
 
-Run **Realms/MbroKrujen.exe** or extract **MbroKrujen-3D-Windows.zip** and launch the executable inside. Keep its adjacent files together. The older Windows, Build and Citadel folders are earlier previews.
+Run **Realms/MbroKrujen.exe** or extract **MbroKrujen-Realism.zip** and launch the executable inside. Keep all adjacent files. The original color version remains in the 1.0 folder at the Git tag `color-edition`. Both previews share local Unity preferences, including your name and high score.
+
+[Compare five scenes offline](Review/Color-vs-Realism.html) · [Watch the experimental build](Review/MbroKrujen.mp4)
+
+This branch tests weathered materials, more detailed faces, beards and armor, leafy trees, a photographed sky, torchlight and atmospheric depth. Its characters still have stylized proportions and rigid joints. The experimental player uses the original Unity lighting shader and an extra texture layer. It has no full PBR or cinematic depth-of-field pass. See [credits](Art/Credits.md) for asset sources. 
 
 ## Skënderbeu
 
@@ -60,7 +64,7 @@ Open **Art/District.blend** in Blender 5.2.3. The landscape and architecture use
 
 ## Windows player update
 
-The Realms preview uses the existing Unity Mono player and scene. The Unity Editor reported no active license for a fresh build on this machine. UpdatePlayer.ps1 builds Assembly-CSharp.dll from the project's C# files against the existing player libraries and copies Lancers.bytes and Legends.bytes into Realms/MbroKrujen_Data/StreamingAssets. Close the game before using it. This script only updates scripts and the two mesh libraries. Use a full editor build to change scenes or shaders. The player uses the bundled Sprites/Default shader with a procedural dust texture. A full editor build loads the same meshes through Resources and uses Plume.shader.
+The Realms preview uses the existing Unity Mono player and scene. The Unity Editor reported no active license for a fresh build on this machine. UpdatePlayer.ps1 builds Assembly-CSharp.dll from the project's C# files against the existing player libraries and copies the Materials folder, Lancers.bytes and Legends.bytes into Realms/MbroKrujen_Data/StreamingAssets. Close the game before using it. This script updates scripts, materials and the two mesh libraries. Use a full editor build to change scenes or shaders. The player uses the bundled Sprites/Default shader with a procedural dust texture. A full editor build loads the same meshes through Resources and uses Plume.shader.
 
 ## Review and current limits
 

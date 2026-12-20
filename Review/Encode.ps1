@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'Stop'
-$encoder = Get-ChildItem -LiteralPath "$PSScriptRoot\..\Library\CaptureTools\imageio_ffmpeg\binaries" -Filter "ffmpeg*.exe" | Select-Object -First 1
+$encoder = Get-ChildItem -ErrorAction SilentlyContinue -LiteralPath "$PSScriptRoot\..\Library\CaptureTools\imageio_ffmpeg\binaries" -Filter "ffmpeg*.exe" | Select-Object -First 1
+if (!$encoder) { $encoder=Get-ChildItem "$PSScriptRoot\..\..\1.0\Library\CaptureTools\imageio_ffmpeg\binaries\ffmpeg*.exe" | Select-Object -First 1 }
 if (!$encoder) { throw 'Install imageio-ffmpeg in Library/CaptureTools as described in README.md' }
 & $encoder.FullName -loglevel error -y -framerate 30 -i "$PSScriptRoot\f%03d.png" -frames:v 450 -c:v libx264 -preset medium -pix_fmt yuv420p -crf 15 -movflags +faststart "$PSScriptRoot\MbroKrujen.mp4"
 if ($LASTEXITCODE) {throw 'Video export failed'}

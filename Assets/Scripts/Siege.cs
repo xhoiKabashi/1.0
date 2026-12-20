@@ -348,9 +348,9 @@ public partial class Siege:MonoBehaviour {
         if(hero==null)portraitView=false;
         if(!inspecting&&portraitView){
             var c=world.camera;
-            c.orthographic=false;c.fieldOfView=44;c.nearClipPlane=.1f;
-            c.transform.position=heroPos+new Vector3(6.9f,3.24f,-6.68f);
-            c.transform.LookAt(heroPos+new Vector3(.35f,2.25f,0));
+            c.orthographic=false;c.fieldOfView=40.5f;c.nearClipPlane=.1f;
+            c.transform.position=heroPos+new Vector3(6.41f,3.25f,-6.43f);
+            c.transform.LookAt(heroPos+new Vector3(.18f,2.585f,0));
             c.ResetProjectionMatrix();
         }else if(!inspecting)FollowCharge();
         if(paused||inspecting||(viewBlend>.001f&&mode!=Mode.Ready&&clock>2))return;

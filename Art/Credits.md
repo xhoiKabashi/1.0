@@ -1,6 +1,20 @@
 # District art and production
 
-The 3D edition uses the supplied design brief as its reference. There are no generated image backgrounds, portraits, sprite sheets, sky textures or projected photographs in the game. The separate Archive directory holds the retired preview.
+The terrain, fortress, props and characters are real-time 3D geometry built for this project. The realism experiment adds photographed materials from [Poly Haven](https://polyhaven.com/license), licensed under CC0. No AI image backgrounds are used.
+
+## Realism sources
+
+- [castle wall slates](https://polyhaven.com/a/castle_wall_slates)
+- [forest ground 04](https://polyhaven.com/a/forest_ground_04)
+- [rock face](https://polyhaven.com/a/rock_face)
+- [rocky terrain 02](https://polyhaven.com/a/rocky_terrain_02)
+- [rocky trail](https://polyhaven.com/a/rocky_trail)
+- [rough plaster broken](https://polyhaven.com/a/rough_plaster_broken)
+- [rusty metal 02](https://polyhaven.com/a/rusty_metal_02)
+- [weathered brown planks](https://polyhaven.com/a/weathered_brown_planks)
+- [kloofendal 48d partly cloudy puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
+
+The JPG maps in Assets/StreamingAssets/Materials are 1K diffuse scans. Art/clouds.hdr is the 2K panorama. Run `blender -b -P Art/Sky.py` to tone-map it for the sky layer. Weathering.cs derives fine shading from luminance differences, places the textures on the geometry and adds mist and torch glow. The texture overlays use an unlit transparent pass. The underlying geometry supplies the shadows.
 
 ## Models
 

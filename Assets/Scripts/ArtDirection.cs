@@ -40,7 +40,7 @@ public sealed partial class Valley {
                     h+=gain*(.51f-Abs(2*f-1));gain*=.53f;freq*=2.08f;
                 }
                 float y=peak*Pow(u,.69f)+h;
-                float snow=SmoothStep(0,1,InverseLerp(24,27,y+2.6f*h-1.09f*layer));
+                float snow=SmoothStep(0,1,InverseLerp(26,30,y+1.9f*h-1.09f*layer));
                 var c=Color.Lerp(new Color(.085f,.235f,.34f),new Color(.31f,.495f,.65f),.15f*layer+.41f*u+.068f*h);
                 colors.Add(Color.Lerp(c,new Color(.94f,.89f,.795f),snow));
                 int b=v.Count;
@@ -55,13 +55,14 @@ public sealed partial class Valley {
         mesh.SetVertices(v);mesh.SetTriangles(indices,0);mesh.SetColors(colors);mesh.RecalculateNormals();return mesh;
     }
     void Dress(){
+        Weather();
         // Treat each material family independently, leaving the pennant and
         // torch highlights as focal points against slate and damp limestone.
         var town=GameObject.Find("District")??GameObject.Find("Krujë Citadel");
         if(!town) Debug.LogWarning("District hierarchy unavailable");
         else foreach(var m in town.GetComponentsInChildren<MeshFilter>()){
             string id=m.name;
-            if(id.Contains("Pines")){m.gameObject.SetActive(false);continue;}
+            if(id.Contains("Pines")||id.Contains("Cypress")||id.Contains("Ridge")){m.gameObject.SetActive(false);continue;}
             if(id.Contains("Hillside")){
                 if(!m.sharedMesh.isReadable)continue;
                 var mesh=m.mesh;
@@ -75,16 +76,16 @@ public sealed partial class Valley {
                     var c=colors[i];c.a=(byte)Clamp(c.a*value,40,255);colors[i]=c;
                 }
                 mesh.colors32=colors;
-                m.GetComponent<Renderer>().material.SetFloat("_Surface",1);
+                m.GetComponent<Renderer>().material.SetFloat("_Surface",1);Scans(m);
                 continue;
             }
             if(id.Contains("Northern Alps")){
-                m.sharedMesh=Highlands();continue;
+                m.sharedMesh=Highlands(); Overlay(m,"rocky_trail",16,.27f,5);continue;
             }
             if(id.Contains("Range"))continue;
             if(!m.sharedMesh.isReadable)continue;
             if(id.Contains("Meadow")){
-                m.GetComponent<Renderer>().material.SetColor("_Tint",new Color(.77f,.94f,.75f));continue;
+                m.GetComponent<Renderer>().material.SetColor("_Tint",new Color(.79f,.82f,.68f));continue;
             }
             var geo=m.mesh;var pigment=geo.colors32;var v=geo.vertices;
             bool walls=id.Contains("Gate")||id.Contains("Rampart");
@@ -100,13 +101,13 @@ public sealed partial class Valley {
                 }else if(c.r>c.g*1.42f && c.g>.16f && c.b<.33f){
                     c=Color.Lerp(c,new Color(.66f,.23f,.125f,c.a),.32f);
                 }
-                if(c.g>c.r*1.04f){c.r*=.8f;c.g*=1.04f;c.b*=.95f;}
+                if(c.g>c.r*1.04f){c.r*=.76f;c.g*=.89f;c.b*=.95f;}
                 if(c.r>c.g*2.6f && c.g<.16f && c.b<.24f){
                     c.r*=1.28f;c.g*=.95f;
                 }
                 pigment[j]=new Color(c.r*f,c.g*f,c.b*f,c.a);
             }
-            geo.colors32=pigment;
+            geo.colors32=pigment;Scans(m);
         }
         var rock=new Material(enamel);rock.SetFloat("_Surface",0);
         Transform Detail(string name){
@@ -122,6 +123,22 @@ public sealed partial class Valley {
         Pine(-14,-14,8);Pine(-12.1f,-15,5);Pine(-14.4f,-20,6);Pine(-14,-26,4.6f);
         Pine(14,-28,7);Pine(12,-31,5);Pine(-14,-38,7);Pine(11,-41,8);Pine(6,-41,5);
         Pine(-13.5f,-5,6);Pine(13,-6,6.6f);Pine(14.6f,-12,6.3f);Pine(-11,-33,3.4f);
+        void Oak(float x,float z,float bottom,float h){
+            var tree=Detail("OakTree"+seed++%2);
+            tree.position=new Vector3(x,bottom,z);tree.rotation=Quaternion.Euler(0,seed*71,0);
+            tree.localScale=new Vector3(.81f,1,.81f)*(h/3.8f);
+        }
+        Oak(-12.4f,-2.3f,.49f,5.3f);Oak(11.74f,-2.79f,.3f,5.23f);
+        Oak(-15.4f,-4.6f,.88f,6.82f);Oak(15.2f,-8.2f,1,7.9f);
+        Oak(-11.9f,-26.8f,.44f,4.15f);Oak(13.8f,-36.3f,.9f,7.33f);
+        Oak(-6.4f,17.7f,8.2f,5.34f);Oak(4.42f,17.7f,8.2f,6);
+        Oak(-13.96f,18.4f,8.2f,5.1f);Oak(14.3f,18,8.2f,5.33f);
+        Oak(-3.1f,22.3f,8,6.33f);Oak(5.81f,22.5f,8,7.45f);
+        for(int i=0;i<30;i++){
+            var t=Detail("Fir"+i%3);
+            t.position=new Vector3(i*1.69f-25,6.2f,26+Cos(i*1.9f));
+            t.localScale=Vector3.one*(1.07f+.47f*PerlinNoise(2,i*.33f));
+        }
         var data=camera.GetUniversalAdditionalCameraData();
         data.renderPostProcessing=true;
         data.antialiasing=AntialiasingMode.FastApproximateAntialiasing;
@@ -129,13 +146,14 @@ public sealed partial class Valley {
         volume.isGlobal=true;volume.priority=64;
         var profile=volume.profile;
         var grade=profile.Add<ColorAdjustments>();
-        grade.postExposure.Override(.025f);grade.contrast.Override(9);grade.saturation.Override(6);
+        grade.postExposure.Override(-.096f);grade.contrast.Override(19);grade.saturation.Override(-7);
+        var film=profile.Add<FilmGrain>();film.intensity.Override(.156f);film.response.Override(.78f);
         var vignette=profile.Add<Vignette>();
         vignette.intensity.Override(.22f);vignette.smoothness.Override(.47f);
         vignette.color.Override(new Color(.009f,.016f,.03f));
         var smh=profile.Add<ShadowsMidtonesHighlights>();
-        smh.shadows.Override(new Vector4(.72f,.87f,1,.009f));
-        smh.highlights.Override(new Vector4(1,.923f,.764f,.018f));
-        var bloom=profile.Add<Bloom>();bloom.threshold.Override(.93f);bloom.intensity.Override(.18f);
+        smh.shadows.Override(new Vector4(.65f,.88f,1,.005f));
+        smh.highlights.Override(new Vector4(1,.862f,.688f,.026f));
+        var bloom=profile.Add<Bloom>();bloom.threshold.Override(.78f);bloom.intensity.Override(.32f);
     }
 }

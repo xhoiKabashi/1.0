@@ -60,8 +60,8 @@ def medallion(p,normal,r,c):
         bar(p+d*(r*a),p+d*(r*b),r*k,color,n=12)
 
 # Krujë, a late-medieval fantasy interpretation. Dimensions in a 2.40 unit figure.
-gilt='b47a37';light='e5bb74';shade='332433';carbon='22232b';steel='485265';silver='98a7ad';night='242b37'
-blood='791629';silk='ac2031';blue='17434d';russet='5d3023'; hide='362125';fine='cb9461'
+gilt='986535';light='deaf6d';shade='332433';carbon='22232b';steel='485265';silver='98a7ad';night='242b37'
+blood='621221';silk='901e22';blue='123842';russet='5d3023'; hide='362125';fine='cb9461'
 def band(x,y,z,w,d,h,c,n=12):
     rings([(x,y,z,w,d),(x,y,z+h,w,d)],c,n)
 def patch(pts,c):
@@ -69,33 +69,89 @@ def patch(pts,c):
 def loop(x,y,z,w,d,r,c):
     line([(x+w*sin(j*pi/8),y+d*cos(j*pi/8),z) for j in range(17)],r,c)
 def tip(a,b,w,c):bar(a,b,w,c,.002,7)
+def portrait():
+    # Continuous malar, nasal, orbital and temporal planes on one surface.
+    # Sculpt in circumferential sections to keep the profile continuous.
+    grid=len(verts)
+    def bell(x,a,w):return math.exp(-((x-a)/w)**2)
+    n=88
+    for j in range(63):
+        z=2.008+.303*j/62
+        for i in range(n):
+            a=i*2*pi/n
+            x=(.146+.009*bell(z,2.133,.028)-.013*bell(z,2.017,.04))*sin(a)
+            X=abs(x)
+            y=.073+.161*cos(a)
+            brow=bell(z,2.186+.115*X,.013)*bell(X,.064,.056)
+            eyes=bell(z,2.166,.013)*bell(X,.061,.027)
+            nose=bell(X,0,.021)*(.058*bell(z,2.112,.024)+.028*bell(z,2.148,.043))
+            wing=bell(X,.024,.013)*bell(z,2.109,.013)
+            cheek=bell(z,2.137,.026)*bell(X,.083,.039)
+            fold=bell(X,.033+(2.12-z)*.68,.008)*bell(z,2.096,.029)
+            y+=max(0,cos(a))*min(1,max(0,cos(a)*4))*(.017*brow-.016*eyes+nose+.023*wing+.022*cheek-.008*fold+.015*bell(z,2.076,.026))
+            verts.append(Vector((x,y,z))-piv)
+            if j:
+                a=grid+(j-1)*n+i;b=grid+(j-1)*n+(i+1)%n
+                light=.94+.11*cheek-.39*eyes-.22*fold+.04*brow-.19*bell(z,2.097,.006)*bell(X,.012,.03)
+                c=''.join('%02x'%int(k*light) for k in (191,126,86))
+                face([a,a+n,b+n,b],c)
+    for s in [-1,1]:
+        # Eyelid margins, visible iris and short brow hairs.
+        bar((s*.03,.233,2.166),(s*.088,.217,2.169),.007,'45302b',.009)
+        orb(s*.054,.23,2.166,.021,.009,.006,'ba9e81',10)
+        orb(s*.055,.239,2.167,.007,.004,.007,'2a201f',9)
+        orb(s*.052,.243,2.17,.0019,.002,.002,'f1e5db',6)
+        for j in range(28):
+            u=j/28
+            y=.252-.048*u**1.7
+            z=2.18+.02*u+random.uniform(-.005,.004)
+            tip((s*(.014+.081*u),y,z),(s*(.041+.076*u),y-.014,z+.009),.006,random.choice(['35231f','543934','483029']))
+        orb(s*.018,.261,2.101,.009,.008,.004,'432921',8)
+
 def faceplate(hero,ally,chief,hood):
     # Anatomical planes of forehead, cheek, jaw and brow
     skin='b27856' if hero else '956447'
     cheek='c38a65' if hero else 'b17a52'
     hair='332124' if not hero else '493535'
-    rings([(0,.084,z,w,d) for z,w,d in [(2.009,.073,.079),(2.077,.124,.122),(2.175,.149,.15),(2.27,.145,.148),(2.381,.108,.112)]],[russet,skin,cheek,skin],14)
+    if hero:portrait()
+    else:rings([(0,.084,z,w,d) for z,w,d in [(2.009,.073,.079),(2.077,.124,.122),(2.175,.149,.15),(2.27,.145,.148),(2.381,.108,.112)]],[russet,skin,cheek,skin],14)
     rings([(0,y,z,w,d) for y,z,w,d in [(.139,1.81 if hero else 1.98,.019,.035),(.136,1.992,.128,.125),(.113,2.072,.159,.147),(.092,2.154,.161,.104)]],[hair,hair,hide],12)
     for s in [-1,1]:
-        orb(s*.137,.065,2.154,.031,.027,.061,skin,8)
+        orb(s*.144,.081,2.154,.031,.027,.061,skin,8)
         bar((s*.13,.126,2.22),(s*.143,.137,2.07),.036,hair,.044)
-        # inset eyes under a heavy brow
-        bar((s*.018,.232,2.172),(s*.108,.193,2.189),.019,'462b26',.014)
-        bar((s*.028,.24,2.172),(s*.086,.214,2.176),.008,'ceae86',.004)
-        orb(s*.05,.232,2.174,.009,.006,.01,carbon,6)
-        bar((s*.016,.235,2.181),(s*.121,.18,2.21),.016,hair,.009)
-        patch([(s*.107,.204,2.152),(s*.065,.218,2.125),(s*.133,.158,2.099),(s*.151,.14,2.156)],skin)
+        if not hero:
+            # inset eyes under a heavy brow
+            bar((s*.018,.232,2.172),(s*.108,.193,2.189),.019,'462b26',.014)
+            bar((s*.028,.24,2.172),(s*.086,.214,2.176),.008,'ceae86',.004)
+            orb(s*.05,.232,2.174,.009,.006,.01,carbon,6)
+            bar((s*.016,.235,2.181),(s*.121,.18,2.21),.016,hair,.009)
+            patch([(s*.107,.204,2.152),(s*.065,.218,2.125),(s*.133,.158,2.099),(s*.151,.14,2.156)],skin)
         bar((s*.01,.249,2.078),(s*.089,.228,2.046),.023,hair,.036)
         tip((s*.089,.228,2.046),(s*.134,.215,1.983),.035,hair)
         if hero:
+            # Individual tapered locks flow around the jaw into the grey beard.
+            for j in range(111):
+                t=random.uniform(.02,1.38);a=random.uniform(0,6.283)
+                q=Vector((s*.163*sin(t),.102+.177*cos(t),2.012+.074*sin(t)+.007*cos(a)))
+                b=Vector((s*(.036+.096*sin(t)),.117+.155*cos(t),1.926+.063*sin(t)))
+                p=Vector((s*.113*sin(t),.119+.158*cos(t),1.807+.124*sin(t)+random.uniform(-.031,.044)))
+                c=random.choice(['493529','34261e','634a39','856c55','4a352a','281e1a','988472'])
+                bar(q,b,.009,c,.007,4)
+                tip(b,p,.007,c)
+            for j in range(24):
+                x=random.uniform(.008,.044)
+                tip((s*x,.277,2.085+random.uniform(-.007,.007)),(s*.142,.225+random.uniform(-.012,.019),1.995+random.uniform(-.018,.035)),.006,random.choice(['483129','946f54','6d5344']))
+            for j in range(32):
+                q=random.uniform(-.1,.091)
+                tip((s*.141,q,2.187),(s*random.uniform(.151,.194),q-.036,1.873+random.uniform(-.07,.091)),.022,random.choice(['35241e','514032','48332c']))
             for k in range(6):
                 x=s*(.012+.022*k);base=2.046+.004*k
                 y=.26-.046*(k/5)**2
                 col=['4b3631','725346','3d2927','674e43','867062','5d4842'][k]
-                tip((x,y,base),(x*.54,.263-.027*k,1.774+.032*k),.033,col)
+                tip((x,y,base),(x*.54,.263-.027*k,1.774+.032*k),.021,col)
             tip((s*.013,.274,2.088),(s*.129,.238,2.011),.021,'795743')
             bar((s*.102,-.014,2.19),(s*.182,-.074,1.887),.079,hair,.046)
-    rings([(0,y,z,w,d) for z,y,w,d in [(2.094,.235,.038,.024),(2.112,.254,.031,.037),(2.19,.226,.015,.018),(2.207,.223,.017,.009)]],[skin,cheek,skin],7)
+    if not hero:rings([(0,y,z,w,d) for z,y,w,d in [(2.094,.235,.038,.024),(2.112,.254,.031,.037),(2.19,.226,.015,.018),(2.207,.223,.017,.009)]],[skin,cheek,skin],7)
     if hero:
         bar((-.049,.265,2.044),(.049,.265,2.044),.007,'241719')
         # Burnished iron cap, gilded etched circlet, herringbone seams
@@ -189,8 +245,8 @@ def soldier(role):
             return ((u-.5)*(.73+.55*t),-.16-t*(.58 if hero else .258)+.074*sin(u*33+t*2)*(.41+t)+.23*(u-.5)**2,1.833-t*(1.572 if hero else 1.032)+t*.142*abs(u-.5)+.051*t*sin(11*u))
         for j in range(22):
             for k in range(6):
-                a=j/22;b=(j+1)/22;t=k*.194
-                cloth(fold(a,t),fold(a,t+.194),fold(b,t+.194),fold(b,t),trim if k==5 or j in [0,21] else [fabric,hem,fabric][j%3])
+                a=j/22;b=(j+1)/22;t=k*.18
+                cloth(fold(a,t),fold(a,t+.18),fold(b,t+.18),fold(b,t),('77261e' if ally else '28383f') if k==5 or j in [0,21] else [fabric,hem,fabric][j%3])
         if not ally:
             for s in [-1,1]:
                 line([(0,-.34,1.648),(s*.222,-.425,1.367),(0,-.494,1.051)],.019,light)
@@ -212,20 +268,50 @@ def soldier(role):
                 tip((s*(.155+.036*j),.158,1.912),(s*(.18+.039*j),.207,1.807+.034*sin(j)),.037,random.choice(['513d32','896d52','3c2a24']))
         orb(0,.237,1.523,.043,.022,.089,gilt,9)
         orb(0,.243,1.537,.035,.028,.055,'6b1620',8)
+    if hero:
+        # Gilt mail links, sallet straps, tooled leather and sewn edging.
+        for i in range(5):
+            for j in range(24):
+                a=(j+.5*(i%2))*pi/12
+                x=.265*sin(a);y=.192*cos(a)
+                z=.757+.052*i
+                bar((x,y,z),(x*.99,y*.99,z+.026),.012,'938269' if j%3 else '4c402f',.009,5)
+        for s in [-1,1]:
+            line([(s*.203,.202,1.805),(s*.136,.242,1.684),(s*.029,.248,1.584)],.022,russet)
+            for j in range(8):
+                t=j/8
+                orb(s*(.204-.168*t),.226+.041*t,1.807-.221*t,.008,.008,.008,light,5)
+            for j in range(56):
+                q=random.uniform(.067,.461)
+                tip((s*q,.156,1.878+random.uniform(-.011,.053)),(s*(q+.06),.194,1.758+random.uniform(-.097,.091)),.014,random.choice(['76523a','896e50','412e24','382720']))
     faceplate(hero,ally,chief,role=='Hood')
 
     for s in [-1,1]:
         x=.155*s
         start(role+('Heel' if s<0 else 'Toe'),(x,0,1.031))
         rings([(x+q*s,y,z,r,r*1.12) for q,y,z,r in [(.041,0,.082,.08),(.047,-.025,.195,.074),(.037,-.018,.362,.107),(.032,.054,.516,.094),(.028,.055,.576,.106),(0,0,.937,.14),(0,0,1.05,.126)]],[hide,plate,steel,hide,night,night],9)
-        orb(x+.042*s,.084,.084,.103,.209,.087,hide)
+        # A square heel, stitched sole and a tapered, articulated sabaton
+        rings([(x+.042*s,y,z,w,d) for y,z,w,d in [(.086,.003,.104,.213),(.086,.033,.109,.218),(.093,.066,.108,.211),(.032,.116,.09,.133),(.008,.178,.081,.093)]],['211716','492d23',hide,'35211e'],14)
+        for j in range(4):
+            y=.099+j*.045
+            bar((x+.042*s-.089,y,.109-j*.012),(x+.042*s+.089,y,.109-j*.012),.026,plate if j%2 else night,.021,7)
+        for j in range(5):
+            z=.203+j*.048
+            band(x+.045*s,-.016,z,.094+j*.004,.105+j*.004,.01,hide,12)
         orb(x+.032*s,.124,.534,.102,.078,.113,plate,8)
         for z in [.176,.447,.609]:band(x+s*.036,.023,z,.109,.121,.023,trim,9)
         x=.39*s
         start(role+('Left' if s<0 else 'Right'),(x,0,1.713))
         bar((x,0,1.736),(s*.494,.109,1.314),.125,fabric,.098)
         bar((s*.494,.109,1.314),(x,.532,1.43),.103,plate,.071)
-        orb(s*.49,.11,1.317,.105,.134,.127,steel)
+        rings([(s*.486,.11,z,w,w*1.15) for z,w in [(1.213,.07),(1.266,.114),(1.333,.126),(1.386,.108),(1.41,.093)]],[plate,night,steel,trim],12)
+        for j in range(4):
+            bar((s*.453,.066,1.567-j*.052),(s*.463,.074,1.539-j*.052),.126-.003*j,hide if j%2 else night,.119-.003*j,12)
+        if hero:
+            for j in range(8):
+                y=.181+.028*j
+                x0=s*(.52-.245*y)
+                bar((x0+s*.076,y,1.295+.28*y),(x0+s*.098,y,1.312+.28*y),.009,gilt,.006,5)
         for y in [.196,.387,.459]:
             bar((s*(.52-.245*y),y,1.281+.28*y),(s*(.52-.245*y),y+.033,1.292+.28*y),.113-.043*y,trim)
         orb(x,.53,1.431,.077,.085,.103,hide)
@@ -360,6 +446,34 @@ for group in range(6):
             mid=(o+p)*.5+Vector((0,0,.121))
             for s in [-1,1]:
                 patch([o,mid+u*s*.065,p,mid],random.choice(['75804b','9b9053','748332','64713c','5f7137','898237']))
+
+# Coppiced oak, angled branches, lighter terminal sprays. Each cluster is a
+# separate set of folded leaves, with a sunlit crown and shaded base.
+for treeID in range(2):
+    start('OakTree'+str(treeID))
+    bar((0,0,-.52),(.17,0,1.68),.173,'382b27',.098,9)
+    for i in range(15):
+        a=i*2.4
+        f=Vector((sin(a),cos(a),0));z=Vector((0,0,1));side=f.cross(z)
+        trunk=Vector((.09,0,rnd(.65,1.49)))
+        hip=trunk+f*rnd(.25,1.13)+z*rnd(.42,.89)
+        crown=hip+z*rnd(.4,1.59)+f*rnd(.12,.74)
+        bar(trunk,hip,.075,'493329',.052,6)
+        bar(hip,crown,.053,'362421',.018,6)
+        for j in range(10):
+            o=hip.lerp(crown,rnd(.41,1))
+            b=o+side*rnd(-.75,.75)+z*rnd(-.19,.62)+f*rnd(-.31,.73)
+            bar(o,b,.018,'382620',.003,5)
+            for k in range(39):
+                w=rnd(.04,.127);u=rnd(0,6.28)
+                l=Vector((cos(u),sin(u),rnd(-.69,.47)))
+                q=b+Vector((rnd(-.379,.379),rnd(-.39,.39),rnd(-.28,.26)))
+                d=l.cross(z)*w*.53
+                h=q+l*w+z*w*.34
+                c=random.choice(['687638','364a27','59652c','394d29','7d802b'] if q.z>2.62 else ['2f4028','3a4b23','283b22','4f5d2e'])
+                patch([q,h+d,q+2*l*w,h],c);patch([q,h,q+2*l*w,h-d],c)
+
+assert all(len(mesh[2])<65536 for mesh in parts)
 with (root/'Assets/Resources/Legends.bytes').open('wb') as f:
     def put(fmt,*v):f.write(struct.pack('<'+fmt,*v))
     def vec(v):put('3f',v.x,v.z,v.y)

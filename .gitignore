@@ -10,6 +10,10 @@
 *.log
 *.blend1
 /Review/f???.png
+/Review/r???.png
+/Review/s???.png
+/MbroKrujen-Realism.zip
+**/*BackUpThisFolder*/
 /MemoryCaptures/
 /Recordings/
 
