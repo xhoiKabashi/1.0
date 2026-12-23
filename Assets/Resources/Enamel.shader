@@ -7,6 +7,9 @@ Shader "Kruje/Enamel"{
  CBUFFER_START(UnityPerMaterial)
  float _Surface;float4 _Tint;
  CBUFFER_END
+ #include "LensVeil.hlsl"
+ // The palette of the ground and the light edge of the cast, set by Valley.Palette.
+ float4 _GrassLow,_GrassHigh,_GrassDry,_RoadLow,_RoadHigh,_CastRim,_Moss;
  struct V{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;};
  float3 worldPos(float3 p){
     float3 q=TransformObjectToWorld(p);
@@ -41,24 +44,26 @@ Shader "Kruje/Enamel"{
  #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  #include "Atmosphere.hlsl"
- struct F {float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 c:COLOR;float3 ws:TEXCOORD1;float lane:TEXCOORD2;};
- F vert(V i){F o;o.ws=worldPos(i.p.xyz);o.p=TransformWorldToHClip(o.ws);o.n=TransformObjectToWorldNormal(i.n);o.c=i.c;o.lane=i.uv.x;return o;}
+ struct F {float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 c:COLOR;float3 ws:TEXCOORD1;float lane:TEXCOORD2;nointerpolation float veil:TEXCOORD3;};
+ F vert(V i){F o;o.ws=worldPos(i.p.xyz);o.p=TransformWorldToHClip(o.ws);o.n=TransformObjectToWorldNormal(i.n);o.c=i.c;o.lane=i.uv.x;o.veil=_Surface<5?1:soldierVeil();return o;}
  float3 field(float2 p,float d){
     float wide=noise(p*.36);
     float speck=noise(p*6);
-    float patch=.56*wide+.3*noise(p*1.23)+.14*speck;
-    float3 grass=lerp(float3(.255,.335,.225),float3(.545,.585,.365),smoothstep(.23,.79,patch));
+    // Broad, quiet shapes: small busy detail would compete with the soldiers.
+    float patch=.72*wide+.23*noise(p*1.23)+.05*speck;
+    float3 grass=lerp(_GrassLow.rgb,_GrassHigh.rgb,smoothstep(.23,.79,patch));
     // Scattered dry patches break up the lawn and blend the meadow into the road.
-    grass=lerp(grass,float3(.565,.545,.375),smoothstep(.54,.8,noise(p*.19+float2(13.7,4.1)))*.35);
-    float3 dirt=lerp(float3(.60,.45,.345),float3(.86,.72,.545),.4*noise(p*.827)+.24*speck+.36*wide);
+    grass=lerp(grass,_GrassDry.rgb,smoothstep(.54,.8,noise(p*.19+float2(13.7,4.1)))*.35);
+    float3 dirt=lerp(_RoadLow.rgb,_RoadHigh.rgb,.45*noise(p*.827)+.1*speck+.45*wide);
     float edge=d+.63*(noise(p*2.56)-.5)+.266*(speck-.5)+.71*(wide-.5);
     float rut=abs(d-1.75+.19*(wide-.5));
-    dirt*=1-.132*(1-smoothstep(.062,.27,rut))+.036*noise(p*16);
+    dirt*=1-.132*(1-smoothstep(.062,.27,rut))+.014*noise(p*16);
     dirt=lerp(dirt,dirt*float3(.775,.693,.577),smoothstep(2.64,4.08,edge));
-    grass+=.012*step(.607,speck);
     return lerp(dirt,grass,smoothstep(3.43,4.08,edge));
  }
  half4 frag(F i):SV_Target{
+    // Surfaces 1 to 3 are the ground, the far hills and the flags.
+    dissolve(_Surface<1||_Surface==4?sceneryVeil(i.ws):i.veil,i.p.xy);
     float3 n=normalize(i.n),p=i.ws;
     float3 albedo=i.c.rgb*_Tint.rgb;
     float3 v=GetWorldSpaceNormalizeViewDir(p);
@@ -67,6 +72,11 @@ Shader "Kruje/Enamel"{
     if(_Surface==0){
         float wear=noise(uv*3.44)*.095+noise(uv*14.05)*.059+noise(uv*.72)*.114;
         albedo*=.884+wear;
+        // Moss on the foot of the walls and the shoulders of the rocks, never up on the
+        // terraces where the archers stand. Only bare grey stone takes it.
+        float tone=max(albedo.r,max(albedo.g,albedo.b)),grey=1-smoothstep(.10,.24,(tone-min(albedo.r,min(albedo.g,albedo.b)))/max(tone,.01));
+        float damp=noise(uv*.83+5.1)*.62+noise(uv*3.9)*.38+.16*saturate(n.y)-.13*max(p.y,0);
+        albedo=lerp(albedo,_Moss.rgb*(.55+.75*tone),_Moss.a*grey*smoothstep(.40,.62,damp)*(1-smoothstep(3,4,p.y)));
     }
     float3 sun=normalize(float3(.77,1,-.47));
     float ndl=saturate(dot(n,sun));
@@ -78,7 +88,12 @@ Shader "Kruje/Enamel"{
     float3 rgb=albedo*light*(.58+.42*ao);
     float spec=pow(saturate(dot(n,normalize(v+sun))),22);
     rgb+=spec*shadow*(_Surface==5?.34:.038)*float3(1,.862,.66);
-    if(_Surface==5)rgb+=albedo*(.13+.16*pow(1-saturate(dot(n,v)),3));
+    // A light edge lifts the cast off the scenery, strongest where the sky would catch it.
+    if(_Surface>=5){
+        float edge=1-saturate(abs(dot(n,v)));
+        rgb+=albedo*(.13+.16*edge*edge*edge)*step(_Surface,5.5);
+        rgb+=_CastRim.rgb*edge*edge*edge*saturate(.55+.6*n.y);
+    }
     if(_Surface==4)rgb=albedo*(.645+.54*shadow)*float3(1,.97,.867);
     if(_Surface==2){
         float t=saturate((p.z-30)*.03);

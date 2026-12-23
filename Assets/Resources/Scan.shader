@@ -6,7 +6,9 @@ Shader "Kruje/Scan"{
   _BumpScale("Bump",Float)=0.9
   _Smoothness("Smoothness",Range(0,1))=0.18
   _Metal("Metal",Range(0,1))=0
+  _Veil("Veil: 0 none, 1 scenery, 2 soldier",Float)=0
   _Alpha("Alpha",Range(0,1))=1
+  _Wrap("Triplanar repeats per metre, 0 for the mesh UV",Float)=0
  }
  SubShader{
   Tags{"RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" "Queue"="Transparent+10" "IgnoreProjector"="True"}
@@ -26,15 +28,17 @@ Shader "Kruje/Scan"{
    TEXTURE2D(_MainTex);SAMPLER(sampler_MainTex);
    TEXTURE2D(_NormalTex);SAMPLER(sampler_NormalTex);
    CBUFFER_START(UnityPerMaterial)
-   float4 _MainTex_ST;float4 _Tint;float _BumpScale;float _Smoothness;float _Metal;float _Alpha;
+   float4 _MainTex_ST;float4 _Tint;float _BumpScale;float _Smoothness;float _Metal;float _Alpha;float _Veil;float _Wrap;
    CBUFFER_END
+   #include "LensVeil.hlsl"
    struct V{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;};
-   struct F{float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 c:TEXCOORD1;float3 ws:TEXCOORD2;float2 uv:TEXCOORD3;};
+   struct F{float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 c:TEXCOORD1;float3 ws:TEXCOORD2;float2 uv:TEXCOORD3;nointerpolation float veil:TEXCOORD4;};
    F vert(V i){
     F o;o.ws=TransformObjectToWorld(i.p.xyz);o.p=TransformWorldToHClip(o.ws);
-    o.n=TransformObjectToWorldNormal(i.n);o.c=i.c;o.uv=TRANSFORM_TEX(i.uv,_MainTex);return o;
+    o.n=TransformObjectToWorldNormal(i.n);o.c=i.c;o.uv=TRANSFORM_TEX(i.uv,_MainTex);o.veil=_Veil>1.5?soldierVeil():1;return o;
    }
    half4 frag(F i):SV_Target{
+    dissolve(_Veil==1?sceneryVeil(i.ws):i.veil,i.p.xy);
     float3 n=normalize(i.n);
     // Build a tangent frame from screen derivatives so the lit scans need no
     // precomputed tangents on the imported Blender meshes.
@@ -43,9 +47,19 @@ Shader "Kruje/Scan"{
     float2 duvdx=ddx(uv),duvdy=ddy(uv);
     float3 T=normalize(dpdx*duvdy.y-dpdy*duvdx.y);
     float3 B=normalize(dpdy*duvdx.x-dpdx*duvdy.x);
-    float3 nm=UnpackNormal(SAMPLE_TEXTURE2D(_NormalTex,sampler_NormalTex,uv));
-    float3 N=normalize(n+(T*nm.x+B*nm.y)*_BumpScale);
-    float3 detail=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).rgb;
+    float3 N,detail;
+    if(_Wrap>0){
+        float3 q=i.ws*_Wrap,w=pow(abs(n),5);w/=w.x+w.y+w.z;
+        detail=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,q.zy).rgb*w.x+SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,q.xz).rgb*w.y+SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,q.xy).rgb*w.z;
+        float2 a=UnpackNormal(SAMPLE_TEXTURE2D(_NormalTex,sampler_NormalTex,q.zy)).xy*w.x;
+        float2 b=UnpackNormal(SAMPLE_TEXTURE2D(_NormalTex,sampler_NormalTex,q.xz)).xy*w.y;
+        float2 c=UnpackNormal(SAMPLE_TEXTURE2D(_NormalTex,sampler_NormalTex,q.xy)).xy*w.z;
+        N=normalize(n+(float3(0,a.y,a.x)+float3(b.x,0,b.y)+float3(c.x,c.y,0))*_BumpScale);
+    }else{
+        float3 nm=UnpackNormal(SAMPLE_TEXTURE2D(_NormalTex,sampler_NormalTex,uv));
+        N=normalize(n+(T*nm.x+B*nm.y)*_BumpScale);
+        detail=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).rgb;
+    }
     float3 albedo=i.c.rgb*_Tint.rgb*detail;
     float3 sun=normalize(float3(.77f,1,-.47f));
     float ndl=saturate(dot(N,sun));

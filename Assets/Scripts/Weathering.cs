@@ -78,6 +78,9 @@ public sealed partial class Valley {
                 mat.SetFloat("_BumpScale",key=="rusty_metal_02"?.78f:1.05f);
                 mat.SetFloat("_Smoothness",key=="rusty_metal_02"?.58f:key=="castle_wall_slates"?.17f:key=="weathered_brown_planks"?.11f:.08f);
                 mat.SetFloat("_Metal",key=="rusty_metal_02"?.62f:0f);
+                // What the close cameras may dissolve: armour with its soldier, walls, rocks
+                // and wood as scenery, the ground never.
+                mat.SetFloat("_Veil",key=="rusty_metal_02"?2:key=="forest_ground_04"||key=="rocky_terrain_02"||key=="rocky_trail"?0:1);
                 mat.renderQueue=2512;
             }else{
                 mat=new Material(Shader.Find("Sprites/Default")){name=key,mainTexture=image};
@@ -115,10 +118,10 @@ public sealed partial class Valley {
                 float wild=SmoothStep(0,1,InverseLerp(3.17f,4.32f,d));
                 float variation=PerlinNoise(p.x*.44f,p.z*.44f);
                 if(surface==1){
-                    c=Color.Lerp(new Color(.70f,.55f,.42f),new Color(.98f,.87f,.70f),variation);
+                    c=Color.Lerp(new Color(.80f,.67f,.53f),new Color(1,.90f,.74f),variation);
                     alpha*=1-wild;
                 }else{
-                    c=Color.Lerp(new Color(.20f,.36f,.29f),new Color(.42f,.58f,.40f),variation);
+                    c=Color.Lerp(new Color(.29f,.39f,.25f),new Color(.46f,.55f,.34f),variation);
                     alpha*=wild;
                 }
                 c*=.84f+ao*.25f;
@@ -141,18 +144,20 @@ public sealed partial class Valley {
         geo.vertices=v;geo.normals=normals;geo.uv=uv;geo.colors32=colors;geo.triangles=mesh.triangles;
         RenderDetail(source.transform,geo,key);
     }
+    // Project a scan from three sides, so that it follows rounded and carved shapes.
+    void Wrap(string key,float tile)=>Finish(key).SetFloat("_Wrap",1/tile);
     void Scans(MeshFilter src){
         string name=src.name;
         if(name.Contains("Hillside")){
-            Overlay(src,"forest_ground_04",4.1f,.59f,1);
-            Overlay(src,"rocky_terrain_02",5.72f,.765f,2);
+            Overlay(src,"forest_ground_04",4.1f,.38f,1);
+            Overlay(src,"rocky_terrain_02",5.72f,.42f,2);
         }else if(name.Contains("Gate")||name.Contains("Ramparts")){
-            Overlay(src,"castle_wall_slates",4.25f,.56f,3);
+            Overlay(src,"rough_plaster_broken",3.1f,.2f,3);Wrap("rough_plaster_broken",3.1f);
         }else if(name.Contains("Town")||name.Contains("Keep")){
             Overlay(src,"rough_plaster_broken",2.96f,.54f,3);
             Overlay(src,"weathered_brown_planks",2.1f,.402f,4);
         }else if(name.Contains("Supply")||name.Contains("rail"))Overlay(src,"weathered_brown_planks",1.94f,.62f);
-        else if(name.Contains("outcrops"))Overlay(src,"rock_face",2.87f,.72f);
+        else if(name.Contains("outcrops")){Overlay(src,"rock_face",2.6f,.6f);Wrap("rock_face",2.6f);}
     }
     // Reuse local UVs and pigment modulation for every instance of a given kit.
     void Worn(Transform t,Mesh mesh,string id){

@@ -5,11 +5,14 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 public static class Frame {
-    public static readonly int[] Rows={658,734,807,883,958,1033};
-    public static readonly Vector2[] Guide={new(300,1916),new(286,1860),new(318,1790),new(390,1720),new(495,1655),new(620,1595),new(718,1535),new(774,1475),new(783,1420),new(754,1372),new(692,1324),new(633,1280),new(592,1247),new(570,1221)};
+    public static readonly int[] Rows={713,777,841,905,969,1033};
+    public static readonly Vector2[] Guide={new(812,1985),new(800,1905),new(745,1830),new(617,1765),new(525,1690),new(621,1610),new(718,1535),new(774,1475),new(783,1420),new(754,1372),new(692,1324),new(633,1280),new(592,1247),new(570,1221)};
     public const float Pitch=31.176915f;
+    // The battle view looks this much lower on the map: the wall ends just under the panel and
+    // more of the road stays clear of the chat. Map coordinates are not affected.
+    public const float Lift=112;
     public static Vector3 At(float x,float y,float h=0)=>new((x-540)/36,h,(1221-y-Pitch*h)/18);
-    public static Vector2 Project(Vector3 v)=>new(540+36*v.x,1221-18*v.z-Pitch*v.y);
+    public static Vector2 Project(Vector3 v)=>new(540+36*v.x,1221-Lift-18*v.z-Pitch*v.y);
     public static Vector3 Slot(int row,int col){
         float u=59+63*col+15*(row%2);
         return At(u+Clamp(.08f*(u-540),-24,24),Rows[row]+20,5.12f+(5-row)*.79f);
@@ -25,7 +28,7 @@ public class Route {
     readonly List<float> dist=new();
     public float length=>dist[^1];
     public Route(){
-        var p=new List<Vector3>{Frame.At(344,2110)};
+        var p=new List<Vector3>{Frame.At(812,2110)};
         foreach(var a in Frame.Guide)p.Add(Frame.At(a.x,a.y));
         for(int i=0;i<p.Count-1;i++){
             Vector3 a=p[Max(0,i-1)],b=p[i],c=p[i+1],d=p[Min(i+2,p.Count-1)];
@@ -149,7 +152,7 @@ public sealed partial class Valley {
         camera.gameObject.AddComponent<AudioListener>();
         camera.orthographic=true;camera.orthographicSize=1920/72f;
         camera.transform.rotation=Quaternion.Euler(30,0,0);
-        camera.transform.position=Frame.At(540,960)-camera.transform.forward*80;
+        camera.transform.position=Frame.At(540,960+Frame.Lift)-camera.transform.forward*80;
         camera.clearFlags=CameraClearFlags.Skybox;camera.backgroundColor=new Color(.04f,.049f,.082f);
         disc=Quad("Contact",new(-1,0,1),new(1,0,1),new(-1,0,-1),new(1,0,-1),0,1,1,0);
         Dress();Scenery();
@@ -177,7 +180,7 @@ public sealed partial class Valley {
     }
     public void View(float blend,float seconds,float turn,float tilt,float zoom){
         float angle=Sin(seconds*.20f)*3.8f-9+turn;
-        var target=Vector3.Lerp(Frame.At(540,960),new Vector3(1.61f,8.16f,0),blend);
+        var target=Vector3.Lerp(Frame.At(540,960+Frame.Lift),new Vector3(1.61f,8.16f,0),blend);
         var rotation=Quaternion.Euler(Lerp(30,10.5f+tilt,blend),angle*blend,0);
         float d=Lerp(80,31+zoom,blend);
         camera.transform.SetPositionAndRotation(target-rotation*Vector3.forward*d,rotation);
@@ -209,6 +212,8 @@ public sealed partial class Valley {
         jamb.localScale=new Vector3(1.07f,.997f,.36f);
         var timber=new Material(enamel);timber.SetColor("_Tint",new Color(.109f,.085f,.134f));
         jamb.GetComponent<MeshRenderer>().sharedMaterial=timber;
+        // Darkness behind the arch, so that no sky shows between the jamb and the wall.
+        Model(Quad("Gate passage",new(-3.3f,4.9f,-1.6f),new(3.3f,4.9f,-1.6f),new(-3.3f,0,-1.6f),new(3.3f,0,-1.6f),0,1,1,0),timber,door);
         west=Part("DoorWest",door);east=Part("DoorEast",door);
         crack=Part("Fracture",door);hole=Part("Breach",door);
         Ambience();

@@ -1,0 +1,106 @@
+// Textured, skinned characters. Shares the sun, sky fill, fog and torchlight of
+// Enamel.shader so a hero sits in the same light as the vertex-coloured cast.
+Shader "Kruje/Hero"{
+ Properties{
+  _Albedo("Albedo",2D)="white"{} _Normal("Normal",2D)="bump"{} _Mask("Metal, smoothness, occlusion",2D)="white"{}
+  _Relief("Relief",Float)=1
+  _Leaf("Dye of green cloth",Vector)=(1,1,1,0)
+  _Edge("Light edge: strength, falloff",Vector)=(1,3,0,0)
+ }
+ SubShader{
+ Tags{"RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry"}
+ HLSLINCLUDE
+ #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+ CBUFFER_START(UnityPerMaterial)
+ float _Relief;float4 _Leaf,_Edge;
+ CBUFFER_END
+ float4 _CastRim;
+ TEXTURE2D(_Albedo);SAMPLER(sampler_Albedo);
+ TEXTURE2D(_Normal);SAMPLER(sampler_Normal);
+ TEXTURE2D(_Mask);SAMPLER(sampler_Mask);
+ struct V{float4 p:POSITION;float3 n:NORMAL;float4 t:TANGENT;float2 uv:TEXCOORD0;};
+ ENDHLSL
+ Pass{
+ Name "Sunlit"
+ Tags{"LightMode"="UniversalForwardOnly"}
+ Cull Off
+ HLSLPROGRAM
+ #pragma target 3.5
+ #pragma vertex vert
+ #pragma fragment frag
+ #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+ #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+ #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+ struct F{float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 t:TEXCOORD1;float3 ws:TEXCOORD2;float2 uv:TEXCOORD3;};
+ F vert(V i){
+    F o;o.ws=TransformObjectToWorld(i.p.xyz);o.p=TransformWorldToHClip(o.ws);
+    o.n=TransformObjectToWorldNormal(i.n);
+    o.t=float4(TransformObjectToWorldDir(i.t.xyz),i.t.w*GetOddNegativeScale());
+    o.uv=i.uv;return o;
+ }
+ // Warm ground, bright horizon and blue zenith: the valley as the armour sees it.
+ float3 valley(float3 r){
+    float3 low=lerp(float3(.40,.35,.28),float3(.13,.12,.10),saturate(-r.y*2.2));
+    float3 high=lerp(float3(.74,.71,.64),float3(.17,.27,.42),saturate(r.y*1.35));
+    return lerp(low,high,smoothstep(-.09,.13,r.y));
+ }
+ half4 frag(F i,FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target{
+    float3 p=i.ws;
+    float3 albedo=SAMPLE_TEXTURE2D(_Albedo,sampler_Albedo,i.uv).rgb;
+    // Green cloth can be dyed away from the grass; skin, leather, wood and steel keep their colour.
+    albedo*=lerp(1,_Leaf.rgb,smoothstep(.80,1,albedo.g/max(albedo.r,.004)));
+    float3 mask=SAMPLE_TEXTURE2D(_Mask,sampler_Mask,i.uv).rgb;
+    float3 bump=SAMPLE_TEXTURE2D(_Normal,sampler_Normal,i.uv).xyz*2-1;
+    bump.xy*=_Relief;
+    float3 n0=normalize(i.n),t0=normalize(i.t.xyz);
+    float3 n=normalize(bump.x*t0+bump.y*cross(n0,t0)*i.t.w+bump.z*n0);
+    n*=IS_FRONT_VFACE(face,1,-1);
+    float metal=mask.r,gloss=mask.g,ao=mask.b;
+    float3 v=GetWorldSpaceNormalizeViewDir(p);
+    float3 sun=normalize(float3(.77,1,-.47));
+    float ndl=saturate(dot(n,sun)),ndv=saturate(dot(n,v));
+    float shadow=SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(p),false);
+    float3 ambient=lerp(float3(.43,.38,.42),float3(.62,.70,.83),n.y*.5+.5);
+    float3 light=ambient*ao+ndl*float3(.95,.79,.56)*shadow;
+    float3 rgb=albedo*light*(1-.86*metal);
+    // Reflections: a broad sun highlight and the coloured surroundings.
+    float3 h=normalize(v+sun);
+    float a=(1-gloss)*(1-gloss)+.006,d=saturate(dot(n,h));
+    float q=d*d*(a*a-1)+1;
+    float ggx=min(a*a/(q*q)*.32,2.6);
+    float edge=pow(1-ndv,5);
+    float3 f0=lerp(.04,albedo,metal);
+    float3 fres=f0+(max(gloss,f0)-f0)*edge;
+    rgb+=fres*ggx*ndl*shadow*float3(1.35,1.16,.9);
+    float3 r=reflect(-v,n);
+    float3 around=lerp(ambient,valley(r),saturate(gloss*1.35));
+    rgb+=fres*around*ao*lerp(.5,.95,metal);
+    // Light passing through the nap of the wool
+    rgb+=albedo*(1-metal)*.20*pow(1-ndv,3)*ambient;
+    // The same light edge as the rest of the cast.
+    rgb+=_CastRim.rgb*_Edge.x*pow(1-ndv,_Edge.y)*saturate(.55+.6*n.y);
+    float fog=smoothstep(11,39,p.z)*.49;
+    rgb=lerp(rgb,float3(.62,.758,.83),fog);
+    float lantern=length(float3(abs(p.x-.833)-3.014,p.y-2.946,p.z+.89));
+    rgb+=float3(1,.482,.096)*exp(-lantern*2.526)*(.85+.13*sin(_Time.y*11));
+    return half4(rgb,1);
+ }
+ ENDHLSL
+ }
+ Pass{
+ Name "ShadowCaster"
+ Tags{"LightMode"="ShadowCaster"}
+ ZWrite On ZTest LEqual Cull Off ColorMask 0
+ HLSLPROGRAM
+ #pragma vertex shadowVertex
+ #pragma fragment shadowFragment
+ #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+ float3 _LightDirection;
+ float4 shadowVertex(V i):SV_POSITION{
+    return TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(i.p.xyz),TransformObjectToWorldNormal(i.n),_LightDirection));
+ }
+ half4 shadowFragment():SV_Target{return 0;}
+ ENDHLSL
+ }
+ }
+}

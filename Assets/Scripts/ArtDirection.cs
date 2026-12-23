@@ -26,11 +26,11 @@ public sealed partial class Valley {
             // Softer cloth and plate: the red still reads crimson and the
             // attackers still read navy, without the neon edge of the old dye.
             int dye=swatch switch {
-                0x621221 or 0x512335=>0xa1262a,
-                0x901e22 or 0x7b1721=>0xba3b34,
+                0x621221 or 0x512335=>0xb02428,
+                0x901e22 or 0x7b1721=>0xc93a32,
                 0x77261e=>0x84252b,
-                0x123842 or 0x154451=>0x2a4668,
-                0x286674=>0x3a6888,
+                0x123842 or 0x154451=>0x2a5490,
+                0x286674=>0x3d7cba,
                 0x28383f=>0x85a3b6,
                 0x484c54 when red&&body&&p.y>1.42f&&p.y<1.93f=>0xa12d30,
                 0x484c54 when red&&body&&p.y<1.1f=>0x8e2228,
@@ -103,15 +103,26 @@ public sealed partial class Valley {
         var mesh=new Mesh(){name="Krujë highlands"};
         mesh.SetVertices(v);mesh.SetTriangles(indices,0);mesh.SetColors(colors);mesh.RecalculateNormals();return mesh;
     }
+    // The scenery is a quiet stage: muted olive grass, a pale road and even stone, so the
+    // crimson defenders, the blue attackers and the heroes carry the strongest colour.
+    static void Palette(){
+        Shader.SetGlobalVector("_GrassLow",new Vector4(.25f,.335f,.20f));
+        Shader.SetGlobalVector("_GrassHigh",new Vector4(.46f,.54f,.315f));
+        Shader.SetGlobalVector("_GrassDry",new Vector4(.53f,.53f,.35f));
+        Shader.SetGlobalVector("_RoadLow",new Vector4(.70f,.575f,.455f));
+        Shader.SetGlobalVector("_RoadHigh",new Vector4(.88f,.765f,.61f));
+        Shader.SetGlobalVector("_Moss",new Vector4(.36f,.43f,.25f,.55f));
+        Shader.SetGlobalVector("_CastRim",new Vector4(.46f,.44f,.38f));
+    }
     void Dress(){
-        Weather();
+        Palette();Weather();
         // Treat each material family independently, leaving the pennant and
         // torch highlights as focal points against slate and damp limestone.
         var town=GameObject.Find("District")??GameObject.Find("Krujë Citadel");
         if(!town) Debug.LogWarning("District hierarchy unavailable");
         if(town) foreach(var m in town.GetComponentsInChildren<MeshFilter>()){
             string id=m.name;
-            if(id.Contains("Pines")||id.Contains("Cypress")||id.Contains("Ridge")){m.gameObject.SetActive(false);continue;}
+            if(id.Contains("Ridge")){m.gameObject.SetActive(false);continue;}
             // The upper town and keep towers sit outside the follow-camera
             // composition; their backs read as free-floating walls in tight
             // hero/cavalry shots, so they are parked while those cameras run.
@@ -125,14 +136,18 @@ public sealed partial class Valley {
                     // battle view. Continue its last rows beyond the widest
                     // camera frustum before generating the ground overlays.
                     if(verts[i].z< -43f)verts[i].z+=7f*(verts[i].z+43f);
+                    // The same for its sides, which the low follow cameras can overlook.
+                    if(Abs(verts[i].x)>31f)verts[i].x+=30f*Sign(verts[i].x);
                     var p=verts[i];float x=p.x,z=p.z;
-                    float wide=PerlinNoise(x*.37f,z*.37f),fine=PerlinNoise(x*3,z*3);
+                    float wide=PerlinNoise(x*.13f+3,z*.13f),fine=PerlinNoise(x*3,z*3);
                     float traffic=Exp(-Pow((uv[i].x-1.69f)*3.8f,2));
                     float verge=SmoothStep(0,1,InverseLerp(3.4f,4.6f,uv[i].x));
-                    float value=.78f+.34f*wide+.125f*fine-.083f*traffic+.095f*verge;
+                    // The lawn sinks into shade away from the road, which leaves the road as the stage.
+                    float away=SmoothStep(0,1,InverseLerp(4.5f,12,uv[i].x));
+                    float value=.80f+.36f*wide+.04f*fine-.05f*traffic+.03f*verge-.11f*away;
                     var c=colors[i];c.a=(byte)Clamp(c.a*value,40,255);colors[i]=c;
                 }
-                mesh.vertices=verts;mesh.RecalculateBounds();mesh.colors32=colors;
+                mesh.vertices=verts;mesh.RecalculateBounds();mesh.colors32=colors;Survey(mesh);
                 m.GetComponent<Renderer>().material.SetFloat("_Surface",1);Scans(m);
                 continue;
             }
@@ -142,8 +157,11 @@ public sealed partial class Valley {
             if(id.Contains("Range"))continue;
             if(!m.sharedMesh.isReadable)continue;
             if(id.Contains("Meadow")){
-                m.GetComponent<Renderer>().material.SetColor("_Tint",new Color(.97f,1.03f,.86f));continue;
+                continue;
             }
+            // Sculpted and coloured in Art/Nature.py.
+            if(id.Contains("Pines")||id.Contains("Cypress"))continue;
+            if(id.Contains("outcrops")){Scans(m);continue;}
             var geo=m.mesh;var pigment=geo.colors32;var v=geo.vertices;
             bool walls=id.Contains("Gate")||id.Contains("Rampart");
             for(int j=0;j<pigment.Length;j++){
@@ -152,11 +170,11 @@ public sealed partial class Valley {
                 float wash=PerlinNoise(p.x*.44f,p.y*.462f+p.z*.28f);
                 // A gentler value range keeps the masonry and meadow modelled
                 // without the blotchy light/dark jump of the previous pass.
-                float f=.81f+.18f*noise+.13f*wash;
-                if(walls && c.g>.53f*c.r && c.b>.29f*c.r){
+                float f=walls?.945f+.015f*noise+.035f*wash:.81f+.18f*noise+.13f*wash;
+                if(walls && c.r<c.g*1.5f && c.b>.29f*c.r){
                     float l=c.grayscale;
                     float terrace=SmoothStep(0,1,InverseLerp(4.15f,5.15f,p.y));
-                    c=Color.Lerp(c,new Color(1.04f*l,1.008f*l,.977f*l,c.a),.48f);
+                    c=Color.Lerp(c,new Color(1.02f*l,1.005f*l,.985f*l,c.a),.74f);
                     c=Color.Lerp(c,new Color(.819f,.789f,.76f,c.a),.18f*terrace);
                     f*=1.04f+.072f*terrace;
                     f*=.82f+.18f*SmoothStep(0,1,InverseLerp(0,2.38f,p.y));
@@ -186,15 +204,7 @@ public sealed partial class Valley {
             var t=Part(name,null);t.GetComponent<MeshRenderer>().sharedMaterial=rock;return t;
         }
         Detail("Masonry");
-        for(int i=0;i<6;i++)Detail("Underbrush"+i);
         int seed=0;
-        void Pine(float x,float z,float h){
-            var tree=Detail("Fir"+seed++%3);
-            tree.position=new Vector3(x,.19f,z);tree.rotation=Quaternion.Euler(0,seed*77,0);tree.localScale=Vector3.one*(h/7);
-        }
-        Pine(-14,-14,8);Pine(-12.1f,-15,5);Pine(-14.4f,-20,6);Pine(-14,-26,4.6f);
-        Pine(14,-28,7);Pine(12,-31,5);Pine(-14,-38,7);Pine(11,-41,8);Pine(6,-41,5);
-        Pine(-13.5f,-5,6);Pine(13,-6,6.6f);Pine(14.6f,-12,6.3f);Pine(-11,-33,3.4f);
         void Oak(float x,float z,float bottom,float h){
             var tree=Detail("OakTree"+seed++%2);
             tree.position=new Vector3(x,bottom,z);tree.rotation=Quaternion.Euler(0,seed*71,0);
@@ -206,11 +216,6 @@ public sealed partial class Valley {
         Oak(-6.4f,17.7f,8.2f,5.34f);Oak(4.42f,17.7f,8.2f,6);
         Oak(-13.96f,18.4f,8.2f,5.1f);Oak(14.3f,18,8.2f,5.33f);
         Oak(-3.1f,22.3f,8,6.33f);Oak(5.81f,22.5f,8,7.45f);
-        for(int i=0;i<30;i++){
-            var t=Detail("Fir"+i%3);
-            t.position=new Vector3(i*1.69f-25,6.2f,26+Cos(i*1.9f));
-            t.localScale=Vector3.one*(1.07f+.47f*PerlinNoise(2,i*.33f));
-        }
         var data=camera.GetUniversalAdditionalCameraData();
         data.renderPostProcessing=true;
         data.antialiasing=AntialiasingMode.FastApproximateAntialiasing;

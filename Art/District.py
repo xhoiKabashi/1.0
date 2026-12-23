@@ -10,8 +10,9 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene
 models=[]
-stone=['d1b490','cbab86','e1c59d','e0bd91','d7b591','bfa586','dbc19f','ceaf94']
-cap=['f1d3a5','e8c9a0','e7c396','efcfa8']
+# Viewers watch on a phone: one stone colour, large blocks, and only a hint of difference.
+stone=['d5b994','d0b48f','d9bd98']
+cap=['ecd0a6','e8cba2']
 slate=['8d806e','aa927a','a79b87','9a8b7c']
 tiles=['b74c2a','cf582d','b34427','d36139','cd4f28','e07242']
 timber=['693425','96572f','834425','754026']
@@ -75,7 +76,7 @@ def course(lo,hi,y,z,d,h,material,width=1.17,b=.043,depth=.044):
     n=max(1,round((hi-lo)/width))
     knots=[lo]+[lo+(hi-lo)*(i+rnd(-.24,.24))/n for i in range(1,n)]+[hi]
     for a,e in zip(knots,knots[1:]):
-        block((a+e)*.5,y+rnd(-depth,depth),z,e-a-.012,d,h-.009,material,b,rnd(-.016,.016))
+        block((a+e)*.5,y+rnd(-depth,depth),z,e-a-.02,d,h-.016,mul(material,rnd(.965,1.025)),b*rnd(.8,1.3),rnd(-.016,.016))
 def merlon(x,y,h,w=.82,d=.78):
     block(x,y,h+.38,w,d,.78,stone,.058)
     block(x,y,h+.82,w+.106,d+.09,.175,cap,.032)
@@ -126,30 +127,78 @@ def ivy(x,y,z,r):
             u+=rnd(-.12,.12)
             w=rnd(.066,.189)
             lump(u,y+rnd(-.07,.07),z-k*.18,w,w*.72,w,green,4)
-# Foundation and stepped terraces
-ys=[658,734,807,883,958,1033]
+exec((ROOT/'Art/Nature.py').read_text(encoding='utf8'))
+# Foundation and stepped terraces. The rows match Frame.Rows in Valley.cs.
+ys=[713,777,841,905,969,1033]
+# The archers' wall. They stand at fixed places (Frame.Slot) with a name under each of them, so
+# this is a quiet backdrop: a light walk, a darker plain face, and merlons only where the outline
+# of the castle shows, along the front and on the wall behind the top row.
+def worn(c,x,z,t=1):
+    return mul(c,t*(.985+.03*noise.noise(Vector((x*.21,z*.5,4)))))
+def slots(row):
+    out=[]
+    for col in range(16):
+        u=59+63*col+15*(row%2);out.append((u+min(24,max(-24,.08*(u-540)))-540)/36)
+    return out
+def gaps(row):
+    v=slots(row);step=v[8]-v[7]
+    return [v[0]-step*.5]+[(a+b)/2 for a,b in zip(v,v[1:])]+[v[-1]+step*.5]
+face=['a88f72','a48b6e']
 for row in range(6):
     group('Ramparts / Terrace %02d'%(row+1))
     z=5.12+(5-row)*.79
     y=(1221-ys[row]-20-31.176915*z)/18
     front=y-.76;rear=y+2.08
-    block(0,(front+rear)/2,z-.49,38,rear-front,.922,'8c7663')
-    course(-18,18,front+.15,z-.455,.51,.71,stone,1.32)
-    course(-18,18,front,z-.098,.72,.21,cap,1.98,.03,.009)
-    for j in range(3):
-        course(-18,18,front+.735+j*.686,z-.085,.682,.17,['ac9171','bb9d79','b39b83','af957e'],1.48,.014,.002)
-    for k in range(-10,11):
-        x=k*1.854+(.57 if row%2 else -.22)
-        if row==5 and abs(x-.83)<2.56:continue
-        if row in (0,5) or k%3==0:
-            block(x,front,z+.239,.76,.688,.528,stone,.045)
-            block(x,front,z+.527,.84,.766,.13,cap,.021)
-        else:block(x,front,z+.122,.62,.541,.266,stone,.046)
-    if row in (1,3,5):
-        for side in [-1,1]:
-            block(15.88*side,y,z+.35,1.53,3.22,1.18,stone,.052)
-            block(15.88*side,y,z+.972,1.75,3.42,.218,cap,.024)
-            for i in range(2):merlon(15.88*side,y-.68+1.82*i,z+1.086)
+    block(0,(front+rear)/2,z-.49,33,rear-front,.922,'8d765d')
+    course(-16.5,16.5,front+.10,z-.47,.5,.70,face,2.9,.012)
+    for j in range(2):course(-16.5,16.5,front+.98+j*1.02,z-.085,1.01,.17,stone,2.6,.012,.004)
+    if row==5:
+        course(-16.5,16.5,front,z-.02,.74,.24,cap,2.8,.02,.01)
+        for x in gaps(row):
+            if abs(x-.83)<2.5:continue
+            block(x,front,z+.42,.98,.62,.70,stone[0],.05)
+            block(x,front,z+.83,1.10,.74,.15,cap[0],.04)
+    else:
+        course(-16.5,16.5,front,z-.05,.62,.24,cap,2.8,.02,.01)
+    if row==0:
+        for k in range(2):course(-16.5,16.5,rear+.05,z+.36+k*.66,.6,.65,stone,2.4,.02)
+        course(-16.5,16.5,rear+.02,z+1.42,.8,.17,cap,2.8,.02,.01)
+        for k in range(-8,9):
+            block(k*1.95,rear+.02,z+1.86,1.12,.6,.74,stone[0],.05)
+            block(k*1.95,rear+.02,z+2.29,1.24,.72,.14,cap[0],.04)
+def tower(x,y,r,base,top,roof=False):
+    # A round flanking tower in coursed stone, slightly battered at the foot.
+    beam((x,y,base-.4),(x,y,top),r*.93,'65594f',n=20)
+    n=round(2*pi*r/1.7);rows=round((top-base)/.95)
+    for j in range(rows):
+        z=base+(j+.5)*(top-base)/rows;flare=r*(1+.12*max(0,1-j/5))
+        for k in range(n):
+            a=(k+(.5 if j%2 else 0))*2*pi/n
+            c=stone
+            block(x+cos(a)*flare,y+sin(a)*flare,z,2*pi*flare/n-.03,.42,(top-base)/rows-.025,worn(choice(c),a*3+x,z),.04,a+pi/2)
+    m=round(2*pi*r/.62)
+    for k in range(m):
+        a=k*2*pi/m
+        block(x+cos(a)*(r+.18),y+sin(a)*(r+.18),top-.12,.26,.5,.3,worn(stone[0],a,top,.9),.04,a+pi/2)
+    R=r+.34
+    for k in range(m//2*2):
+        a=k*2*pi/(m//2*2);block(x+cos(a)*R,y+sin(a)*R,top+.14,2*pi*R/(m//2*2)-.02,.52,.24,worn(cap[0],a,top),.04,a+pi/2)
+    for k in range(9):
+        a=(k+.5)*2*pi/9
+        block(x+cos(a)*R,y+sin(a)*R,top+.60,1.02,.46,.72,worn(stone[0],a,top),.06,a+pi/2)
+        block(x+cos(a)*R,y+sin(a)*R,top+1.0,1.12,.56,.13,worn(cap[0],a,top),.04,a+pi/2)
+    for k in range(4):
+        a=-pi/2+(k-1.5)*.62
+        block(x+cos(a)*r*1.10,y+sin(a)*r*1.10,base+(top-base)*(.66 if k%2 else .42),.17,.10,.92,'2e2730',0,a+pi/2)
+    if roof:
+        for k in range(8):
+            a=k*2*pi/8;beam((x+cos(a)*r*.8,y+sin(a)*r*.8,top),(x+cos(a)*r*.8,y+sin(a)*r*.8,top+2.1),.09,timber)
+        for j in range(9):
+            t=j/9;q=(r+.75)*(1-t)+.04;h=top+2.0+t*2.7;N=max(6,round(2*pi*q/.42))
+            for k in range(N):
+                a=(k+(.5 if j%2 else 0))*2*pi/N;b=2*pi/N*.98;f=(r+.75)*(1-t-1/8.4)+.02
+                panel([(x+cos(a)*q,y+sin(a)*q,h),(x+cos(a+b)*q,y+sin(a+b)*q,h),(x+cos(a+b)*max(.02,f),y+sin(a+b)*max(.02,f),h+.36),(x+cos(a)*max(.02,f),y+sin(a)*max(.02,f),h+.36)],mul(tiles,rnd(.86,1.05)))
+        beam((x,y,top+4.5),(x,y,top+5.3),.05,'6f523a',.03)
 group('Gate / Coursed limestone')
 cx=30/36
 for s in [-1,1]:
@@ -174,6 +223,8 @@ arch(cx,-.21,2.501,1.922,.095,.244,23)
 for j in range(5):block(cx,-.62-j*.31,.025,4.13,.304,.1,slate,.02)
 for s in [-1,1]:
     group('Gate / Forward bastion '+('East' if s==1 else 'West'))
+    tower(16.7*s,3.6,2.35,-.1,8.6)
+    tower(16.9*s,10.6,2.2,3,11.6,True)
     for j,x in enumerate([cx+s*5.462,14.5*s]):
         depth=1.72 if j==0 else 2.43;w=2.76 if j==0 else 3.69;h=5.19 if j==0 else 6.34
         block(x,-depth*.406,h*.5,w-.23,depth+.179,h,'8c7159')
@@ -191,9 +242,7 @@ for s in [-1,1]:
         if j:merlon(x,-depth,h)
         flag(x,-depth-.565,h-.273,1.71 if not j else 2.26,3.72 if not j else 4.253)
         ivy(x-s*w*.43,-depth-.341,h-.336,1.34)
-    for j in range(5):
-        x=cx+s*(4.03+j*1.784)
-        block(x,-.247,4.566,.34,.57,.701,stone,.069)
+    course(*sorted((cx+s*2.6,cx+s*13.4)),-.33,4.86,.78,.17,cap,1.7,.04,.01)
     x=cx+3.014*s
     beam((x,-.12,1.7),(x,-.884,2.62),.091,timber)
     beam((x,-.88,2.39),(x,-.88,2.74),.141,iron,.281)
@@ -324,7 +373,7 @@ for row in range(3):
                 panel([last[j+1],line[j],line[j+1]],mul(tint,rnd(.89,1.026)))
         last=line
 # The track is integrated into the terrain. Grass is scattered by distance to the path.
-guide=[(344,2110),(300,1916),(286,1860),(318,1790),(390,1720),(495,1655),(620,1595),(718,1535),(774,1475),(783,1420),(754,1372),(692,1324),(633,1280),(592,1247),(570,1221),(570,1130)]
+guide=[(812,2110),(812,1985),(800,1905),(745,1830),(617,1765),(525,1690),(621,1610),(718,1535),(774,1475),(783,1420),(754,1372),(692,1324),(633,1280),(592,1247),(570,1221),(570,1130)]
 knots=[Vector(((x-540)/36,(1221-y)/18)) for x,y in guide]
 curve=[]
 for i in range(len(knots)-1):
@@ -365,50 +414,51 @@ for i in range(720):
     if dist(x,y)<2 and i<430:continue
     w=rnd(.06,.314) if i<430 else rnd(.036,.155)
     block(x,y,ground(x,y)+.006,w,w*rnd(.57,1.46),w*.332,choice(['c49a68','e8c18c','bb9361','dfb07c','a68563']),0,rnd(0,pi))
-group('Pass / Limestone outcrops')
-for x,y,r in [(-14,-4,2.49),(-9,-4,1.6),(-12,-17,2.28),(14,-19,2.4),(13,-29,2.8),(-14,-33,1.84),(6,-40,2.38),(14,-9,1.56),(2,-38,1.7),(-3,-9,.92)]:
-    for i in range(12):
-        u=x+rnd(-1,1)*r*1.47;v=y+rnd(-1,1)*r
-        w=r*rnd(.19,.861)
-        if dist(u,v)>4.175+w:
-            lump(u,v,ground(u,v)+w*.192,w,w*.804,w*rnd(.46,1.166),choice(['807d76','aba49a','99968c','767674','bbae95']),6)
-for i in range(80):
-    x=rnd(-20,20);y=rnd(-40,-2)
-    if dist(x,y)>5.39:
-        for j in range(5):
-            u=x+rnd(-.667,.667);v=y+rnd(-.667,.667);w=rnd(.18,.531)
-            lump(u,v,ground(u,v)+.16,w,w,w*.94,green,5)
-def fir(x,y,h):
-    z=ground(x,y)
-    beam((x,y,z-.23),(x,y,z+h*.787),.218,timber,.09)
-    for i in range(5):
-        r=h*(.23-i*.028)
-        layers=[]
-        for elev,sz in [(0,.55),(.19,1),(.956,.069)]:
-            layers.append([(x+cos(k*pi/5)*r*sz*rnd(.77,1.263),y+sin(k*pi/5)*r*sz*rnd(.77,1.232),z+h*(.12+.147*i+.325*elev+rnd(-.029,.025))) for k in range(10)])
-        loft(layers,mul(pine,.86+i*.076))
-group('Pass / Pines')
-for s in [-1,1]:
-    for i in range(38):
-        x=s*rnd(16.5,31);y=rnd(-41,-1)
-        fir(x,y,rnd(3,8))
-for x,y,h in [(-14.41,-14,7.35),(-12.77,-14.73,4.58),(14.5,-27.99,6.442),(12.36,-31.5,4.7),(-13.96,-38,6.52),(10.9,-40.64,7.53),(6.33,-41,4.79)]:
-    fir(x,y,h)
-group('Pass / Meadow')
-for j in range(4960):
-    x=rnd(-18,18);y=rnd(-42,-.49);r=dist(x,y)
-    if r<3.801+rnd(-.42,.42):continue
-    z=height(x,y,r)
-    w=rnd(.074,.381)
-    c=choice(['869437','b7b440','798c37','a6aa44','ccbb5a','d9ca69'])
-    for k in range(4):
-        u=x+rnd(-.18,.18);v=y+rnd(-.18,.18);t=w*rnd(.61,1.29)
-        panel([(u-t*.148,v,z-.086),(u+t*.149,v,z-.068),(u+rnd(-t,t)*.668,v+.067,z+t)],c)
-    if j%16==0:
-        c=choice(['fbce33','f9efc6','d32e1b','ef501c'])
-        for k in range(4):
-            u=x+rnd(-.3,.3);v=y+rnd(-.3,.3)
-            lump(u,v,z+w*.78,.071,.071,.068,c,4)
+def lawn(x,y):
+    # The hillside mesh south of -43 is pulled out eightfold by ArtDirection.cs.
+    v=y if y>-43 else (y-301)/8
+    r=dist(x,v);return r,height(x,v,r)
+out=grow('Pass / Limestone outcrops')
+pales=['b9b3a8','c4bcae','aaa69f','bdb09c']
+def outcrop(x,y,r):
+    # One leading rock, a few companions and a skirt of rubble.
+    for size,n,level,spread in [(1,1,4,0),(.55,4,3,1.0),(.27,7,3,1.45),(.12,13,2,1.8)]:
+        for i in range(n):
+            a=shape.uniform(0,6.28);d=r*spread*shape.uniform(.75,1.1);w=r*.78*size*shape.uniform(.78,1.2)
+            u=x+cos(a)*d*1.2;v=y+sin(a)*d*.9
+            r0,z0=lawn(u,v)
+            if v>-1.8-w or r0<3.75+w:continue
+            crag(out,u,v,z0+w*.18,w,w*shape.uniform(.7,.95),w*shape.uniform(.62,1.05),shape.choice(pales),level)
+for x,y,r in [(-14,-4.6,2.3),(-9.2,-5.2,1.35),(-12,-17,2.2),(14,-19,2.3),(13,-29.5,2.5),(-14,-33,1.9),(-5.5,-40,2.3),(14.5,-9.6,1.6),(1,-38,1.6),(-3.6,-9.6,.95),(-7.5,-27.5,1.9),(-11.5,-41,2.2),(9.6,-13.6,.9),(-6.6,-34,1.2),(-1.6,-14.2,.7),(-4,-50,2.2),(-12,-54,2.4),(1.4,-58,1.4),(14.4,-50,2),(-8,-62,1.8),(13.6,-60,2.2)]:
+    outcrop(x,y,r)
+out=grow('Pass / Pines')
+for x,y,h in [(-14,-14,8),(-12.1,-15.6,5.4),(-15.4,-20,6.6),(-14,-26,5),(15,-26.4,7.4),(12.6,-33.4,5.4),(-14.6,-37.6,7.4),(12.6,-40.6,7),(-7.6,-42,5.6),(-13.5,-6.6,6.4),(13.4,-6.6,6.8),(15.4,-13,6.6),(-10.6,-31.4,4),(16.5,-20.6,7.6),(-17,-11,7.6),(16.4,-34,8),(-9.4,-37.4,4.6)]:
+    if dist(x,y)>4.7:spruce(out,x,y,ground(x,y),h*1.05)
+for i in range(26):
+    x=i*2.05-26+shape.uniform(-.7,.7)
+    spruce(out,x,24.4+3*shape.random(),6.2,shape.uniform(6.4,9.6),9,7)
+for s in (-1,1):
+    for i in range(16):
+        x=s*shape.uniform(18.5,31);y=shape.uniform(-41,-1)
+        spruce(out,x,y,ground(x,y),shape.uniform(5,9),9,7)
+out=grow('Pass / Meadow')
+patches=noise.noise
+for j in range(13500):
+    x=shape.uniform(-21,21);y=shape.uniform(-66,-.6);r,z=lawn(x,y)
+    verge=3.75<r<5.1
+    if r<3.7+shape.uniform(-.25,.3):continue
+    if not verge and patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))<.02:continue
+    if verge and shape.random()<.45:continue
+    tuft(out,x,y,z,shape.uniform(.20,.42) if verge else shape.uniform(.26,.62),shape.randint(5,8),'4d6030',shape.choice(['8b9c4f','96a358','7f9449','a3a55e']))
+# A few poppies and daisies in small companies.
+for x,y in [(-6.4,-7.4),(-8.8,-12.4),(9.8,-8.2),(11,-16.6),(-10.4,-22.6),(8.8,-31.6),(-4.4,-24.6),(10.4,-25.4)]:
+    c,k=shape.choice([('c8372c',9),('e9e2cf',11)])
+    core,faces=ball(1)
+    for i in range(k):
+        u=x+shape.gauss(0,.75);v=y+shape.gauss(0,.6)
+        if dist(u,v)<4:continue
+        z=ground(u,v)+shape.uniform(.24,.4)
+        add([(u+p.x*.07,v+p.y*.07,z+p.z*.05) for p in core],faces,[rgb(c)]*len(faces),core,out)
 group('Pass / Split rail fences')
 def fence(path):
     last=None
@@ -421,7 +471,7 @@ def fence(path):
                 beam((last[0],last[1],last[2]+h),(x,y,z+h+rnd(-.081,.081)),.124,timber,n=4)
         last=(x,y,z)
 fence([(-13,-26),(-11,-23.73),(-9,-21.82),(-6.72,-20.3),(-4.32,-19.5),(-1.74,-18.43)])
-fence([(12,-23),(9.7,-24.72),(7.13,-26.04),(4.71,-27.342),(3.12,-29.19)])
+fence([(15,-22.4),(12.4,-23.2),(10,-24.5),(7.9,-26.2)])
 group('Pass / Supply yard')
 def barrel(x,y,r):
     z=ground(x,y)
@@ -444,16 +494,14 @@ for x,y,a in [(-9.34,-5.52,.235),(-8.79,-6.86,-.082),(11.5,-5.582,.127)]:
         block(.65*s,0,0,.18,1.38,1.249,'b17846')
         beam((s*.661,-.682,-.586),(-s*.661,-.682,.586),.092,'bc7e4b',n=4)
     orient()
-group('Town / Cypress garden')
-for x,y in [(-6.46,17.715),(4.42,17.7),(13.78,18.21),(-13.96,18.18),(-3.15,22.3),(5.81,22.5)]:
-    cypress(x,y,8.25,rnd(4.92,6.94))
-for x,y in [(-16,-4.52),(-12.35,-2.469),(11.33,-2.391),(16,-6.31)]:
-    z=ground(x,y)
-    for i in range(7):
-        a=rnd(-1.164,1.129);b=rnd(-.767,.71);c=rnd(1.616,3.16)
-        beam((x,y,z),(x+a,y+b,z+c),.119,timber,.07)
-        lump(x+a,y+b,z+c,.977,.926,1.04,['526e2a','668931','7e8c2e','4f6d29'],7,.267)
-        lump(x+a-.113,y+b,z+c+.39,.828,.793,.773,['749438','909d33','98a539'],6,.321)
+out=grow('Town / Cypress garden')
+for x,y,n in [(-9.6,-7.4,5),(-15.6,-9.4,4),(-11,-12.4,4),(-14.6,-23,5),(-8.8,-20.4,3),(9.8,-6.4,4),(12.2,-11,5),(12.8,-15.6,4),(15.4,-23.4,3),(10.8,-28.4,4),(9.4,-36,4),(-4,-29.6,4),(-9.8,-34,5),(-2.6,-41,4),(-12.6,-29.6,4),(-5.2,-11.4,3),(-6.6,-3.4,3),(8.9,-3.3,3),(-3.4,-21.6,3),(15.4,-37.6,4),(-7,-47,5),(-1.4,-53,4),(12,-46.6,4),(-14.4,-48,4),(-5,-58,4),(-8.4,-25,4),(-3,-34.6,3),(9.2,-19.8,3)]:
+    for i in range(n):
+        u=x+shape.gauss(0,1.05);v=min(-2.6,y+shape.gauss(0,.8));r=shape.uniform(.42,.92)
+        r0,z0=lawn(u,v)
+        if r0<4+r:continue
+        dark,light=shape.choice([('2b3f24','7d9350'),('33472a','90a05a'),('283d28','6c8a52')])
+        bush(out,u,v,z0-.05,r,r*shape.uniform(1.0,1.45),dark,light,round(90+120*r))
 def material():
     m=bpy.data.materials.new('Local stone, enamel & cloth')
     m.use_nodes=True
@@ -487,6 +535,9 @@ for name,v,faces,colors in models:
     for p,c in zip(faces,colors):
         colors_v.extend([k for k in (*[v/255 for v in c],1)]*len(p))
     col.data.foreach_set('color_srgb',colors_v)
+    if name in puffs:
+        assert len(puffs[name])==len(v),(name,len(puffs[name]),len(v))
+        m.attributes.new('Puff','FLOAT_VECTOR','POINT').data.foreach_set('vector',[k for n in puffs[name] for k in n])
     if name=='Pass / Hillside':
         m.attributes.new('Road','FLOAT','POINT').data.foreach_set('value',landtags)
     ob.select_set(False)

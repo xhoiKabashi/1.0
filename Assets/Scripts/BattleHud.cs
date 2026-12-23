@@ -12,6 +12,11 @@ public static class BattleLayout {
         new(0,0,1080,190),new(720,190,360,410),new(0,190,20,960),
         new(1060,600,20,550),new(0,1150,1080,770)
     };
+    // What TikTok LIVE leaves clear of the host bar, the chat, the gifts and the buttons, and
+    // the slightly smaller area in which the close cameras keep the faces and the blows.
+    public static readonly Rect Clear=new(20,190,1040,960);
+    public static readonly Rect Action=new(64,226,952,892);
+    public static readonly Rect Title=new(80,1012,920,122);
     public static void Check(Rect screen){
         var fit=Frame.Fit(screen);
         Rect Pixel(Rect r)=>new(fit.x+r.x*fit.width/1080,fit.y+r.y*fit.height/1920,
@@ -28,6 +33,11 @@ public static class BattleLayout {
         }
         if(Panel.yMin!=190||Panel.yMax>Notice.yMin||Notice.yMax>540||Panel.xMax>704)
             throw new System.Exception("Battle HUD spacing");
+        foreach(var part in new[]{Action,Title})
+            if(part.xMin<Clear.xMin||part.yMin<Clear.yMin||part.xMax>Clear.xMax||part.yMax>Clear.yMax)
+                throw new System.Exception("Close shot leaves the clear area");
+        foreach(var mask in Masks)
+            if((mask.yMin==0||mask.yMin==1150)&&mask.Overlaps(Clear))throw new System.Exception("Clear area under an overlay");
         foreach(var toggle in PauseToggles)
             if(toggle.xMin<Panel.xMin||toggle.xMax>Panel.xMax||toggle.yMin<Panel.yMin||toggle.yMax>Panel.yMax)
                 throw new System.Exception("Pause controls exceed the battle panel");

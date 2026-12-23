@@ -24,7 +24,7 @@ public static class Forge {
         var camera=new GameObject("Portrait").AddComponent<Camera>();
         camera.tag="MainCamera";camera.orthographic=true;camera.orthographicSize=26.66667f;
         camera.transform.rotation=Quaternion.Euler(30,0,0);
-        camera.transform.position=Frame.At(540,960)-camera.transform.forward*80;
+        camera.transform.position=Frame.At(540,960+Frame.Lift)-camera.transform.forward*80;
         camera.farClipPlane=250;
         var sun=new GameObject("Afternoon").AddComponent<Light>();sun.type=LightType.Directional;
         sun.transform.rotation=Quaternion.LookRotation(new Vector3(-.77f,-1,.47f));
@@ -53,7 +53,7 @@ public static class Forge {
         var route=new Route();
         foreach(var marker in Frame.Guide){
             float min=999;
-            for(float t=0;t<route.length;t+=.04f)min=Mathf.Min(min,Vector2.Distance(Frame.Project(route.Point(t)),marker));
+            for(float t=0;t<route.length;t+=.04f)min=Mathf.Min(min,Vector2.Distance(Frame.Project(route.Point(t)),marker-Vector2.up*Frame.Lift));
             if(min>12)throw new Exception("Invalid road "+marker);
         }
         foreach(var screen in new[]{new Rect(0,0,360,640),new Rect(0,0,1080,1920),new Rect(0,0,1080,2340),new Rect(0,0,1080,2400),new Rect(20,94,1040,2120)}){
@@ -62,7 +62,7 @@ public static class Forge {
             if(!screen.Contains(fit.center)||fit.yMin<screen.yMin-.01f||fit.yMax>screen.yMax+.01f)throw new Exception("Fit");
             for(int i=0;i<96;i++){
                 Vector2 p=Frame.Project(Frame.Slot(i/16,i%16));
-                if(Mathf.Abs(p.y-20-Frame.Rows[i/16])>1||p.x<20||p.x>1060)throw new Exception("Socket "+i);
+                if(Mathf.Abs(p.y+Frame.Lift-20-Frame.Rows[i/16])>1||p.x<20||p.x>1060)throw new Exception("Socket "+i);
             }
         }
         Debug.Log("Verified HUD and controls on 5 screens, road, frame fit and sockets");

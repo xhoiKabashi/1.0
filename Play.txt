@@ -8,6 +8,18 @@ The pause panel has Vazhdo, Fik zërin / Aktivizo zërin and LËVIZJA
 (Normale / E reduktuar). Reduced motion softens shake, flash and hit-stop.
 At zero gate health, make ten volley orders in 45 seconds to recover once.
 
+Press I during a wave for Isa Boletini or J for Adem Jashari.
+Press F9 to follow the battle in slow motion or return to the wall.
+Scroll down to pull back or up to move closer. Click the wheel to reset.
+Every hero, the dog and the cavalry have a short entrance; F9 skips it.
+The close cameras stay clear of the TikTok LIVE chat and buttons.
+Reduced motion keeps the lens still.
+F10 starts with the full figure. Scroll to look closer.
+In the F10 portrait view, press I, J or F8 to switch between the three heroes.
+Isa alternates revolvers for four shots, with up to ten in a crossfire.
+Adem fires ten-round bursts from his AK-47 and braces for barrages of up to 22 rounds.
+Specials trigger every third volley or when attackers reach the gate.
+
 Press F10 at the menu or during a match to inspect Skënderbeu.
 Drag to orbit and scroll to zoom. F10 or Escape returns to the game.
 The battle and summon timer pause during inspection.

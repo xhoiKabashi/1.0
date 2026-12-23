@@ -2,7 +2,9 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 public partial class Siege {
-    const float heroGrowth=1.15f*1.10f;
+    // The heroes stand half a head above the ranks. heroStep is the latest growth; paces and
+    // camera boxes scale with it, so the rhythm of the walk and the lens distance stay.
+    const float heroStep=1.15f,heroGrowth=1.15f*1.10f*heroStep,heroSize=1.63f*heroGrowth;
     const float cutRadius=11.5f,spinRadius=13f,slamRadius=16f;
     EagleRig eagle;
     EagleEffects wake;
@@ -23,7 +25,7 @@ public partial class Siege {
         RetireMarksman();
         RetireEagle();
         var root=new GameObject("Gjergj Kastrioti").transform;
-        root.localScale=Vector3.one*(1.63f*heroGrowth);
+        root.localScale=Vector3.one*heroSize;
         world.Shadow(root,1.01f,.79f);
         eagle=new EagleRig(world,root);
         wake??=new EagleEffects();
@@ -34,7 +36,7 @@ public partial class Siege {
         mark=route.Point(roadT);look=-route.Forward(roadT);
         root.SetPositionAndRotation(mark,Quaternion.LookRotation(look));
         eagle.Pose(-1,0,0,0,clock,dt,0,0,0);
-        Play(AudioCue.Horn,.9f);HudNotice("Skënderbeu",false,2.4f);
+        Play(AudioCue.Horn,.9f);HudNotice("Skënderbeu",false,2.4f);Enter(Cast.Skenderbeu);
     }
     void RetireEagle(){
         if(eagle!=null){retiredAt=clock;eagle.Dispose();Destroy(eagle.root.gameObject);eagle=null;}

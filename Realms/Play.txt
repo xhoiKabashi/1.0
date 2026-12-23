@@ -11,12 +11,13 @@ At zero gate health, make ten volley orders in 45 seconds to recover once.
 Press I during a wave for Isa Boletini or J for Adem Jashari.
 Press F9 to follow the battle in slow motion or return to the wall.
 Scroll down to pull back or up to move closer. Click the wheel to reset.
-The camera keeps the hero and approaching ranks in view. Reduced motion
-disables the reverse angle during special volleys and hero camera shake.
+Every hero, the dog and the cavalry have a short entrance; F9 skips it.
+The close cameras stay clear of the TikTok LIVE chat and buttons.
+Reduced motion keeps the lens still.
 F10 starts with the full figure. Scroll to look closer.
 In the F10 portrait view, press I, J or F8 to switch between the three heroes.
 Isa alternates revolvers for four shots, with up to ten in a crossfire.
-Adem fires ten-round bursts and braces for barrages of up to 22 rounds.
+Adem fires ten-round bursts from his AK-47 and braces for barrages of up to 22 rounds.
 Specials trigger every third volley or when attackers reach the gate.
 
 Press F10 at the menu or during a match to inspect Skënderbeu.

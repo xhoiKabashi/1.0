@@ -360,24 +360,25 @@ public partial class Siege{
         foreach(var e in army)if(e.boss||e.hp<e.total){
             var pt=Frame.Project(e.position+Vector3.up*(e.boss?5.5f:3.46f));Bar(pt.x-37,pt.y,74,12,(float)e.hp/e.total,red);
         }
+    }
+    // Your own crest, under the names so that it never hides a neighbour's.
+    void OwnCrest(){
         var pos=Frame.Project(posts[0].a.root.position);
         float r=27+Max(0,.3f-clock+lastOrder)*22;
         Crest(portrait,pos.x,pos.y-58,r,true);Gem(pos.x,pos.y-20,10,gold);
-        if(clock<4){
-            Fill(pos.x-67,pos.y-133,134,40,deep);
-            Text(pos.x-63,pos.y-134,126,40,user,25,cream);
-        }
     }
     void Guide(){
         foreach(Rect r in BattleLayout.Masks)Fill(r.x,r.y,r.width,r.height,deep);
-        foreach(var p in Frame.Guide)Gem(p.x,p.y,15,gold);
+        foreach(var p in Frame.Guide)Gem(p.x,p.y-Frame.Lift,15,gold);
         for(int i=0;i<96;i++){var p=Frame.Project(Frame.Slot(i/16,i%16));Gem(p.x,p.y-20,12,Color.cyan);}
-        Fill(498,1085,144,3,gold);Fill(498,1227,144,3,gold);Fill(498,1085,3,145,gold);Fill(639,1085,3,145,gold);
+        const float top=1085-Frame.Lift;
+        Fill(498,top,144,3,gold);Fill(498,top+142,144,3,gold);Fill(498,top,3,145,gold);Fill(639,top,3,145,gold);
     }
     void OnGUI(){
         if(study)return;
-        if(portraitView&&!paused&&!inspecting)return;
-        if(follow&&charging&&lead>=2&&!paused&&!inspecting)return;
+        bool entrance=cast!=Cast.None&&!paused&&!inspecting;
+        if(portraitView&&!entrance&&!paused&&!inspecting)return;
+        if(follow&&charging&&lead>=-5&&!entrance&&!paused&&!inspecting)return;
         label??=new GUIStyle{clipping=TextClipping.Clip,richText=false,wordWrap=false};
         if(input==null){
             input=new GUIStyle(GUI.skin.textField){font=body,fontSize=32,alignment=TextAnchor.MiddleLeft};
@@ -387,13 +388,14 @@ public partial class Siege{
         var rect=Frame.Fit(Screen.safeArea);scale=rect.width/1080;
         var save=GUI.matrix;
         GUI.matrix=Matrix4x4.TRS(new Vector3(rect.x,Screen.height-rect.yMax,0),Quaternion.identity,Vector3.one*scale);
+        if(entrance){CastTitle();GUI.matrix=save;return;}
         if(inspecting||(mode!=Mode.Ready&&viewBlend>.006f)){GUI.matrix=save;return;}
         if(hudMotionFrame!=Time.frameCount&&!paused){
             hudMotionFrame=Time.frameCount;
             float dt=capture||smoke?1f/30f:Clamp(Time.unscaledDeltaTime,0f,.1f);
             hudNow+=dt;UpdateHudMotion(dt);
         }
-        if(mode!=Mode.Ready)Effects();
+        if(mode!=Mode.Ready){OwnCrest();WallNames();Effects();}
         if(paused||mode==Mode.Result)Overlay();
         else if(mode==Mode.Ready)Lobby();else MatchHud();
         if(mask)Guide();

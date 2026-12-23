@@ -9,16 +9,16 @@ public partial class Siege {
     string gunReview;
     void RetireMarksman(){
         if(shooter==null)return;
-        shooter.Dispose();Destroy(shooter.root.gameObject);shooter=null;
+        Destroy(shooter.root.gameObject);shooter=null;
         portraitView=false;tracking=false;gunShake=0;
         wake?.Clear();
     }
     void CallMarksman(bool heavy){
         RetireEagle();RetireMarksman();RetireQeni();
         var root=new GameObject(heavy?"Adem Jashari":"Isa Boletini").transform;
-        root.localScale=Vector3.one*(1.63f*heroGrowth);
+        root.localScale=Vector3.one*heroSize;
         world.Shadow(root,1.01f,.79f);
-        shooter=new MarksmanRig(world,root,heavy);
+        shooter=MarksmanRig.Create(world,root,heavy);
         wake??=new EagleEffects();
         heroEnd=clock+(heavy?30:20);
         gunDistance=route.length-3.4f;
@@ -29,13 +29,30 @@ public partial class Siege {
         shooter.Pose(clock,dt,0,0,0,0,0,10,10,root.TransformPoint(0,1,5));
         HudNotice(heavy?"Adem Jashari · Komandanti Legjendar":"Isa Boletini",false,2.4f);
         Play(AudioCue.Horn,.87f);
+        Enter(heavy?Cast.Adem:Cast.Isa);
     }
-    Vector3 FiringPoint(){
+    Vector3 FiringPoint()=>FiringPoint(gunDistance);
+    Vector3 FiringPoint(float at){
         // Stand on the left verge. At the bend, flatten the path to keep
         // clear of the arch and leave the middle lane free for riders.
-        var road=route.Point(gunDistance);
-        float gate=InverseLerp(route.length-14,route.length-3,gunDistance);
+        var road=route.Point(at);
+        float gate=InverseLerp(route.length-14,route.length-3,at);
         return road-Vector3.right*Lerp(1.12f,4.67f,gate);
+    }
+    // An unhurried but ordinary walking speed, about 1.3 m/s for a man of his height.
+    const float strollPace=3.35f*heroStep;
+    // The shooters never run. They walk up until the front rank is in range, stand and
+    // shoot, and give ground only when it is almost upon them.
+    float Stroll(Fighter target,float front,bool busy,float range){
+        const float walk=strollPace,back=2.3f*heroStep;
+        float away=gunDistance-front;
+        if(target==null){
+            float home=route.length-7-gunDistance;
+            return Abs(home)<(Abs(gunSpeed)>.1f?.25f:2.5f)?0:Clamp(home*1.4f,-walk,walk);
+        }
+        if(away<5.5f)return back;
+        if(busy||away<range-1.5f)return 0;
+        return gunDistance>22?-walk:0;
     }
     void MarksmanTick(bool rest=false){
         if(shooter==null)return;
@@ -46,18 +63,21 @@ public partial class Siege {
         // Keep a lane clear between the hero and the nearest advancing rank.
         float front=target==null?0:target.t;
         float gap=heavy?16:13;
-        float goal=Clamp(front>0?front+gap:route.length-7+3*Sin(clock*1.3f),22,route.length-3.4f);
         float elapsed=clock-volleyStart;
         bool busy=rounds>0;
-        float speed=busy&&front<gunDistance-5?0:Clamp((goal-gunDistance)*2.9f,-9,8);
-        gunSpeed=MoveTowards(gunSpeed,speed,dt*31);
+        gunSpeed=MoveTowards(gunSpeed,Stroll(target,front,busy,gap+6),dt*6.5f);
         gunDistance=Clamp(gunDistance+dt*gunSpeed,19,route.length-3.4f);
         var point=FiringPoint();
         var aim=target!=null?target.position+Vector3.up*(target.boss?2.59f:1.62f):
             point-route.Forward(gunDistance)*11+Vector3.up*2;
         float yaw=Atan2(aim.x-point.x,aim.z-point.z)*Rad2Deg;
-        float before=gunYaw;
-        gunYaw=MoveTowardsAngle(gunYaw,yaw,dt*(heavy?495:610));
+        float before=gunYaw,swivel=heavy?495:610;
+        if(!busy&&(target==null||gunDistance-front>=gap+6)){
+            // Out of range he faces the way he walks.
+            var ahead=FiringPoint(gunDistance+(gunSpeed>.25f?1.5f:-1.5f))-point;
+            yaw=Atan2(ahead.x,ahead.z)*Rad2Deg;swivel=190;
+        }
+        gunYaw=MoveTowardsAngle(gunYaw,yaw,dt*swivel);
         float stride=Vector3.Dot(point-root.position,root.forward);
         root.SetPositionAndRotation(point,Quaternion.Euler(0,gunYaw,0));
         // Count the recovery from the last shot as well as the start of
@@ -85,7 +105,7 @@ public partial class Siege {
         if(fire){if(hand==1)shotR=clock;else shotL=clock;}
         var foot=shooter.Pose(clock,dt,stride,Abs(gunSpeed),DeltaAngle(before,gunYaw),
             SmoothStep(0,1,stance),SmoothStep(0,1,rush),clock-shotL,clock-shotR,aim);
-        if(foot!=null){Puff(foot.position,Vector3.up*.55f,.55f);Play(AudioCue.Footstep,.35f);}
+        if(foot!=null){Puff(foot.position,Vector3.up*(heavy?.32f:.25f),heavy?.38f:.32f);Play(AudioCue.Footstep,heavy?.27f:.22f);}
         if(!fire)return;
         bool first=burst++==0;
         rounds--;roundCount++;

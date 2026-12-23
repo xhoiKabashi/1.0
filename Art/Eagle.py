@@ -112,7 +112,7 @@ orb(.39,.071,1.056,.086,.049,.089,brass,14)
 orb(.39,.113,1.056,.038,.021,.042,'392517',13)
 
 # Round shield for the left arm. The red field and black double-headed eagle
-# follow the same banner and horse-shield heraldry already used in the game.
+# are those of the national flag (Art/Flag.py).
 # The pivot is the shield's centre; EagleRig places it on the forearm each frame.
 joint('Shield')
 def buildShield():
@@ -159,32 +159,28 @@ def buildShield():
     bar((-.2,-.048,.1),(.2,-.048,.1),.024,'4a2b1f',n=8)
     bar((-.2,-.048,-.1),(.2,-.048,-.1),.024,'4a2b1f',n=8)
     bar((0,-.055,-.17),(0,-.055,.17),.025,'3b221a',n=8)
-    # The horse shields' double-headed eagle, scaled up for the hero.
-    E=R/.522
-    def pt(x,y):
-        xx=x*E;zz=y*E
-        return Vector((xx,fieldY(sqrt(xx*xx+zz*zz))+.004,zz))
-    def relief(path,c='211723',depth=.029*E):
-        a=len(verts);m=len(path)
-        for h in [0,depth]:
-            for x,y in path:verts.append(pt(x,y)+Vector((0,h,0)))
-        for i in range(m):
-            j=(i+1)%m
-            face([a+i,a+j,a+m+j,a+m+i],'311724')
-        face([a+m+i for i in range(m)],c)
-    relief([(-.082,.089),(0,.142),(.082,.089),(.053,-.13),(0,-.2),(-.053,-.13)])
-    for s in [-1,1]:
-        def wing(*points,c='211723',h=.031*E):relief([(s*x,y) for x,y in points],c,h)
-        wing((0,.083),(.051,.208),(.124,.238),(.087,.131),(.034,.036))
-        wing((.051,.217),(.116,.267),(.181,.23),(.16,.173),(.056,.177))
-        wing((.151,.225),(.216,.18),(.17,.155),(.139,.188),c='d7ad5b',h=.037*E)
-        q=pt(.116*s,.221)+Vector((0,.035*E,0))
-        orb(q.x,q.y,q.z,.014*E,.014*E,.014*E,'f7e4b2',6)
-        wing((.042,.056),(.221,.134),(.323,.228),(.321,.075),(.13,-.015),(.044,-.044))
-        for j in range(4):
-            y=.103-j*.055
-            wing((.119,y-.061),(.29,y+.017),(.361-.013*j,y+.065),(.329-.013*j,y-.014),(.13,y-.11))
-        wing((0,-.119),(.062,-.152),(.107,-.288),(.02,-.256))
-        line([pt(.049*s,-.1),pt(.156*s,-.17),pt(.22*s,-.169)],.023*E,'211723')
-        wing((.183,-.148),(.26,-.152),(.233,-.21),(.194,-.208),c='d7ad5b',h=.032*E)
+    # The eagle of the national flag, raised from the field.
+    from importlib.util import module_from_spec,spec_from_file_location
+    from mathutils.geometry import tessellate_polygon
+    spec=spec_from_file_location('flag',root/'Art/Flag.py');flag=module_from_spec(spec);spec.loader.exec_module(flag)
+    size,depth=.322,.0135
+    def pt(x,z,h):return Vector((x,fieldY(sqrt(x*x+z*z))+h,z))
+    def facing(tri,normal):
+        a,b,c=(verts[i] for i in tri)
+        return tri if (b-a).cross(c-a).dot(normal)>0 else tri[::-1]
+    for outline,holes in flag.eagle(root):
+        loops=[[(x*size,z*size) for x,z in loop] for loop in [outline]+holes]
+        top=len(verts)
+        for loop in loops:verts.extend(pt(x,z,depth) for x,z in loop)
+        for tri in tessellate_polygon([[Vector((x,z,0)) for x,z in loop] for loop in loops]):
+            face(facing([top+i for i in tri],Vector((0,1,0))),'211723')
+        for k,loop in enumerate(loops):
+            area=sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(loop,loop[1:]+loop[:1]))
+            turn=(1 if area>0 else -1)*(1 if k==0 else -1)
+            for a,b in zip(loop,loop[1:]+loop[:1]):
+                out=Vector(((b[1]-a[1])*turn,0,(a[0]-b[0])*turn));i=len(verts)
+                verts.extend([pt(*a,.0),pt(*b,.0),pt(*b,depth),pt(*a,depth)])
+                q=[i,i+1,i+2,i+3]
+                if (verts[i+1]-verts[i]).cross(verts[i+2]-verts[i]).dot(out)<0:q.reverse()
+                face(q,'3a2230')
 buildShield()

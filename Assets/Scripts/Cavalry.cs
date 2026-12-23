@@ -93,16 +93,31 @@ public partial class Siege {
         falling.Add(new Fallen{root=root,start=root.position,direction=direction,
             facing=root.rotation,time=clock,scale=root.localScale.x});
     }
+    // Killed soldiers are thrown over, land, and lie where they fell for a moment before the
+    // ground takes them. They never shrink.
+    const float fallTime=.5f,lieTime=1.7f,sinkTime=.7f;
+    const int mostFallen=26;
     void Tumble(){
         for(int i=falling.Count-1;i>=0;i--){
             var body=falling[i];
-            float u=Clamp01((clock-body.time)/.54f);
-            float scale=body.scale*(1-SmoothStep(0,1,InverseLerp(.56f,1,u)));
-            var rotation=Quaternion.AngleAxis(121*u,Vector3.Cross(Vector3.up,body.direction))*body.facing;
-            var center=body.start+body.direction*(3.3f*u)+Vector3.up*(4.5f*u*(1-u)+scale);
-            body.root.SetPositionAndRotation(center-rotation*Vector3.up*scale,rotation);
-            body.root.localScale=Vector3.one*scale;
-            if(u>=1){Destroy(body.root.gameObject);falling.RemoveAt(i);}
+            float age=clock-body.time;
+            // In a slaughter the oldest go early.
+            float lie=i<falling.Count-mostFallen?0:lieTime;
+            float u=Clamp01(age/fallTime),land=Clamp01((age-fallTime)/.17f);
+            float s=body.scale;
+            float angle=93*Pow(u,1.35f)-7*Sin(land*PI);
+            var axis=Vector3.Cross(Vector3.up,body.direction).normalized;
+            var rotation=Quaternion.AngleAxis(angle,axis)*body.facing;
+            // Turn about the hips; lying down, the back rests a little above the road.
+            float hip=1.15f*s;
+            float rise=2.6f*u*(1-u)+Lerp(hip,.36f*s,Pow(u,1.6f))+.13f*Sin(land*PI);
+            var centre=body.start+body.direction*(2.7f*(1-(1-u)*(1-u))+.35f*land);
+            float sink=Clamp01((age-fallTime-lie)/sinkTime);
+            centre.y=body.start.y+rise-1.25f*s*sink*sink;
+            body.root.SetPositionAndRotation(centre-rotation*Vector3.up*hip,rotation);
+            if(u>=1&&age-dt<fallTime)for(int j=0;j<3;j++)
+                Puff(centre-Vector3.up*.2f,new Vector3(Sin(j*2.1f)*1.5f,.5f,Cos(j*2.1f)*1.5f),1.25f);
+            if(sink>=1){Destroy(body.root.gameObject);falling.RemoveAt(i);}
         }
     }
     readonly List<(Transform shard,Vector3 start,Vector3 velocity,float born)> fragments=new();
@@ -189,6 +204,7 @@ public partial class Siege {
             r.turn=r.thrust=0;r.previous=Road(r,r.distance)+Vector3.back*1.55f;
         }
         Play(AudioCue.Horn,.9f);HudNotice("Kalorësia   ·   5",false,2.5f);
+        rideLock=false;Enter(Cast.Riders);
     }
     Vector3 Road(Lancer r,float d){
         var straight=route.Point(route.length)+Vector3.back*d;
@@ -221,6 +237,8 @@ public partial class Siege {
             Scatter(at+Vector3.up*1.28f);
             sparks.Add((Frame.Project(at+Vector3.up*1.28f),clock));
             for(int j=0;j<8;j++)Puff(at+Vector3.up*.15f,new Vector3(3*Sin(j*2.4f),1+j*.24f,3*Cos(j*2.4f)),2.55f);
+            // The first crash of the charge stops time for a blink.
+            if(impacts==1||(foe.boss&&lastCrash>0))holdTime=Max(holdTime,.055f*(ReducedMotion?.45f:1f));
             if(clock-lastCrash>.085f){Play(AudioCue.GateHit,.7f);Play(AudioCue.SteelHit,.8f);lastCrash=clock;}
         }
         r.thrust=MoveTowards(r.thrust,ready,dt*6);
@@ -271,24 +289,59 @@ public partial class Siege {
         if(lead>route.length+3)follow=false;
         if(lead>route.length+16){charging=follow=false;world.Gate(0);}
     }
-    bool FollowCharge(){
-        if(!charging||!follow||lead<2||lead>route.length+3)return false;
-        // Track the captain, then hold the camera at the foot of the road
-        // so the rearmost pair can ride out of shot.
-        float d=Min(lead,route.length-13);
-        var rider=riders[0];
-        Vector3 forward=(Road(rider,d+6)-Road(rider,d-6)).normalized;
-        Vector3 left=Vector3.Cross(forward,Vector3.up);
-        var target=Road(rider,d)+Vector3.up*2.21f;
-        var camera=world.camera;
-        float high=SmoothStep(0,1,InverseLerp(8,19,d));
-        float bend=SmoothStep(0,1,InverseLerp(19,36,d));
-        camera.orthographic=false;
-        camera.nearClipPlane=.11f;
-        camera.fieldOfView=48+high*11;
-        camera.transform.position=target+forward*(9.4f+high*.65f)+left*(4.95f+high*.65f-bend*3.5f)+Vector3.up*(2.15f+high*6.65f);
-        camera.transform.LookAt(target+Vector3.up*.33f-forward*(high*1.55f));
-        camera.ResetProjectionMatrix();
+    bool rideLock;
+    Vector3 rideEye,rideRate;
+    float rideYaw,ridePitch;
+    // Above the road in front of the gate as the doors swing open, then backwards down the road ahead of
+    // the whole troop. On the last straight the camera stops and lets the riders go past.
+    bool FollowCharge(float seconds){
+        if(!charging||(!follow&&cast!=Cast.Riders)||lead<-5||lead>route.length+3){rideLock=false;return false;}
+        if(paused||inspecting)seconds=0;
+        const float fov=38;
+        var captain=riders[0];
+        float d=Clamp(lead,.5f,route.length-9);
+        var at=Road(captain,d);
+        var forward=(Road(captain,d+5)-Road(captain,d-3)).normalized;
+        float face=Atan2(forward.x,forward.z)*Rad2Deg;
+        float open=SmoothStep(0,1,InverseLerp(6,17,d));
+        float yaw=face+180+Lerp(17,24,open),pitch=Lerp(35,41,open);
+        if(lead<=route.length-9||!rideLock){
+            if(!rideLock){rideYaw=yaw;ridePitch=pitch;}
+            float follow=seconds>0?1-Exp(-seconds*2.6f):0;
+            rideYaw=LerpAngle(rideYaw,yaw,follow);ridePitch=Lerp(ridePitch,pitch,follow);
+            var view=Quaternion.Euler(ridePitch,rideYaw,0);
+            var right=view*Vector3.right;
+            subjects.Clear();
+            Hold(at+forward*.6f,right,2.1f,0,5.4f);
+            // Bring in the others one by one as they clear the doors.
+            foreach(var r in riders){
+                if(r==captain||!r.root.gameObject.activeSelf||r.distance<1.5f)continue;
+                float joined=SmoothStep(0,1,InverseLerp(1.5f,7,r.distance));
+                Hold(Vector3.Lerp(at,r.root.position,joined),right,1.6f,.5f,4.6f);
+            }
+            var eye=Compose(view,fov,BattleLayout.Action,54,out _);
+            if(!rideLock){rideEye=eye;rideRate=Vector3.zero;rideLock=true;}
+            else if(seconds>0)rideEye=Vector3.SmoothDamp(rideEye,eye,ref rideRate,.2f,Mathf.Infinity,seconds);
+            // Hold the captain himself, whatever the others do.
+            subjects.Clear();Hold(at+forward*.6f,right,1.7f,.4f,5f);
+            rideEye=KeepInside(rideEye,view,fov,BattleLayout.Action);
+            rideEye.y=Max(rideEye.y,world.Ground(rideEye.x,rideEye.z)+.8f);
+        }else if(seconds>0){
+            // Planted: turn the head after the riders still to come.
+            var middle=Vector3.zero;int n=0;
+            foreach(var r in riders)if(r.root.gameObject.activeSelf&&r.distance<route.length-4){middle+=r.root.position;n++;}
+            if(n>0){
+                var line=middle/n+Vector3.up*2.4f-rideEye;
+                float wantYaw=Atan2(line.x,line.z)*Rad2Deg;
+                float wantPitch=Atan2(-line.y,new Vector2(line.x,line.z).magnitude)*Rad2Deg+Atan(.30f*Tan(fov*.5f*Deg2Rad))*Rad2Deg;
+                float turn=1-Exp(-seconds*3.2f);
+                rideYaw=LerpAngle(rideYaw,wantYaw,turn);ridePitch=Lerp(ridePitch,wantPitch,turn);
+            }
+            subjects.Clear();
+        }
+        SetLens(rideEye,Quaternion.Euler(ridePitch,rideYaw,0),fov,.15f);
+        ClearLens(at,6.5f,4,FloorLine(BattleLayout.Action,fov),2f);
+        if(subjects.Count>0&&lead>0)CheckShot();
         return true;
     }
     void ChargeEffects(){

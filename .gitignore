@@ -26,3 +26,6 @@
 /Citadel/
 /MbroKrujen-3D-Windows.zip
 /Windows/
+
+# Third-party sources: Mixamo clips may not be redistributed as raw files.
+/Art/Source/

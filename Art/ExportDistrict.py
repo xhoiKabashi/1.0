@@ -8,7 +8,7 @@ scene=bpy.context.scene
 objects=[o for o in scene.objects if o.type=='MESH' and not o.hide_render]
 points=[];faces=[]
 for o in objects:
-    if o.name.startswith(('Range','Pass / Meadow','Pennant')):continue
+    if o.name.startswith(('Range','Pass / Meadow','Pennant','Pass / Pines','Town / Cypress')):continue
     m=o.data;start=len(points)
     points.extend([o.matrix_world@v.co for v in m.vertices])
     faces.extend(tuple(i+start for i in p.vertices) for p in m.polygons)
@@ -34,8 +34,10 @@ def export(o,f):
     road=m.attributes.get('Road')
     vertices=[world@v.co for v in m.vertices]
     normals=[(rot@v.normal).normalized() for v in m.vertices]
-    soft=o.name=='Pass / Hillside'
-    skip=o.name.startswith(('Range','Pass / Meadow','Pennant','Pass / Rut'))
+    puff=m.attributes.get('Puff') # shading normals of rocks and foliage, see Nature.py
+    if puff:normals=[p.vector.normalized() for p in puff.data]
+    soft=o.name=='Pass / Hillside' or puff is not None
+    skip=o.name.startswith(('Range','Pass / Meadow','Pennant','Pass / Rut','Pass / Pines','Town / Cypress'))
     amounts=[1.]*len(vertices) if skip else [ao(p,n) for p,n in zip(vertices,normals)]
     data=bytearray();ids=[];lut={}
     pack=struct.Struct('<6f4Bf').pack

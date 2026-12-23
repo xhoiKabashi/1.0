@@ -19,7 +19,7 @@ public partial class Siege:MonoBehaviour {
         public Vector3 position=>a.root.position;
     }
     class Archer{
-        public Actor a;public string name;
+        public Actor a;public string name,given;public int row;
         public int credit,first=int.MaxValue;
         public float draw=-3,cool;
     }
@@ -79,31 +79,26 @@ public partial class Siege:MonoBehaviour {
         gunReview=Array.IndexOf(args,"-isa")>=0?"Isa":Array.IndexOf(args,"-adem")>=0?"Adem":null;
         heroReview=gunReview!=null||Array.IndexOf(args,"-kastrioti")>=0;
         qeniReview=Array.IndexOf(args,"-qeni")>=0;
+        int live=Array.IndexOf(args,"-live");if(live>=0&&live+1<args.Length)liveReview=args[live+1];
         qeniTest=Array.IndexOf(args,"-qenitest")>=0;
         studyCapture=Array.IndexOf(args,"-portrait")>=0;
-        capture=studyCapture||heroReview||qeniReview||qeniTest||showcase||rideReview||Array.IndexOf(args,"-review")>=0;smoke=Array.IndexOf(args,"-smoke")>=0;
+        capture=studyCapture||liveReview!=null||heroReview||qeniReview||qeniTest||showcase||rideReview||Array.IndexOf(args,"-review")>=0;smoke=Array.IndexOf(args,"-smoke")>=0;
         benchmark=Array.IndexOf(args,"-benchmark")>=0;
+        crowd=Array.IndexOf(args,"-crowd")>=0;capture|=crowd&&!benchmark;
         review=Path.Combine(Application.dataPath,"../../Review");
         if(capture||smoke||benchmark){Directory.CreateDirectory(review);Time.captureFramerate=30;Application.runInBackground=true;}
         if(benchmark)Time.captureFramerate=0;
         QualitySettings.vSyncCount=0;Application.targetFrameRate=capture||smoke||benchmark?-1:60;
-        world=new Valley();InitHud();
+        world=new Valley();EagleRig.Preload();InitHud();
         InitCharge();
         user=PlayerPrefs.GetString("Defender","Arbër");portrait=PlayerPrefs.GetInt("Face",0);
         record=PlayerPrefs.GetInt("Record",0);best=PlayerPrefs.GetString("Champion","");
         mute=PlayerPrefs.GetInt("Muted",0)==1;
         audio.Init(gameObject,mute,capture||smoke);
         audio.SetState(AudioState.Menu);
-        for(int i=0;i<42;i++){
-            int[] row={4,2,0,3,1,5};
-            int[] order={7,3,11,5,9,1,13,15,0,2,4,6,8,10,12,14};
-            int col=(order[i/6]+(i%6)*3)%16;
-            var a=new Actor(world,i%5==1?"Veteran":i%3==2?"Hood":"Bow",.776f+.042f*(i%3));
-            a.root.position=Frame.Slot(row[i%6],col);
-            a.root.rotation=Quaternion.Euler(0,180+(col-7)*3+12*Sin(i*2.87f),0);
-            posts.Add(new Archer{a=a,name=i==0?user:names[i]});
-        }
-        ranking.AddRange(posts);ResetMatch(true);
+        for(int i=0;i<42;i++)Enlist(i==0?user:names[i]);
+        if(crowd&&benchmark)FillWall();
+        ResetMatch(true);
         if(capture||smoke)StartCoroutine(Record());
         if(benchmark)StartCoroutine(Benchmark());
     }
@@ -163,8 +158,8 @@ public partial class Siege:MonoBehaviour {
             audio.MixCue(cue,volume,reviewAudio,(frame-firstShot)*samplesPerFrame);
     }
     void WriteReviewAudio(){
-        Debug.Log($"Battle camera: {cameraFrames} frames, {reverseFrames} reverse, {offscreenFrames} outside, peak height {peakHeight:P1}");
-        if(cameraFrames==0||offscreenFrames!=0||peakHeight>.46f||(gunReview!=null&&reverseFrames==0))
+        Debug.Log($"Battle camera: {cameraFrames} frames, {offscreenFrames} outside, peak height {peakHeight:P1}");
+        if(cameraFrames==0||offscreenFrames!=0||peakHeight>.46f)
             Debug.LogError("Battle camera framing regression");
         audio.MixMusic(AudioState.HighIntensity,(lastShot-firstShot+1)/30f,reviewAudio,0,.88f);
         using(var writer=new BinaryWriter(File.Create(Path.Combine(review,(gunReview??"Skenderbeu")+".wav")))){
@@ -182,7 +177,7 @@ public partial class Siege:MonoBehaviour {
         reviewAudio=null;
     }
     void Clear(){
-        RetireQeni();
+        EndCast(false);followUntil=0;RetireQeni();
         foreach(var e in army)Destroy(e.a.root.gameObject);
         army.Clear();arrows.Clear();pops.Clear();RetireSquad();RetireEagle();
         RetireMarksman();
@@ -192,7 +187,8 @@ public partial class Siege:MonoBehaviour {
         lastGate=lastOrder=rain=heroEnd=-5;noticeUntil=clock=oil=autoFire=0;
         foreach(var p in posts){p.credit=0;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
         posts[0].name=user;
-        for(int i=1;i<posts.Count;i++)posts[i].name=string.Equals(names[i],user,StringComparison.OrdinalIgnoreCase)?names[i]+" II":names[i];
+        for(int i=1;i<posts.Count;i++)posts[i].name=string.Equals(posts[i].given,user,StringComparison.OrdinalIgnoreCase)?posts[i].given+" II":posts[i].given;
+        tagsReady=false;
         Sort();Begin();
         if(preview){
             mode=Mode.Ready;
@@ -432,9 +428,12 @@ public partial class Siege:MonoBehaviour {
             if(!paused&&Input.GetKeyDown(KeyCode.I)&&mode==Mode.March)CallMarksman(false);
             if(!paused&&Input.GetKeyDown(KeyCode.J)&&mode==Mode.March)CallMarksman(true);
             if(!paused&&Input.GetKeyDown(KeyCode.F8)&&mode==Mode.March)Summon();
-            if(!paused&&Input.GetKeyDown(KeyCode.F9)&&(eagle!=null||shooter!=null||qeni!=null)){portraitView=!portraitView;follow=false;}
+            if(!paused&&Input.GetKeyDown(KeyCode.F9)&&(eagle!=null||shooter!=null||qeni!=null)){
+                // During an entrance F9 skips straight to the fight.
+                bool skip=CastHolds;EndCast(false);portraitView=skip||!portraitView;follow=false;followUntil=0;
+            }
             if(!paused&&Input.GetKeyDown(KeyCode.F6)&&mode==Mode.March)QueueCharge();
-            if(!paused&&Input.GetKeyDown(KeyCode.F7)&&((charging&&lead<=route.length+3)||waiting>0)){follow=!follow;portraitView=false;}
+            if(!paused&&Input.GetKeyDown(KeyCode.F7)&&((charging&&lead<=route.length+3)||waiting>0)){follow=!follow||cast==Cast.Riders;EndCast(false);portraitView=false;}
             Vector2 pos=(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y)-new Vector2(area.x,Screen.height-area.yMax))*1080/area.width;
             held=(Input.GetMouseButton(0)&&BattleLayout.Wall.Contains(pos))||Input.GetKey(KeyCode.Space);
         }
@@ -463,35 +462,43 @@ public partial class Siege:MonoBehaviour {
         // Match the exact camera predicates: the follow camera only starts at
         // lead>=2 and stops at the end of the road. Keep the town visible
         // until the hero or cavalry camera actually takes over.
+        if(followUntil>0&&viewTime>=followUntil){followUntil=0;portraitView=false;}
+        ClearLens(Vector3.zero,0);
         world.CloseupSetDressing(!inspecting&&!study&&
-            ((portraitView&&(eagle!=null||shooter!=null||qeni!=null))||(follow&&charging&&lead>=2f&&lead<=route.length+3f)));
+            ((portraitView&&(eagle!=null||shooter!=null||qeni!=null))||CastHolds||
+             ((follow||cast==Cast.Riders)&&charging&&lead>=-5f&&lead<=route.length+3f)));
         world.View(viewBlend,viewTime,turn,tilt,zoom);
         if(inspecting&&bearer!=null&&bearer.flag)bearer.flag.gameObject.SetActive(true);
-        if(!inspecting&&!portraitView)FollowCharge();
+        if(!inspecting&&!portraitView&&paused)FollowCharge(0);
         if(paused||inspecting)DuelCamera(0);
         if(paused||inspecting||(viewBlend>.001f&&mode!=Mode.Ready&&clock>2))return;
         float seconds=Min(Time.deltaTime,.15f);
         if(holdTime>0){
             float hold=Min(seconds,holdTime);holdTime-=hold;seconds-=hold*.88f;
         }
-        accum+=seconds*(portraitView?.71f:follow&&charging&&!capture?.7f:1f);
+        // The shooters walk at normal speed; only their volleys are slowed down.
+        if(CastHolds)seconds=0;
+        accum+=seconds*(cast==Cast.Riders?.62f:portraitView?(shooter!=null?Lerp(1,.71f,stance):.71f):follow&&charging&&!capture?.7f:1f);
         while(accum+1e-6f>=dt){accum-=dt;Tick();}
+        AdvanceCast(Min(Time.deltaTime,.15f));
         DuelCamera(seconds);
+        if(!portraitView&&!CastHolds)FollowCharge(seconds);
+        float alive=clock+(CastHolds?castTime:0);
         wake?.Draw(clock,world.camera,stage,stage<0?0:stepTime/duration[stage],
             mark+Vector3.up*(2.61f*heroGrowth+elevation));
         foreach(var e in army){
-            e.a.Pose(e.phase,e.step,Clamp01(1-Abs(e.attack-.32f)*3.15f),e.hit/.23f,clock);
+            e.a.Pose(e.phase,e.step,Clamp01(1-Abs(e.attack-.32f)*3.15f),e.hit/.23f,alive);
             if(e.a.flag){
                 // The tall banner can cross the lens even when its bearer is far from the duel.
-                e.a.flag.gameObject.SetActive(!portraitView||(eagle==null&&shooter==null&&qeni==null)||inspecting);
+                e.a.flag.gameObject.SetActive(!(CastHolds||portraitView)||(eagle==null&&shooter==null&&qeni==null)||inspecting);
             }
         }
-        foreach(var p in posts)p.a.Pose(0,0,Clamp01(1-Abs(clock-p.draw-.22f)*4.3f),0,clock+3*p.a.root.position.x);
+        foreach(var p in posts)p.a.Pose(0,0,Clamp01(1-Abs(clock-p.draw-.22f)*4.3f),0,alive+3*p.a.root.position.x);
         for(int i=0;i<squad.Count;i++)squad[i].Pose(0,0,Clamp01(1-Abs(clock-squadNext+1.62f-i*.09f)*5),0,clock);
         world.crack.gameObject.SetActive(world.opening<.01f&&hp<=maxHp*.6f);
         world.hole.gameObject.SetActive(world.opening<.01f&&hp<=maxHp*.25f);
         world.door.localPosition=Frame.At(570+Sin(clock*98)*Max(0,.2f-clock+lastGate)*18,1221);
-        if(qeni!=null)qeni.Pose(qeniMotion,clock,dt);
+        if(qeni!=null&&!CastHolds)qeni.Pose(qeniMotion,clock,dt);
     }
     void FinishDemo(){
         Time.timeScale=1;Time.captureFramerate=0;Application.targetFrameRate=60;Application.runInBackground=false;
@@ -503,7 +510,7 @@ public partial class Siege:MonoBehaviour {
         bool high=eagle!=null||shooter!=null||qeni!=null||charging||(mode==Mode.March&&wave%3==0&&(army.Count>0||reserve>0));
         audio.SetState(mode==Mode.Ready?AudioState.Menu:high?AudioState.HighIntensity:AudioState.Battle);
         if(impactShake>0f){
-            if(!study){
+            if(!study&&!CastHolds){
                 float s=impactShake*impactShake*(ReducedMotion?.28f:1f);
                 var c=world.camera.transform;
                 c.position+=c.right*(Sin(clock*91f)*.16f*s)+c.up*(Cos(clock*113f)*.12f*s);
@@ -534,6 +541,13 @@ public partial class Siege:MonoBehaviour {
         Debug.Log($"Pace {(heavy?"Adem":"Isa")}: clear={clock-started:F2}s remaining={army.Count} shots3s={atThree} rounds={roundCount} specials={specials} damage={gunDamage}");
         ResetMatch();
     }
+    void Shot(string name){
+        var texture=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+        var prev=RenderTexture.active;RenderTexture.active=null;
+        texture.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
+        texture.Apply();RenderTexture.active=prev;
+        File.WriteAllBytes(Path.Combine(review,name+".png"),texture.EncodeToPNG());Destroy(texture);
+    }
     IEnumerator Record(){
         for(int i=0;i<6;i++)yield return new WaitForEndOfFrame();
         Debug.Log("Capture "+Screen.width+" x "+Screen.height+" safe "+Screen.safeArea+" camera "+world.camera.rect);
@@ -563,13 +577,7 @@ public partial class Siege:MonoBehaviour {
                 Debug.LogError("Qeni test regression");
             Application.Quit();yield break;
         }
-        void Shot(string name){
-            var texture=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
-            var prev=RenderTexture.active;RenderTexture.active=null;
-            texture.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
-            texture.Apply();RenderTexture.active=prev;
-            File.WriteAllBytes(Path.Combine(review,name+".png"),texture.EncodeToPNG());Destroy(texture);
-        }
+        if(crowd){yield return CrowdReview();yield break;}
         if(studyCapture){
             BeginStudy();
             foreach(int angle in new[]{74,87,40,0,165}){
@@ -585,6 +593,15 @@ public partial class Siege:MonoBehaviour {
                 yield return new WaitForEndOfFrame();Shot(id==1?"IsaFace":"AdemFace");
                 distance=5.63f;
                 yield return new WaitForEndOfFrame();Shot(id==1?"IsaFigure":"AdemFigure");
+                // Two steps of the walk from three sides, to judge hands, weapon and feet.
+                for(int step=0;step<2;step++){
+                    WalkSitter(id,step==0?60:78);
+                    foreach(int angle in new[]{-50,10,70}){
+                        azimuth=angle;distance=4.6f;
+                        yield return new WaitForEndOfFrame();
+                        Shot((id==1?"IsaWalk":"AdemWalk")+step+"_"+angle);
+                    }
+                }
             }
             EndStudy();Debug.Log("Portrait review complete");Application.Quit();yield break;
         }
@@ -598,9 +615,11 @@ public partial class Siege:MonoBehaviour {
                 if(frame==150)for(int i=0;i<21;i++)Spawn(16-3.3f*(i/3));
                 if(frame==160){
                     Award(100);
-                    if(shooter==null||shooter.heavy!=heavy||Abs(shooter.root.localScale.x-2.06195f)>.0001f)
-                        Debug.LogError("Marksman reward or scale regression");
+                    if(shooter==null||shooter.heavy!=heavy)Debug.LogError("Marksman reward regression");
                 }
+                // After the entrance he has his full height.
+                if(frame==400&&(shooter==null||Abs(shooter.root.localScale.x-heroSize)>.0001f))
+                    Debug.LogError("Marksman scale regression");
                 portraitView=frame>=178&&frame<514;
                 yield return new WaitForEndOfFrame();
                 if(frame>=firstShot)Shot("s"+frame.ToString("D3"));
@@ -630,6 +649,7 @@ public partial class Siege:MonoBehaviour {
             WriteReviewAudio();
             Debug.Log($"Hero review complete · {swings} moves, {slashes} hits, {finishers} finishers, {damageDone} total damage");Application.Quit();yield break;
         }
+        if(liveReview!=null){yield return LiveReview();yield break;}
         if(qeniReview){
             StartPlay();wave=15;Begin();tier=7;points=44900;hp=maxHp=limits[tier];
             autoFire=nextSpawn=clock+999f;held=false;
@@ -647,7 +667,7 @@ public partial class Siege:MonoBehaviour {
                 texture.Apply();RenderTexture.active=prev;
                 File.WriteAllBytes(Path.Combine(folder,name+".png"),texture.EncodeToPNG());Destroy(texture);
             }
-            for(frame=0;frame<=719;frame++){
+            for(frame=0;frame<=839;frame++){
                 // Wide opening, then F9-style close-up for the rampage, then wide again.
                 portraitView=frame>=72&&qeni!=null;
                 hp=maxHp;
@@ -723,7 +743,7 @@ public partial class Siege:MonoBehaviour {
                     int expected=frame==1331?1:2;
                     Debug.Log($"Skanderbeg wave {wave}: {swings} swings, {slashes} contacts, {army.Count} left");
                     if(swings!=expected||army.Count!=1||army[0].number!=9||army[0].hp!=army[0].total||
-                        Abs(eagle.root.localScale.x-2.06195f)>.0001f)Debug.LogError("Formation clear regression");
+                        Abs(eagle.root.localScale.x-heroSize)>.0001f)Debug.LogError("Formation clear regression");
                 }
                 if(frame==1380){
                     ResetMatch();
@@ -745,10 +765,8 @@ public partial class Siege:MonoBehaviour {
                     CallMarksman(true);portraitView=true;
                     if(shooter==null||!shooter.heavy||Abs(heroEnd-clock-30)>.001f)Debug.LogError("Adem swap regression");
                     BeginStudy();SelectSitter(1);SelectSitter(2);EndStudy();
-                    // Check cuts, pause and reduced motion without advancing combat.
-                    flourish=true;rounds=22;volley=1;
+                    // Check the pause and the distance wheel without advancing combat.
                     for(int j=0;j<35;j++)DuelCamera(1f/60);
-                    if(!downrange)Debug.LogError("Barrage camera regression");
                     var eye=world.camera.transform.position;
                     paused=true;DuelCamera(.1f);paused=false;
                     if(Vector3.Distance(eye,world.camera.transform.position)>.001f)Debug.LogError("Camera pause regression");
@@ -756,9 +774,9 @@ public partial class Siege:MonoBehaviour {
                     for(int j=0;j<30;j++)DuelCamera(1f/60);
                     if(pullback<1.39f)Debug.LogError("Follow distance regression");
                     wantedPullback=pullback=defaultPullback;
-                    ReducedMotion=true;DuelCamera(1f/60);
-                    if(downrange)Debug.LogError("Reduced motion camera regression");
-                    ReducedMotion=false;
+                    ReducedMotion=true;shake=gunShake=1;DuelCamera(1f/60);
+                    if(punch>0||Abs(world.camera.fieldOfView-36)>.001f)Debug.LogError("Reduced motion camera regression");
+                    ReducedMotion=false;shake=gunShake=0;
                     heroEnd=clock+dt;
                 }
                 if(frame==2383){

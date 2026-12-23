@@ -19,7 +19,7 @@ public partial class Siege {
     QeniRig qeni;
     QeniBeat qeniBeat;
     float qeniBeatTime,qeniBeatLength,qeniSummonAt,qeniUntil;
-    float qeniYaw,qeniFootfall,qeniShake,qeniViewHigh;
+    float qeniYaw,qeniFootfall,qeniShake,qeniSide;
     int qeniMeals,qeniCrushes,qeniTerrified,qeniBossHits;
     bool qeniBeatEntered,qeniRendDone,qeniCrunchDone;
     Vector3 qeniPos,qeniFrom,qeniTo,qeniGuard;
@@ -62,7 +62,6 @@ public partial class Siege {
         qeniSummonAt=clock;qeniUntil=clock+qeniBaseLife;
         qeniMeals=qeniCrushes=qeniTerrified=qeniBossHits=0;
         qeniVictim=null;qeniMeal=null;qeniShake=0f;qeniFootfall=clock;
-        qeniViewHigh=0f;
         var forward=-route.Forward(route.length);forward.y=0;
         qeniYaw=Quaternion.LookRotation(forward.normalized).eulerAngles.y;
         SetQeniBeat(QeniBeat.Stalk);
@@ -73,6 +72,7 @@ public partial class Siege {
         for(int j=0;j<7;j++)Puff(qeniPos+Vector3.up*.12f,new Vector3(2.1f*Sin(j*2.4f),.65f,2.1f*Cos(j*2.4f)),1.9f);
         Play(AudioCue.HoundRoar,.88f);
         HudNotice("Qeni i Sharrit  ·  Bisha e malit",false,2.6f);
+        Enter(Cast.Qeni);
     }
 
     void RetireQeni(){
@@ -442,51 +442,48 @@ public partial class Siege {
         qeniMeal.localScale=Vector3.one*(qeniMealScale*.86f*(1f-sink*.97f));
     }
 
-    // Follow-cam close-up for F9. It frames the hound, the pinned meal and the
-    // cowering rank around them; it is a showcase camera, never needed to play.
+    // Follow the hound from the side and from above, with its head, the pinned meal and the
+    // ground it stands on inside the clear part of the picture. The road between the lens and
+    // the hound is kept open by dissolving the soldiers who step into it.
     void QeniCamera(float seconds){
         if(paused||inspecting)seconds=0f;
-        var c=world.camera;
-        c.orthographic=false;c.nearClipPlane=.1f;
         Vector3 heading=qeni.root.forward;heading.y=0;
         if(heading.sqrMagnitude<.001f)heading=Vector3.back;
         heading.Normalize();
         if(!tracking){
-            tracking=true;cameraAge=0f;focus=qeniPos;pan=heading;shotWidth=1f;
+            tracking=true;cameraAge=0f;pan=heading;battleAnchor=qeniPos;
+            battleVelocity=offsetRate=Vector3.zero;battleOffset=Vector3.zero;punch=0;
+            // Stay on the side of the road the hound is not running towards.
+            qeniSide=Vector3.Dot(Vector3.Cross(Vector3.up,heading),Vector3.right)>0?1:-1;
         }
         cameraAge+=seconds;
-        float ease=1f-Exp(-seconds*9f);
-        pan=Vector3.Lerp(pan,heading,ease);
-        Vector3 anchor=qeniPos+Vector3.up*1.42f;
-        focus=Vector3.Lerp(focus,anchor,1f-Exp(-seconds*15f));
-        focus=anchor+Vector3.ClampMagnitude(focus-anchor,1.5f);
-        float close=qeniBeat==QeniBeat.Feed?1f:qeniBeat==QeniBeat.Crush?.85f:0f;
-        // Pull back for the pounce and the howl so the whole dog, the landing and
-        // the cowering rank stay in frame; push in while the hound is feeding.
-        // Stalking and howling use a higher angle so raised shields around the
-        // hound cannot hide it from the lens.
-        float high=qeniBeat==QeniBeat.Stalk?.70f:qeniBeat==QeniBeat.Crouch?.55f:
-            qeniBeat==QeniBeat.Feed?.22f:qeniBeat==QeniBeat.Howl?.85f:0f;
-        qeniViewHigh=Lerp(qeniViewHigh,high,1f-Exp(-seconds*4.5f));
-        float want=qeniBeat==QeniBeat.Pounce?1.16f:qeniBeat==QeniBeat.Howl?1.05f:
-            qeniBeat==QeniBeat.Feed?.92f:qeniBeat==QeniBeat.Crush?.95f:
-            qeniBeat==QeniBeat.Crouch?.99f:1.04f;
-        shotWidth=Lerp(shotWidth,want,1f-Exp(-seconds*5.5f));
-        float arc=Sin(cameraAge*1.23f);
-        Vector3 fwd=pan;fwd.y=0f;
-        if(fwd.sqrMagnitude<.001f)fwd=Vector3.back;
-        fwd.Normalize();
-        Vector3 right=Vector3.Cross(Vector3.up,fwd);
-        // Three-quarter front view: the camera leads the hound so its face, the pinned
-        // meal and the cowering rank stay in frame instead of the enemy's backs.
-        Vector3 center=focus+Vector3.up*(.04f+.10f*close)+fwd*.72f;
-        Vector3 offset=(fwd*Lerp(5.2f,4.5f,qeniViewHigh)+right*(4.9f+arc*1.2f)
-            +Vector3.up*(Lerp(3.15f,5.6f,qeniViewHigh)+.45f*close))*shotWidth;
-        Vector3 jolt=qeniShake*.085f*(ReducedMotion?.32f:1f)*new Vector3(Sin(clock*103f),Cos(clock*137f),0f);
-        c.transform.position=center+offset+jolt;
-        c.transform.LookAt(center+Vector3.up*.08f-pan*.18f);
-        c.transform.Rotate(0f,0f,arc*1.65f+qeniShake*.95f*(ReducedMotion?.35f:1f));
-        c.fieldOfView=42f+10f*(shotWidth-1f);
-        c.ResetProjectionMatrix();
+        // The hound whips round between two victims; the camera only follows the drift.
+        pan=Vector3.Slerp(pan,heading,1f-Exp(-seconds*1.5f)).normalized;
+        // Three quarters from the front, always from the lower side of the road.
+        float yaw=Atan2(pan.x,pan.z)*Rad2Deg+180-qeniSide*56;
+        float side=Aside(qeniPos);
+        yaw=Clamp(DeltaAngle(0,yaw),-side,side);
+        float height=qeni.root.position.y;
+        bool howl=qeniBeat==QeniBeat.Howl;
+        var view=Quaternion.Euler(40f,yaw,0);
+        var right=view*Vector3.right;
+        const float fov=36;
+        subjects.Clear();
+        Hold(qeniPos+heading*.5f,right,2.9f,0,Max(howl?5f:4.2f,height+3.6f));
+        var place=Compose(view,fov,BattleLayout.Action,56,out _)-qeniPos;
+        if(battleOffset==Vector3.zero)battleOffset=place;
+        else if(seconds>0){
+            battleAnchor=Vector3.SmoothDamp(battleAnchor,qeniPos,ref battleVelocity,.17f,Mathf.Infinity,seconds);
+            battleOffset=Vector3.SmoothDamp(battleOffset,place,ref offsetRate,.5f,30,seconds);
+        }
+        subjects.Clear();Hold(qeniPos+heading*.6f,right,2.1f,height,height+(howl?4.6f:3.6f));
+        var eye=KeepInside(battleAnchor+battleOffset,view,fov,BattleLayout.Action);
+        eye.y=Max(eye.y,world.Ground(eye.x,eye.z)+.8f);
+        if(qeniShake>.95f&&!ReducedMotion)punch=1;
+        punch=MoveTowards(punch,0,seconds*3.4f);
+        float jolt=qeniShake*.06f*(ReducedMotion?.3f:1f);
+        SetLens(eye+view*new Vector3(Sin(clock*103f),Cos(clock*137f),0)*jolt,view,fov*(1-.055f*punch),.2f);
+        ClearLens(qeniPos,4,3f,FloorLine(BattleLayout.Action,fov));
+        CheckShot();
     }
 }

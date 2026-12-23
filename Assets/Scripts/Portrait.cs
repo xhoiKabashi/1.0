@@ -16,7 +16,7 @@ public partial class Siege {
             if(model==null){
                 var pivot=new GameObject(id==1?"Isa · portrait":"Adem · portrait").transform;
                 pivot.SetPositionAndRotation(sitter.root.position,sitter.root.rotation);
-                model=new MarksmanRig(world,pivot,id==2);
+                model=MarksmanRig.Create(world,pivot,id==2);
                 foreach(var t in pivot.GetComponentsInChildren<Transform>(true))t.gameObject.layer=portraitLayer;
                 if(id==1)modelIsa=model;else modelAdem=model;
             }
@@ -24,6 +24,13 @@ public partial class Siege {
             model.Pose(0,dt,0,0,0,0,0,5,5,currentSitter.TransformPoint(0,1,5));
         }
         currentSitter.gameObject.SetActive(true);
+    }
+    // Let the figure walk on the spot for some ticks at the pace of the battle.
+    void WalkSitter(int id,int ticks){
+        var model=id==1?modelIsa:modelAdem;
+        float pace=strollPace/heroSize*currentSitter.localScale.x;
+        for(int i=0;i<ticks;i++)
+            model.Pose(i*dt,dt,pace*dt,pace,0,0,0,5,5,currentSitter.TransformPoint(0,1,5));
     }
     bool study,studyCapture;
     float azimuth,distance,pitch;
