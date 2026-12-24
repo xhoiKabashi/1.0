@@ -30,7 +30,7 @@ public partial class Siege{
     int hudSeenHp=-1,hudSeenMax=-1,hudHookTo=int.MinValue;
     bool hudHookSet;
     float hudPointsShown;int hudSeenPoints=-1;
-    float hudBannerAt=-999f,hudBannerEnd=-999f;int hudBannerWave;bool hudBannerBoss;
+    float hudBannerAt=-999f,hudBannerEnd=-999f;int hudBannerWave;bool hudBannerBoss;string hudBannerArmy="";
     float hudNoticeAt=-999f,hudNoticeEnd=-999f;string hudNoticeText="";bool hudNoticeAlarm;
     float hudRewardAt=-999f,hudRewardEnd=-999f;string hudRewardText="";
     string hudLegacyText="";float hudLegacyAt=-999f,hudLegacyEnd=-999f,hudLegacyUntil=-999f;
@@ -52,10 +52,10 @@ public partial class Siege{
             hudHealAt=now;hudHitAt=-999f;
         }
     }
-    public void HudWaveBanner(int wave,bool boss=false,float seconds=0f){
+    public void HudWaveBanner(int wave,string army,bool boss=false,float seconds=0f){
         float now=hudNow;
         hudBannerAt=now;hudBannerEnd=now+(seconds>0f?seconds:boss?3.2f:2.8f);
-        hudBannerWave=wave;hudBannerBoss=boss;
+        hudBannerWave=wave;hudBannerBoss=boss;hudBannerArmy=army;
     }
     public void HudNotice(string text,bool alarm=false,float seconds=2.8f){
         if(string.IsNullOrEmpty(text))return;
@@ -264,14 +264,14 @@ public partial class Siege{
             text="Qëndresa   "+orders+"/10     ·     "+CeilToInt(timer)+" s";
         }else if(mode==Mode.Interval){
             key="interval";style=danger?HudNoteAlarm:HudNoteInfo;
-            text="Sulmi "+(wave+1)+"   ·   "+CeilToInt(timer)+" s";
+            text="Sulmi "+(wave+1)+" · "+Legions[wave%Legions.Length].name+" · "+CeilToInt(timer)+" s";
         }else if(mode==Mode.March){
             float best=float.NegativeInfinity;
             if(now<hudBannerEnd){
                 float score=hudBannerAt*100f+(hudBannerBoss?3f:1f);
                 if(score>best){
                     best=score;key="wave:"+hudBannerAt.ToString("R");
-                    text="Sulmi "+hudBannerWave+" · "+(hudBannerBoss?"KOMANDANTI ARMIK":"Vala e re");
+                    text="Sulmi "+hudBannerWave+" · "+hudBannerArmy;
                     style=hudBannerBoss?HudNoteBoss:HudNoteWave;end=hudBannerEnd;
                     isEvent=true;urgent=hudBannerBoss;
                 }
@@ -325,7 +325,7 @@ public partial class Siege{
         foreach(var arrow in arrows){
             float u=(clock-arrow.start)/arrow.time;
             if(u<0||u>1||arrow.f.hp<=0)continue;
-            Vector2 Curve(float t)=>Frame.Project(Vector3.LerpUnclamped(arrow.origin,arrow.f.position+Vector3.up*1.94f,t)+Vector3.up*(11*t*(1-t)));
+            Vector2 Curve(float t)=>Frame.Project(Vector3.LerpUnclamped(arrow.origin,arrow.f.At(1.94f),t)+Vector3.up*(11*t*(1-t)));
             var a=Curve(Max(0,u-.125f));var b=Curve(u);
             Line(Curve(Max(0,u-.23f)),a,3,new Color(1,.86f,.46f,.63f));
             Line(a,b,7,Hex("8F4B16"));Line(a,b,4,Hex("FFEA91"));Gem(b.x,b.y,12,white);
@@ -351,7 +351,7 @@ public partial class Siege{
             for(int k=0;k<5;k++)Gem(x+Cos(5*k)*74*t,p.point.y+40+Sin(5*k)*60*t,10*(1-t),gold);
         }
         foreach(var e in army)if(e.boss||e.hp<e.total){
-            var pt=Frame.Project(e.position+Vector3.up*(e.boss?5.75f:3.72f));Bar(pt.x-37,pt.y,74,12,(float)e.hp/e.total,red);
+            var pt=Frame.Project(e.crown);Bar(pt.x-37,pt.y,74,12,(float)e.hp/e.total,red);
         }
     }
     // A gold mark over your own archer. The crest itself stands beside your name (WallNames.cs).

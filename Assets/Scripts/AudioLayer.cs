@@ -48,7 +48,8 @@ public enum AudioCue
     HoundRoar = 13,
     HoundFeast = 14,
     Revolver = 15,
-    Burst = 16
+    Burst = 16,
+    Drone = 17
 }
 
 /// <summary>Adaptive music states. <see cref="Boss"/> is an alias for <see cref="HighIntensity"/>.</summary>
@@ -254,10 +255,11 @@ public sealed class AudioLayer
         new CueSpec(0.315f, 0.60f, 0.80f, 0.10f, 0.55f, 0.72f),   // 13 HoundRoar
         new CueSpec(0.285f, 0.75f, 0.85f, 0.14f, 0.28f, 0.82f),   // 14 HoundFeast
         new CueSpec(.28f,.6f,.7f,.12f), // Revolver
-        new CueSpec(.21f,.9f,.6f,.08f)  // Burst
+        new CueSpec(.21f,.9f,.6f,.08f), // Burst
+        new CueSpec(.13f,1.1f,.6f,.20f) // Drone
     };
 
-    static readonly int[] VariantCounts = { 3, 3, 4, 3, 2, 2, 2, 2, 4, 3, 2, 3, 3, 2, 2, 3, 3 };
+    static readonly int[] VariantCounts = { 3, 3, 4, 3, 2, 2, 2, 2, 4, 3, 2, 3, 3, 2, 2, 3, 3, 2 };
 
     // Adaptive vertical mix: rows = AudioState, columns = stems [Drone, Menu, Battle, High].
     // Values are AudioSource.volume for a stem normalised to ~0.98 peak.
@@ -994,8 +996,29 @@ public sealed class AudioLayer
             case AudioCue.HoundFeast: return SynthHoundFeast(variant);
             case AudioCue.Revolver: return SynthReport(false,variant);
             case AudioCue.Burst: return SynthReport(true,variant);
+            case AudioCue.Drone: return SynthDrone(variant);
             default: return SynthUiClick(0);
         }
+    }
+
+    // Four small motors a few hertz apart, rising as they come and falling as they pass.
+    static float[] SynthDrone(int variant)
+    {
+        const float seconds=1.5f;
+        float[] b=new float[S(seconds)];
+        float low=variant==0?172:128;
+        for(int motor=0;motor<4;motor++){
+            float turn=motor*.27f;
+            for(int i=0;i<b.Length;i++){
+                float t=i/(float)SR,u=t/seconds;
+                turn+=(low+motor*3.7f)*(1+.16f*Mathf.Sin(u*3.1416f)+.012f*Mathf.Sin(t*(31+7*motor)))/SR;
+                float saw=0;
+                for(int k=1;k<=7;k++)saw+=Mathf.Sin(6.2831853f*k*turn)/(k<3?1.6f:k);
+                b[i]+=.2f*saw*Mathf.Sin(u*3.1416f)*Mathf.Sin(u*3.1416f);
+            }
+        }
+        AddNoiseLayer(b,0,seconds,2600f,1900f,.8f,0,.16f,.5f,.5f,0xE80+variant);
+        return FinishCue(b);
     }
 
     static float[] SynthReport(bool rapid,int variant)

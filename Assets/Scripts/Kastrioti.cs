@@ -99,7 +99,7 @@ public partial class Siege {
             int floor=heavy?f.total:CeilToInt(f.total*(f.boss?.52f:.63f));
             int amount=Max(power*mult[tier],floor);
             damageDone+=Min(amount,f.hp);contacts++;impactCenter+=f.position;
-            Vector3 point=f.position+Vector3.up*(f.boss?2.6f:1.72f);
+            Vector3 point=f.At(f.boss?2.6f:1.72f);
             if(contacts<=9){wake.Burst(point,clock);Scatter(point);}
             Hit(f,amount,null,null,true);
             if(f.hp>0){f.attack=0;f.recoil=f.boss?.76f:1.15f;f.a.Flinch(heavy?1f:.72f);}

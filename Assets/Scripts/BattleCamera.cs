@@ -32,7 +32,7 @@ public partial class Siege {
         // The front rank, nearest to the hero first.
         rank.Clear();
         float reach=sword?9:26;
-        foreach(var f in army)if(f.hp>0&&f.t>5&&f.t<here+3&&f.t>here-reach)rank.Add(f);
+        foreach(var f in army)if(!f.air&&f.hp>0&&f.t>5&&f.t<here+3&&f.t>here-reach)rank.Add(f);
         rank.Sort((a,b)=>b.t.CompareTo(a.t));
         if(rank.Count>6)rank.RemoveRange(6,rank.Count-6);
         bool opening=sword?stage==3:flourish&&rounds>0;

@@ -11,12 +11,15 @@ public sealed partial class Valley {
         daylight.profile=enabled?portraitGrade:battleGrade;
     }
 
+    // Everything in Armies.bytes is painted in its final colours.
+    static readonly string[] levies={"Serb","Greek","Italian","Nazi","Roman","Scout","Bomber","DroneBomb"};
     // Map the kit's original cloth/plate swatches before the game lighting.
     // The same pigments stay attached to the mesh as the camera changes.
     static bool Company(string id,List<Color32> paint,List<Vector3> vertices,
                          Vector3 pivot,List<Vector3> normals){
         bool red=id.StartsWith("Bow")||id.StartsWith("Hood")||id.StartsWith("Veteran")||id.StartsWith("Lord");
-        bool blue=id.StartsWith("Guard")||id.StartsWith("Chief")||id=="Standard";
+        bool blue=id.StartsWith("Guard")||id.StartsWith("Chief")||id.StartsWith("Standard");
+        if(System.Array.Exists(levies,id.StartsWith))blue=true;
         if(!red&&!blue)return false;
         bool body=id.EndsWith("Body");
         for(int i=0;i<paint.Count;i++){

@@ -68,7 +68,7 @@ public partial class Siege {
         gunSpeed=MoveTowards(gunSpeed,Stroll(target,front,busy,gap+6),dt*6.5f);
         gunDistance=Clamp(gunDistance+dt*gunSpeed,19,route.length-3.4f);
         var point=FiringPoint();
-        var aim=target!=null?target.position+Vector3.up*(target.boss?2.59f:1.62f):
+        var aim=target!=null?target.At(target.boss?2.59f:1.62f):
             point-route.Forward(gunDistance)*11+Vector3.up*2;
         float yaw=Atan2(aim.x-point.x,aim.z-point.z)*Rad2Deg;
         float before=gunYaw,swivel=heavy?495:610;

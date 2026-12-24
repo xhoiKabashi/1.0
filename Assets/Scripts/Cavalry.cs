@@ -81,6 +81,7 @@ public partial class Siege {
         public Vector3 start,direction;
         public Quaternion facing;
         public float time,scale;
+        public bool wreck;
     }
     readonly List<Fallen> falling=new();
     void KnockAway(Fighter foe,Lancer rider){
@@ -112,6 +113,11 @@ public partial class Siege {
             float hip=1.15f*s;
             float rise=2.6f*u*(1-u)+Lerp(hip,.36f*s,Pow(u,1.6f))+.13f*Sin(land*PI);
             var centre=body.start+body.direction*(2.7f*(1-(1-u)*(1-u))+.35f*land);
+            if(body.wreck){
+                // A drone drops out of the sky, spinning.
+                rotation=Quaternion.AngleAxis(640*u,body.direction+Vector3.up*.4f)*body.facing;
+                hip=0;rise=Lerp(0,.42f-body.start.y,u*u);
+            }
             float sink=Clamp01((age-fallTime-lie)/sinkTime);
             centre.y=body.start.y+rise-1.25f*s*sink*sink;
             body.root.SetPositionAndRotation(centre-rotation*Vector3.up*hip,rotation);
@@ -222,7 +228,7 @@ public partial class Siege {
         float ready=0;
         for(int i=army.Count-1;i>=0;i--){
             Fighter foe=army[i];
-            if(foe.t<5||r.struck.Contains(foe))continue;
+            if(foe.air||foe.t<5||r.struck.Contains(foe))continue;
             var offset=foe.position-r.previous;
             if(offset.sqrMagnitude<49&&Vector3.Dot(offset,r.root.forward)>0)ready=1;
             var near=r.previous+sweep*Clamp01(Vector3.Dot(offset,sweep)/Max(.00001f,sweep.sqrMagnitude));

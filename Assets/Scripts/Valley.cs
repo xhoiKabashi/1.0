@@ -78,7 +78,8 @@ public sealed partial class Valley {
         using var r=new BinaryReader(new MemoryStream(data));
         Vector3 Read()=>new(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
         int count=r.ReadInt32();
-        var drawn=resource=="Legends"?new Dictionary<string,(Mesh mesh,List<int> ids,List<Vector3> n,List<Color32> c,List<Vector2> pigment)>():null;
+        bool cast=resource=="Legends"||resource=="Armies";
+        var drawn=cast?new Dictionary<string,(Mesh mesh,List<int> ids,List<Vector3> n,List<Color32> c,List<Vector2> pigment)>():null;
         for(int q=0;q<count;q++){
             string id=r.ReadString();var pivot=Read();int nv=r.ReadInt32(),nf=r.ReadInt32();
             var points=new Vector3[nv];for(int i=0;i<nv;i++)points[i]=Read();
@@ -106,7 +107,7 @@ public sealed partial class Valley {
                 authored=new List<Vector2>(c.Count);
                 foreach(var k in c)authored.Add(new Vector2((k.r<<16)|(k.g<<8)|k.b,0));
             }
-            bool company=resource=="Legends"&&Company(id,c,v,pivot,n);
+            bool company=cast&&Company(id,c,v,pivot,n);
             if(resource=="Legends"&&(id.StartsWith("Fir")||id.StartsWith("Underbrush")||id.StartsWith("OakTree"))){
                 for(int i=0;i<c.Count;i++){
                     Color col=c[i];
@@ -154,7 +155,7 @@ public sealed partial class Valley {
         }
         if(drawn!=null)Soften(r,drawn);
     }
-    // The end of Legends.bytes: which colours shine, and for each of the newer figures how much
+    // The end of Legends.bytes and Armies.bytes: which colours shine, and for each of the newer figures how much
     // light reaches every point and, for a coat of fur, which way it lies. Libraries from before
     // this block simply end here.
     static void Soften(BinaryReader r,Dictionary<string,(Mesh mesh,List<int> ids,List<Vector3> n,List<Color32> c,List<Vector2> pigment)> drawn){
@@ -181,7 +182,7 @@ public sealed partial class Valley {
     }
     public Valley(){
         LoadParts("Foundry");
-        LoadParts("Lancers");LoadParts("Legends");
+        LoadParts("Lancers");LoadParts("Legends");LoadParts("Armies");
         camera=Camera.main;
         camera.gameObject.AddComponent<AudioListener>();
         camera.orthographic=true;camera.orthographicSize=1920/72f;
@@ -271,7 +272,12 @@ public class Actor {
         if(!gun)return;
         gun.gameObject.SetActive(armed);left.gameObject.SetActive(!armed);
     }
-    readonly bool bow,chief,lord;
+    readonly bool bow,chief,lord,gunner,drone;
+    readonly Transform shadow;
+    readonly List<Transform> rotors=new();
+    // Where a carried long gun ends, in the space of the right arm (see Art/Armies.py).
+    static readonly Vector3 muzzle=new(-.59f,.41f,.83f);
+    public Vector3 Muzzle=>right.TransformPoint(muzzle);
     static int serial;
     readonly int style;
     readonly float p0,p1,p2,p3;
@@ -395,7 +401,9 @@ public class Actor {
     public Actor(Valley v,string role,float size){
         root=new GameObject(role).transform;root.localScale=Vector3.one*size;
         bow=role=="Bow"||role=="Hood"||role=="Veteran";
-        hound=role=="Hound";chief=role=="Chief";lord=role=="Lord";
+        hound=role=="Hound";chief=role.EndsWith("Chief");lord=role=="Lord";
+        gunner=role=="Serb"||role=="Greek"||role=="Italian"||role=="Nazi"||role=="NaziChief";
+        drone=role=="Scout"||role=="Bomber";
         // Stable variation: seeded from construction order and role name, never from
         // time, so an actor keeps its gait for its whole life.
         uint tag=2166136261u;
@@ -406,10 +414,20 @@ public class Actor {
         p0=((h1>>8)&1023)*(1f/1023f);p1=((h1>>18)&1023)*(1f/1023f);
         p2=((h2>>8)&1023)*(1f/1023f);p3=((h2>>18)&1023)*(1f/1023f);
         motion=BuildMotion(style);
-        v.Shadow(root,.94f,.8f);
+        shadow=v.Shadow(root,.94f,.8f);
         var rider=new GameObject("Pose").transform;rider.SetParent(root,false);
         if(hound){
             body=v.Part("Hound",rider);l=v.Part("Paw0",rider);r=v.Part("Paw1",rider);return;
+        }
+        if(drone){
+            body=v.Part(role+"Body",rider);
+            int arms=role=="Scout"?4:6;
+            for(int i=0;i<arms;i++){
+                var rotor=v.Part(role+"Rotor",body);rotors.Add(rotor);
+                float a=(i+.5f)*2*PI/arms;
+                rotor.localPosition=arms==4?new Vector3(.56f*Sign(Sin(a)),.085f,.52f*Sign(Cos(a))):new Vector3(.98f*Sin(a),.115f,.98f*Cos(a));
+            }
+            return;
         }
         body=v.Part(role+"Body",rider);l=v.Part(role+"Heel",rider);r=v.Part(role+"Toe",rider);
         left=v.Part(role+"Left",rider);right=v.Part(role+"Right",rider);
@@ -459,6 +477,30 @@ public class Actor {
             float tuck=a*20f-cheer*12f-jolt*10f;
             l.localRotation=Quaternion.Euler(31f*swing+tuck,0,0);
             r.localRotation=Quaternion.Euler(-31f*swing+tuck,0,0);
+        }else if(drone){
+            // It leans into its flight, sways in the wind and is knocked about by every hit.
+            float drift=Sin(time*(1.7f+.6f*p0)+p1*2*PI);
+            body.localRotation=Quaternion.Euler(15f*moving-24f*jolt+3f*drift,5f*Sin(time*1.1f+p2*2*PI),6f*Sin(time*(1.3f+.5f*p2)+p3*2*PI)+22f*jolt*side);
+            // Neighbouring rotors turn against each other. The shadow stays on the road below.
+            for(int i=0;i<rotors.Count;i++)rotors[i].localRotation=Quaternion.Euler(0,Repeat(time*(i%2==0?1930f:-1930f)+i*47,360),0);
+            shadow.localPosition=new Vector3(0,(.03f-root.position.y)/root.localScale.y,0);
+        }else if(gunner){
+            // Both hands stay on the long gun: across the chest on the march, then down to the hip
+            // for the shot or the bayonet. The gun points left of the chest, so the body turns right.
+            float idle=(1f-.82f*moving)*(1f-.85f*a);
+            float hop=cheer*.06f*Abs(Sin(time*(8.2f+2.4f*p0)+p2*2*PI));
+            var turn=Quaternion.Euler(
+                -jolt*20f*motion.brace+motion.lean*(.55f+.55f*moving)+breath*motion.breath*idle+a*4f-recoil*5f-cheer*6f,
+                36f*a+swing*3f+scan*motion.scan*.6f*idle+jolt*6f*side,
+                slow*motion.roll*idle+swing*1.2f+jolt*5f*side);
+            body.localPosition=new Vector3(slow*motion.sway*idle,.94f+bob+breath*.010f+hop-jolt*.045f,.17f*a-jolt*.10f-recoil*.05f);
+            body.localRotation=turn;
+            float st=motion.stagger*(1f-.7f*moving)+9f*a,splay=motion.splay*(1f-.35f*moving);
+            l.localRotation=Quaternion.Euler(30f*swing-st,0,-splay);
+            r.localRotation=Quaternion.Euler(-30f*swing+st,0,splay);
+            var arms=turn*Quaternion.Euler(43f*a+3.5f*swing+armWave*1.6f*idle-jolt*14f-recoil*7f-cheer*20f,0,0);
+            left.localPosition=body.localPosition+turn*new Vector3(-.39f,.773f,0);left.localRotation=arms;
+            right.localPosition=body.localPosition+turn*new Vector3(.39f,.773f,0);right.localRotation=arms;
         }else if(bow){
             float draw=a*motion.pull;
             float bodyX=slow*motion.sway*(1f-.55f*a);
@@ -529,7 +571,12 @@ public class Actor {
             float c=SmoothStep(0,1,Clamp01(fear*1.15f));
             body.localPosition+=new Vector3(-side*.03f*c,-.20f*c,-.07f*c);
             body.localRotation=body.localRotation*Quaternion.Euler(-13f*c,side*12f*c,side*6f*c);
-            if(hound){}
+            if(hound||drone){}
+            else if(gunner){
+                var duck=Quaternion.Euler(-24f*c,0,0);
+                left.localRotation*=duck;right.localRotation*=duck;
+                l.localRotation*=Quaternion.Euler(10f*c,0,0);r.localRotation*=Quaternion.Euler(10f*c,0,0);
+            }
             else if(bow){
                 left.localRotation=left.localRotation*Quaternion.Euler(-34f*c,0f,side*10f*c);
                 right.localRotation=right.localRotation*Quaternion.Euler(-28f*c,12f*c,0f);

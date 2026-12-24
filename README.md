@@ -30,6 +30,24 @@ Press **F9** while a hero is active to follow the fight in slow motion, or durin
 
 [The five entrances, with the TikTok areas marked](Review/Entrances-TikTok.mp4) · [Camera before and after](Review/Camera-Before-After.mp4)
 
+## The enemy armies
+
+Each wave is one army, named in the wave banner. After the seventh the row starts again, and every third wave brings that army's commander.
+
+| Wave | Army | How it fights |
+| --- | --- | --- |
+| 1, 8, … | Ottomans | Sabres, spears and raiders, as before |
+| 2, 9, … | Serbs, 1912 | Riflemen: those stuck in the queue shoot at the gate |
+| 3, 10, … | Greeks, evzones | Quick on the road and quick to strike |
+| 4, 11, … | Italians, bersaglieri | They run, but fall sooner |
+| 5, 12, … | Nazis, 1943 | Slow riflemen; the commander carries a machine gun |
+| 6, 13, … | Romans | Slow; the shields stop part of every arrow until you have muskets |
+| 7, 14, … | All together | Every kind mixed |
+
+Drones fly over the queue. Orange scouts come from wave 2 and blow themselves up at the gate; green bombers come from wave 5 and drop bombs until they are shot down. Archers and heroes can hit them; the cavalry, the hound and the hot oil cannot.
+
+Everything that sets a kind apart is in the table at the top of **Assets/Scripts/Army.cs**. The figures are built by `blender -b -P Art/Armies.py`, which writes `Assets/Resources/Armies.bytes` and leaves `Legends.bytes` alone. They carry no party symbols and no national flags. Press **F4** during a wave to jump to the next army. Run the player with `-armies` to check all seven and save two pictures of each in `Review/Armies`; the older checks still use the first army alone.
+
 ## Isa Boletini and Adem Jashari
 
 Press **I** during a wave for Isa Boletini or **J** for Adem Jashari (Komandanti Legjendar). **F8** selects Skënderbeu. Each shortcut replaces the active human hero and leaves the score unchanged. **F9** toggles slow-motion follow. In **F10** portrait mode, use **I**, **J** or **F8** to inspect any of the three without affecting the match. Drag to orbit and scroll to zoom.
