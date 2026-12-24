@@ -404,7 +404,7 @@ public class Actor {
         root=new GameObject(role).transform;root.localScale=Vector3.one*size;
         bow=role=="Bow"||role=="Hood"||role=="Veteran";
         hound=role=="Hound";chief=role.EndsWith("Chief");lord=role=="Lord";
-        gunner=role=="Greek"||role=="Italian"||role=="Nazi"||role=="NaziChief";
+        gunner=role=="Greek"||role=="Italian";
         drone=role=="Scout"||role=="Bomber";
         // Stable variation: seeded from construction order and role name, never from
         // time, so an actor keeps its gait for its whole life.

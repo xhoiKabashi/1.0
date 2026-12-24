@@ -61,6 +61,11 @@ Shader "Kruje/Hero"{
     n*=IS_FRONT_VFACE(face,1,-1);
     float metal=mask.r,gloss=mask.g,ao=mask.b;
     float3 v=GetWorldSpaceNormalizeViewDir(p);
+    // Skirts stretched between running legs turn further than their bones: trust the surface there.
+    if(_Soldier>.5){
+        float3 plane=normalize(cross(ddx(p),ddy(p)));plane*=dot(plane,v)<0?-1:1;
+        n=normalize(n+plane*2*saturate(.6-dot(n,plane)));
+    }
     float3 sun=normalize(float3(.77,1,-.47));
     float ndl=saturate(dot(n,sun)),ndv=saturate(dot(n,v));
     float shadow=SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(p),false);

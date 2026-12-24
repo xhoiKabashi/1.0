@@ -318,11 +318,16 @@ def load(name, drawn, rows):
     img.pixels.foreach_get(sheet)
     sheet = sheet.reshape(h, w, 4)[::-1, :, :3].copy()      # sRGB values, first row on top
 
-
     figure = drawn(sheet)
     for _ in range(2):
         figure = spread(figure)
     figure[:rows[0]], figure[rows[1]:] = False, False
+    return grown_out(sheet, figure)
+
+
+def grown_out(sheet, figure):
+    """The colours of the figures, continued over the ink outline and the page."""
+    h, w = figure.shape
     small = figure[::2, ::2]
     page = np.zeros_like(small)
     page[0], page[-1], page[:, 0], page[:, -1] = True, True, True, True
@@ -352,6 +357,47 @@ def load(name, drawn, rows):
         known |= k
     print('sheet', clock())
     return flat
+
+
+def views(name, floor, places, scale, retouch=None):
+    """A sheet with three views on one page: cut them out, enlarge them and lay them side by side.
+
+    places: the middle column of the front view, of the side view (which faces right) and of the back view.
+    The result has the layout the shapes are measured in: 1024 columns a view, the middle in column 512
+    (524 for the side view, which now faces left), the ground in row 988. retouch(sheet) works on the page."""
+    img = bpy.data.images.load(str(root / f'Art/Source/{name}-sheet.jpg'))
+    w, h = img.size
+    page = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(page)
+    page = page.reshape(h, w, 4)[::-1, :, :3].copy()
+    # The guide lines are thin: an opening from above to below removes them from the page only.
+    empty = np.median(page[:, :30].reshape(-1, 3), 0)
+    figure = np.abs(page - empty).max(2) > .085
+    solid = figure.copy()
+    for k in range(1, 5):
+        solid &= np.roll(figure, k, 0)
+    core = solid.copy()
+    for k in range(1, 5):
+        solid |= np.roll(core, -k, 0)
+    if retouch:
+        retouch(page)
+    row, col = np.mgrid[0:1024, 0:3072].astype(np.float32)
+    y = floor + (row - 988) / scale
+    x = np.select([col < 1024, col < 2048], [places[0] + (col - 512) / scale, places[1] - (col - 1548) / scale], places[2] + (col - 2560) / scale)
+    sheet = cubic(page, x.ravel(), y.ravel()).reshape(1024, 3072, 3).astype(np.float32)
+    figure = cubic(solid[..., None].astype(np.float32), x.ravel(), y.ravel()).reshape(1024, 3072) > .5
+    # Only the figure that is joined to the middle of each view, without its neighbours and the insets.
+    mine = np.zeros_like(figure)
+    for c in (512, 1548, 2560):
+        mine[300:600, c - 8:c + 8] = figure[300:600, c - 8:c + 8]
+    size = 0
+    while mine.sum() > size:
+        size = mine.sum()
+        for _ in range(8):
+            mine = spread(mine) & figure
+    mine[:, 1020:1028] = mine[:, 2044:2052] = False
+    print('views', clock())
+    return grown_out(sheet, mine), mine
 
 
 def cubic(a, col, row):

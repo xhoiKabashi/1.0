@@ -12,7 +12,7 @@ public sealed partial class Valley {
     }
 
     // Everything in Armies.bytes is painted in its final colours.
-    static readonly string[] levies={"Greek","Italian","Nazi","Roman","Scout","Bomber","DroneBomb","Bolt"};
+    static readonly string[] levies={"Greek","Italian","Roman","Scout","Bomber","DroneBomb","Bolt"};
     // Map the kit's original cloth/plate swatches before the game lighting.
     // The same pigments stay attached to the mesh as the camera changes.
     static bool Company(string id,List<Color32> paint,List<Vector3> vertices,

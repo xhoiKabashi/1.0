@@ -61,16 +61,6 @@ def rifle(stock,bayonet=True):
     limb([(along(.02,.036)+Vector((.02,.01,0)),.010),(along(.0,.02)+Vector((.075,.03,0)),.013)],STEEL,6)
     for t in (.40,.70):limb([(along(t,.016),.031),(along(t+.03,.016),.030)],GUN,9)
     if bayonet:limb([(along(.90,.004),.013),(along(.98,.004),.018),(along(1.04,.006),.015),(along(1.38,.012),.002)],'d5dde2',5)
-def machinegun():
-    limb([(along(-.42,-.05),.055),(along(-.30,-.03),.050),(along(-.12,0),.040)],WOOD,9)
-    limb([(along(-.14,.01),.052),(along(.26,.02),.052)],GUN,8)
-    limb([(along(.24,.024),.040),(along(.88,.024),.040)],STEELd,10)
-    for j in range(7):limb([(along(.29+.085*j,.024),.045),(along(.31+.085*j,.024),.045)],GUN,10)
-    limb([(along(.86,.024),.022),(along(1.02,.024),.030)],GUN,8)
-    limb([(along(.08,-.02),.022),(along(.05,-.15),.020)],GUN,6)
-    q=along(.12,-.03)+Vector((-.09,-.05,-.03));ball(*q,.085,'4d5a4a',.085,.085,12)
-    for s in (-1,1):limb([(along(.80,0),.011),(along(.98,-.02)+Vector((s*.07,s*.04,-.17)),.008)],STEELd,5)
-
 def greek(role,chief):
     navy,dark='22345f','18254a'
     start(role+'Body',(0,0,.94));torso(IVORY,'9c2b2b')
@@ -140,36 +130,6 @@ def italian(role,chief):
         for s in (-1,1):hold(role,s,green,green,dark)
         rifle(WOOD)
 
-def nazi(role,chief):
-    grey,dark,collar=('3a3d42','2b2d32','4d5a52') if chief else ('66746c','505d57','3a4742')
-    start(role+'Body',(0,0,.94));torso(grey,BLACK,1.05 if chief else 1);buttons(STEEL)
-    skirt(.34 if chief else .82,.335 if chief else .312,.285 if chief else .262,grey,6,.045,.2,dark)
-    tube([(0,-.01,1.79,.20,.155),(0,-.005,1.87,.135,.130),(0,0,1.92,.125,.122)],collar,18)
-    head(SKd);nape('8a7048' if chief else HAIR)
-    if chief:           # leather greatcoat and a high-peaked cap, without any badge
-        for s in (-1,1):limb([((s*.13,.13,1.82),.030),((s*.10,.198,1.70),.034),((s*.012,.222,1.44),.012)],dark,8)
-        tube([(0,.03,2.215,.150,.172),(0,.03,2.285,.150,.172)],collar,22)
-        tube([(0,.03,2.285,.152,.174),(0,.035,2.36,.205,.225),(0,.03,2.385,.198,.215),(0,.0,2.40,.10,.11)],['4f5b55','566560','4a5650'],24)
-        drape(lambda u,v:((u-.5)*.27,.165+.095*v-.12*(u-.5)**2*v,2.225-.045*v),8,2,BLACK)
-        limb([((-.13,.12,2.27),.012),((0,.205,2.265),.012),((.13,.12,2.27),.012)],STEEL,6)
-        limb([((-.24,-.10,1.12),.060),((-.27,-.03,1.12),.055)],BLACK,8)
-    else:               # deep steel helmet, black straps, gas-mask tin and a rolled cloth
-        tube([(0,.0,2.10,.205,.215),(0,.006,2.13,.196,.208),(0,.02,2.215,.170,.200),(0,.026,2.30,.158,.182),(0,.02,2.385,.122,.140),(0,.015,2.445,.055,.065),(0,.015,2.458,.01,.01)],
-             lambda h,k:'46504b',24,caps=False)
-        for s in (-1,1):
-            limb([((s*.17,.10,1.82),.016),((s*.14,.20,1.52),.016),((s*.12,.188,1.17),.016)],BLACK,6)
-            limb([((s*.18,-.09,1.82),.017),((s*.06,-.208,1.56),.017),((0,-.215,1.44),.017)],BLACK,6)
-            tube([(s*.125,.205,1.07,.070,.036),(s*.125,.21,1.15,.070,.038)],BLACK,10)
-        limb([((0,-.215,1.46),.018),((0,-.195,1.16),.018)],BLACK,6)
-        limb([((-.21,-.215,1.10),.062),((.10,-.255,1.22),.062)],'56635c',14)
-        for t in (.12,.3,.5,.7,.88):
-            q=Vector((-.21,-.215,1.10)).lerp(Vector((.10,-.255,1.22)),t);limb([(q-Vector((.008,0,.003)),.067),(q+Vector((.008,0,.003)),.067)],'46504b',14)
-        roll([(-.19,-.25,1.36),(0,-.27,1.36),(.19,-.25,1.36)],.060,'7a7a55',BLACK)
-        ball(.22,-.15,1.06,.075,'a08d63',.05,.08,10)
-    boots(role,dark if chief else '596660',BLACK,BLACK,.016)
-    for s in (-1,1):hold(role,s,grey,grey,collar,BLACK if chief else SK,dark if chief else None)
-    machinegun() if chief else rifle(WOOD,False)
-
 VIOLET,VIOLETd='6b3f8e','4c2b69'
 def scutum(gold):
     """A tall curved shield, held at the left; the face is painted with rays and a boss."""
@@ -231,8 +191,9 @@ def pennon(name,kind,a,b,c=BRASSl):
         return b if v<.10 or v>.90 or u<.05 else a
     for back in (0,1):drape(lambda u,v:tuple(Vector(f(1-u if back else u,v))+Vector((0,.006 if back else -.006,0))),28,20,lambda u,v:dye(1-u if back else u,v))
 
-# The Serbs are made like the heroes: see Art/Hero/SerbSculpt.py.
-builders={'Greek':greek,'Italian':italian,'Nazi':nazi,'Roman':roman}
+# The Serbs, Germans and Ottomans are made like the heroes: see Art/Hero/SerbSculpt.py,
+# NaziSculpt.py and OttomanSculpt.py.
+builders={'Greek':greek,'Italian':italian,'Roman':roman}
 for r,build in builders.items():build(r,False);build(r+'Chief',True)
 pennon('Serb','edge','4a5058','8e2f38',STEEL);pennon('Greek','edge','2f4f86','d9b45a');pennon('Italian','edge','3f6240','2a2f2c')
 pennon('Nazi','edge','4a504e','23242a',STEEL);pennon('Roman','square',VIOLET,VIOLETd)
