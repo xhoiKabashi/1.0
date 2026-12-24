@@ -254,46 +254,6 @@ grip('Hold', 12.5, False)
 
 # ----------------------------------------------------------------------- the rifle
 MM = .52
-verts, faces, stuff = [], [], []
-STEEL, WOOD, BLACK, BRIGHT = 0, 1, 2, 3
-
-
-def solid(pts, polys, kind, bevel=0., steps=1):
-    bm = bmesh.new()
-    vs = [bm.verts.new(p) for p in pts]
-    for p in polys:
-        bm.faces.new([vs[i] for i in p])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    if bevel:
-        sharp = [k for k in bm.edges if k.is_manifold and k.calc_face_angle(0) > .5]
-        bmesh.ops.bevel(bm, geom=sharp, offset=bevel, segments=steps, profile=.5, affect='EDGES', clamp_overlap=True)
-    bmesh.ops.triangulate(bm, faces=bm.faces)
-    bm.verts.index_update()
-    n = len(verts)
-    verts.extend(tuple(v.co) for v in bm.verts)
-    faces.extend(tuple(v.index + n for v in p.verts) for p in bm.faces)
-    stuff.extend([kind] * len(bm.verts))
-    bm.free()
-
-
-def plate(outline, half, kind, bevel=1.2, steps=1, x=0., taper=None):
-    """Side profile (z, y) given a width. taper(z, y) scales the width."""
-    n, t = len(outline), taper or (lambda z, y: 1)
-    pts = [(x + s * half * t(z, y), y, z) for s in (-1, 1) for z, y in outline]
-    solid(pts, [list(range(n)), list(range(n, 2 * n))] + [[i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)], kind, bevel, steps)
-
-
-def bar(a, b, r, kind, r2=None, n=16, flat=1.):
-    a, b = np.array(a, float), np.array(b, float)
-    d = (b - a) / np.linalg.norm(b - a)
-    p = np.cross(d, (1, 0, 0) if abs(d[0]) < .9 else (0, 1, 0))
-    p /= np.linalg.norm(p)
-    q = np.cross(d, p)
-    r2 = r if r2 is None else r2
-    ring = lambda c, k: [tuple(c + k * (p * cos(2 * pi * i / n) + q * sin(2 * pi * i / n)) * (flat, 1, 1)) for i in range(n)]
-    solid(ring(a, r) + ring(b, r2), [list(range(n)), list(range(n, 2 * n))] + [[i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)], kind)
-
-
 # z runs to the muzzle and y up; the bore is the line y = 0.
 plate([(-45, -40), (222, -40), (222, 8), (-45, 8)], 16, STEEL, 1.5)                                              # receiver
 plate([(-38, 6), (178, 6), (178, 24), (168, 30), (-22, 30), (-38, 20)], 15, STEEL, 5, 3)                         # dust cover
@@ -346,27 +306,7 @@ for s in (-1, 1):
         bar((s * 15.5, y, z), (s * 17.4, y, z), 3.4, STEEL, 2.6, 10)
 # The hand holds the pistol grip here.
 HOLD = np.array([0, -82., -14.])
-me = bpy.data.meshes.new('Rifle')
-p = (np.array(verts) - HOLD) * MM
-me.from_pydata(np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1).tolist(), [], faces)
-rifle = bpy.data.objects.new('Rifle', me)
-bpy.context.scene.collection.objects.link(rifle)
-bm = bmesh.new()
-bm.from_mesh(me)
-bm.normal_update()
-from mathutils.bvhtree import BVHTree
-tree = BVHTree.FromBMesh(bm)
-rng = np.random.default_rng(4)
-rays = rng.normal(size=(40, 3))
-rays /= np.linalg.norm(rays, axis=1, keepdims=True)
-dark = []
-for v in bm.verts:
-    way = [Vector(r) if Vector(r).dot(v.normal) > 0 else -Vector(r) for r in rays]
-    dark.append(sum(tree.ray_cast(v.co + v.normal * .4, w, 26)[0] is not None for w in way) / len(way))
-bm.free()
-me.attributes.new('ao', 'FLOAT', 'POINT').data.foreach_set('value', np.clip(1.1 - .95 * np.array(dark), .25, 1).astype(np.float32))
-me.attributes.new('stuff', 'FLOAT', 'POINT').data.foreach_set('value', np.array(stuff, np.float32))
-print('Rifle', len(verts), 'verts', len(faces), 'faces', clock())
+machine('Rifle', HOLD, MM)
 
 bpy.context.view_layer.update()
 for o in list(bpy.data.objects):

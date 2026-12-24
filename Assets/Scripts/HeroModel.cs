@@ -70,6 +70,8 @@ public sealed class HeroModel {
         material.SetTexture("_Albedo",Map("Albedo",false));
         material.SetTexture("_Normal",Map("Normal",true));
         material.SetTexture("_Mask",Map("Mask",true));
+        // A soldier dissolves when he stands between a close camera and its hero.
+        material.SetFloat("_Soldier",ArmsMan.Has(id)?1:0);
         if(id=="Adem"){
             // The camouflage stays dark and green; a slight lift and a thin edge part it from the lawn.
             material.SetVector("_Leaf",new Vector4(1.09f,1.07f,1.02f));
@@ -109,7 +111,8 @@ public sealed class HeroCape {
     readonly Quaternion[] frame=new Quaternion[columns*rows];
     readonly (Transform a,Transform b,float r)[] solid;
     bool settled;
-    public HeroCape(HeroModel model,Transform[] bones,Transform root){
+    // bulk: how much further his clothes stand off than Kastrioti's armour.
+    public HeroCape(HeroModel model,Transform[] bones,Transform root,float bulk=0){
         body=root;chest=bones[model.Bone("Spine2")];
         int first=model.Bone("Cape00");
         for(int i=0;i<link.Length;i++){
@@ -126,8 +129,8 @@ public sealed class HeroCape {
         }
         for(int i=0;i<link.Length;i++)frame[i]=Quaternion.Inverse(Frame(rest,i));
         Transform B(string s)=>bones[model.Bone(s)];
-        solid=new[]{(B("Hips"),B("Spine1"),.285f),(B("Spine1"),B("Spine2"),.255f),
-            (B("LeftUpLeg"),B("LeftLeg"),.185f),(B("RightUpLeg"),B("RightLeg"),.185f),
+        solid=new[]{(B("Hips"),B("Spine1"),.285f+bulk),(B("Spine1"),B("Spine2"),.255f+bulk),
+            (B("LeftUpLeg"),B("LeftLeg"),.185f+bulk),(B("RightUpLeg"),B("RightLeg"),.185f+bulk),
             (B("LeftLeg"),B("LeftFoot"),.125f),(B("RightLeg"),B("RightFoot"),.125f)};
     }
     static Quaternion Frame(Vector3[] p,int i){

@@ -273,11 +273,13 @@ public class Actor {
         gun.gameObject.SetActive(armed);left.gameObject.SetActive(!armed);
     }
     readonly bool bow,chief,lord,gunner,drone;
+    readonly ArmsMan man; // instead of the five parts, for the soldiers made like the heroes
+    float lastPhase;
     readonly Transform shadow;
     readonly List<Transform> rotors=new();
     // Where a carried long gun ends, in the space of the right arm (see Art/Armies.py).
     static readonly Vector3 muzzle=new(-.59f,.41f,.83f);
-    public Vector3 Muzzle=>right.TransformPoint(muzzle);
+    public Vector3 Muzzle=>man!=null?man.Muzzle:right.TransformPoint(muzzle);
     static int serial;
     readonly int style;
     readonly float p0,p1,p2,p3;
@@ -402,7 +404,7 @@ public class Actor {
         root=new GameObject(role).transform;root.localScale=Vector3.one*size;
         bow=role=="Bow"||role=="Hood"||role=="Veteran";
         hound=role=="Hound";chief=role.EndsWith("Chief");lord=role=="Lord";
-        gunner=role=="Serb"||role=="Greek"||role=="Italian"||role=="Nazi"||role=="NaziChief";
+        gunner=role=="Greek"||role=="Italian"||role=="Nazi"||role=="NaziChief";
         drone=role=="Scout"||role=="Bomber";
         // Stable variation: seeded from construction order and role name, never from
         // time, so an actor keeps its gait for its whole life.
@@ -419,6 +421,7 @@ public class Actor {
         if(hound){
             body=v.Part("Hound",rider);l=v.Part("Paw0",rider);r=v.Part("Paw1",rider);return;
         }
+        if(ArmsMan.Has(role)){man=new ArmsMan(rider,role,p2);return;}
         if(drone){
             body=v.Part(role+"Body",rider);
             int arms=role=="Scout"?4:6;
@@ -460,7 +463,10 @@ public class Actor {
         float breath=Sin(time*(1.42f*motion.idle+.34f*p1)+p1*2*PI);
         float armWave=Sin(time*(1.18f*motion.idle+.3f*p2)+p3*2*PI);
         float side=p0<.5f?-1f:1f;
-        if(hound){
+        if(man!=null){
+            float way=dt>0?(phase-lastPhase)/2.73f/root.localScale.x:0;
+            man.Pose(time,dt,way,act,falling,jolt,cheer,fear,side);
+        }else if(hound){
             // The dog lopes with a bounding stride; its paw pairs travel with the
             // body so a lunge or cheer hop lifts the whole animal instead of stretching it.
             float bodyX=slow*motion.sway*(1f-.5f*a);
@@ -567,7 +573,7 @@ public class Actor {
         // Terror: drop the guard, lean away from the hound and raise both arms
         // around the head. The mechanical terror timer in Siege keeps the effect
         // refreshed while the enemy is recoiling.
-        if(fear>.001f){
+        if(fear>.001f&&man==null){
             float c=SmoothStep(0,1,Clamp01(fear*1.15f));
             body.localPosition+=new Vector3(-side*.03f*c,-.20f*c,-.07f*c);
             body.localRotation=body.localRotation*Quaternion.Euler(-13f*c,side*12f*c,side*6f*c);
@@ -601,6 +607,6 @@ public class Actor {
                 7.5f*Sin(wind*1.47f+.7f)+3.2f*Sin(wind*2.63f+2.3f)+12f*pulse*Sin(time*(4.2f+1.4f*p1)+p2*2*PI)-6f*jolt*side,
                 -6f+4.2f*Sin(wind*1.19f+1.1f)+2.2f*Sin(wind*2.6f+.4f)+4.5f*step+8f*pulse*Sin(time*(4.8f+1.6f*p2)+p3*2*PI)+6f*jolt*side);
         }
-        lastAct=act;
+        lastAct=act;lastPhase=phase;
     }
 }

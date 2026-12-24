@@ -71,118 +71,6 @@ def machinegun():
     q=along(.12,-.03)+Vector((-.09,-.05,-.03));ball(*q,.085,'4d5a4a',.085,.085,12)
     for s in (-1,1):limb([(along(.80,0),.011),(along(.98,-.02)+Vector((s*.07,s*.04,-.17)),.008)],STEELd,5)
 
-# The Serbs are medieval men-at-arms: pointed helmet, mail hood and short mail sleeves, a sleeveless
-# red tunic slit at the front, back and sides over a longer quilted coat, bracers and tall boots.
-RING,RINGd='666e76','4c535b';IRON,IRONl='737c85','8d99a3';PAD,PADd='454a48','30332f'
-metals|={RING,RINGd,IRON}
-def rings(h,k):return RING if (h+k)%2 else RINGd
-def finer(levels,m):
-    """The same profile with m bands between each pair of rings, so that a mail pattern is small."""
-    out=[]
-    for a,b in zip(levels,levels[1:]):out+=[tuple(p+(q-p)*t/m for p,q in zip(a,b)) for t in range(m)]
-    return out+[levels[-1]]
-def mail(levels,m,n=52):tube(finer(levels,m),rings,n,caps=False)
-def mailsleeve(points,m,n=26):
-    flat=finer([(*p,r) for p,r in points],m);limb([(q[:3],q[3]) for q in flat],rings,n)
-def padded(points,c,seam):
-    """A quilted sleeve: every other ring is drawn in by a seam."""
-    flat=finer([(*p,r) for p,r in points],4)
-    limb([(q[:3],q[3]*(.93 if h%2 else 1.03)) for h,q in enumerate(flat)],lambda h,k:c if h%4<3 else seam,12)
-def bracer(a,b,r0,r1,plate,out):
-    """Leather round the forearm from a to b, two straps, and a steel plate on the side facing out."""
-    a,b=Vector(a),Vector(b);d=(b-a).normalized();u=(Vector(out)-d*Vector(out).dot(d)).normalized();w=d.cross(u)
-    limb([(a-d*.012,r0*.96),(a,r0),(b,r1),(b+d*.012,r1*.96)],HIDE,14)
-    for t in (.16,.84):q=a.lerp(b,t);r=r0+(r1-r0)*t;limb([(q-d*.012,r+.006),(q+d*.012,r+.006)],HIDEd,14)
-    def f(x,y):
-        t=.06+.88*y;q=(.5-x)*2.3;r=r0+(r1-r0)*t+.013
-        return a.lerp(b,t)+(u*cos(q)+w*sin(q))*r
-    drape(f,7,4,lambda x,y:HIDEd if x<.12 or x>.88 else plate)
-def tunic(c,hem,z,rx,ry):
-    """Four hanging panels; the slits between them open towards a worn hem."""
-    for q in range(4):
-        def f(u,v):
-            gap=.015+.17*v**1.3;a=(q+1)*pi/2-gap-u*(pi/2-2*gap)
-            fold=1+.030*v*cos(a*9+q)+.018*v*cos(a*17+2*q)
-            z_=1.10-(1.10-z)*v+(.007*sin(a*13+q)+.004*sin(a*29))*v**6
-            return (sin(a)*(.236+(rx-.236)*v**.8)*fold,cos(a)*(.186+(ry-.186)*v**.8)*fold-.008*v,z_)
-        drape(f,18,10,lambda u,v:hem if v>.9 else c)
-def lattice(z,rx,ry,c,top=.92,n=22):
-    """Diamond stitching on the quilted coat below the tunic; the sizes are those of its skirt."""
-    for s in (-1,1):
-        for k in range(n):
-            line_=[]
-            for j in range(5):
-                h=z+.05+(top-z-.05)*j/4;t=(h-z-.035)/(1.07-z-.035);a=2*pi*k/n+s*j*.155
-                line_.append(((sin(a)*(rx+(.226-rx)*t**.8+.001),cos(a)*(ry+(.176-ry)*t**.8+.001)-.008*(1-t),h),.0055))
-            limb(line_,c,4)
-def crossbow():
-    limb([(along(-.30,-.05),.036),(along(-.26,-.045),.046),(along(-.08,-.012),.036),(along(.14,.0),.034),(along(.60,.010),.030)],WOOD,9)
-    limb([(along(.0,-.03),.012),(along(-.16,-.10),.010)],STEELd,6);ball(*along(.12,.036),.030,IVORY,n=8)
-    side=AIM.cross(Vector((0,0,1))).normalized();tip=along(.56,.022)
-    prod=[tip+side*(.44*t)-AIM*(.17*t*t) for t in (-1,-.75,-.5,-.25,0,.25,.5,.75,1)]
-    limb([(q,.013+.014*(1-abs(k-4)/4)) for k,q in enumerate(prod)],STEELd,8)
-    nut=along(.13,.042);limb([(prod[0],.006),(nut,.006),(prod[-1],.006)],LINEN,4)
-    for t in (-1,1):limb([(tip+side*.03*t-AIM*.05,.016),(tip+side*.03*t+AIM*.02,.016)],HIDEd,6)
-    limb([(along(.60,.0)-side*.055,.010),(along(.70,.0)-side*.05,.010),(along(.70,.0)+side*.05,.010),(along(.60,.0)+side*.055,.010)],STEELd,6) # stirrup
-    limb([(along(.14,.045),.009),(along(.62,.045),.009)],'b99b6c',6);limb([(along(.62,.045),.016),(along(.70,.045),.002)],STEELl,6)
-def broadsword(length,guard):
-    x=.39;limb([((x,.53,1.29),.022),((x,.53,1.53),.021)],HIDEd,8);ball(x,.53,1.265,.040,guard,n=10)
-    limb([((x,.36,1.545),.016),((x,.53,1.535),.022),((x,.70,1.545),.016)],guard,8)
-    i=len(verts)
-    for z,w in ((1.54,.050),(1.54+length*.82,.036),(1.54+length,.002)):
-        for q in ((x,.53-w,z),(x+.011,.53,z),(x,.53+w,z),(x-.011,.53,z)):verts.append(Vector(q)-piv)
-    for j in range(2):
-        for k in range(4):a=i+j*4+k;b=i+j*4+(k+1)%4;face([a,b,b+4,a+4],'d5dde2' if k%2 else 'a5b1ba')
-def serb(role,chief):
-    red,hem=('8e2f38','c39a52') if chief else ('78363c','54282c');trim=BRASSl if chief else STEEL
-    start(role+'Body',(0,0,.94));torso(red,HIDE)
-    # The hanging cloth catches more sun than the chest, so its dye is a little deeper.
-    skirt(.69,.325,.265,PAD,5,.02,0,PADd);lattice(.69,.325,.265,PADd);tunic('74232c' if chief else '622a30',hem,.80,.350,.280 if chief else .295)
-    # The belt: a buckle and its long end hanging down.
-    limb([((-.045,.198,1.062),.011),((-.045,.200,1.135),.011),((.045,.200,1.135),.011),((.045,.198,1.062),.011),((-.045,.198,1.062),.011)],trim,6)
-    drape(lambda u,v:(-.075-.045*(u-.5)-.01*v,.205+.10*v,1.10-.24*v),1,4,HIDEd)
-    head(HAIR)
-    # Mail: a collar over the shoulders and a hood that leaves the face open.
-    collar=[(0,.0,1.655,.318,.212),(0,.0,1.735,.306,.200),(0,.0,1.805,.262,.182),(0,.004,1.870,.212,.176),(0,.010,1.935,.178,.170)]
-    mail(collar[chief:],4)
-    def hood(u,v):
-        z=2.27-.36*v;wide=.66-.50*max(0,v-.45)/.55;a=2*pi-wide-u*(2*pi-2*wide)
-        return (sin(a)*(.150+.036*v**1.6),.012+cos(a)*(.160+.018*v**1.6),z)
-    drape(hood,44,16,lambda u,v:rings(int(u*44+.5),int(v*16)))
-    ball(0,.118,1.985,.078,HAIR,.075,.062)
-    # The helmet: a riveted brow band, four ribs that meet under the spike, a small dip over the nose.
-    steel=IRONl if chief else IRON;bowl=[(.03,2.225,.163,.186),(.03,2.30,.160,.182),(.03,2.38,.139,.158),(.03,2.46,.099,.112),(.03,2.52,.054,.060),(.03,2.56,.022,.024)]
-    tube([(0,*q) for q in bowl]+[(0,.03,2.66,.004,.004)],[steel]*5+[trim],24)
-    tube([(0,.03,2.205,.164,.187),(0,.03,2.212,.170,.193),(0,.03,2.268,.169,.192),(0,.03,2.275,.163,.186)],BRASS if chief else STEELd,24)
-    for k in range(4):
-        a=k*pi/2;limb([((sin(a)*rx,y+cos(a)*ry,z),.011) for y,z,rx,ry in bowl],BRASS if chief else STEELd,6)
-    for k in range(12):a=(k+.5)*pi/6;ball(sin(a)*.171,.03+cos(a)*.194,2.24,.010,trim,n=6)
-    ball(0,.03,2.565,.030,trim,n=10);limb([((0,.222,2.235),.020),((0,.222,2.175),.008)],BRASS if chief else STEELd,6)
-    if chief:cape('6f2029',CORD,1.28,.27,.13)
-    else:               # a case of bolts at the right hip
-        limb([((.262,-.10,.80),.050),((.258,-.09,1.08),.062)],HIDE,10);limb([((.258,-.09,1.07),.066),((.258,-.09,1.095),.066)],HIDEd,10)
-        for j in range(6):
-            x,y=.258+.034*cos(j*2.4),-.09+.034*sin(j*2.4);limb([((x,y,1.07),.007),((x,y,1.19),.007)],'b99b6c',4);limb([((x,y,1.13),.016),((x,y,1.19),.013)],'d9d2c2',4)
-    boots(role,'4d463d','54382a',None,-.014,'4d463d')
-    for s in (-1,1):    # loose trousers tucked into tall boots, a buckled strap over each instep
-        x=.135*s;name=role+('Heel' if s<0 else 'Toe');globals().update(zip(('piv','verts','faces','colors'),next(m for m in parts if m[0]==name)[1:]))
-        limb([((x*1.05,.014,.66),.088),((x*1.07,.014,.54),.094),((x*1.08,.0,.45),.092)],'4d463d',14)
-        limb([((x*1.08,-.004,.47),.098),((x*1.08,-.004,.435),.100),((x*1.08,-.004,.42),.094),((x*1.09,-.012,.28),.079),((x*1.10,-.008,.14),.066),((x*1.10,.0,.06),.068)],['4a3022','4a3022','664430'],16)
-        limb([((x*1.10,-.006,.150),.075),((x*1.10,-.006,.175),.077)],HIDEd,12);ball(x*1.10+s*.070,.01,.163,.017,trim,n=6)
-    for s in (-1,1):
-        if chief:
-            arm(role,s,PAD,PAD,HIDEd,None);out=(s,0,.6)
-            mailsleeve([(Vector(p),r+.016) for p,r in (((s*.195,0,1.745),.004),((s*.225,0,1.738),.070),((s*.262,0,1.726),.100),((s*.315,0,1.712),.104),((s*.378,.010,1.61),.092),((s*.405,.025,1.50),.090))],4)
-            bracer((s*.428,.21,1.335),(s*.400,.435,1.40),.074,.064,IRONl,out)
-        else:
-            hold(role,s,PAD,PAD,HIDEd);shoulder,elbow,hand=bend(s)
-            q=lambda t:shoulder.lerp(elbow,t);e=lambda t:elbow.lerp(hand,t)
-            padded([(q(.60),.084),(elbow,.080),(e(.34),.072)],PAD,PADd)
-            mailsleeve([(Vector((s*.15,-.005,1.69)),.085),(Vector((s*.235,0,1.722)),.110),(Vector((s*.315,0,1.708)),.114),(q(.35),.108),(q(.74),.104)],4)
-            bracer(e(.36),e(.88),.074,.060,IRON,(s,-.5,.4))
-    if chief:broadsword(1.12,BRASSl)
-    else:crossbow()
-
 def greek(role,chief):
     navy,dark='22345f','18254a'
     start(role+'Body',(0,0,.94));torso(IVORY,'9c2b2b')
@@ -343,7 +231,8 @@ def pennon(name,kind,a,b,c=BRASSl):
         return b if v<.10 or v>.90 or u<.05 else a
     for back in (0,1):drape(lambda u,v:tuple(Vector(f(1-u if back else u,v))+Vector((0,.006 if back else -.006,0))),28,20,lambda u,v:dye(1-u if back else u,v))
 
-builders={'Serb':serb,'Greek':greek,'Italian':italian,'Nazi':nazi,'Roman':roman}
+# The Serbs are made like the heroes: see Art/Hero/SerbSculpt.py.
+builders={'Greek':greek,'Italian':italian,'Nazi':nazi,'Roman':roman}
 for r,build in builders.items():build(r,False);build(r+'Chief',True)
 pennon('Serb','edge','4a5058','8e2f38',STEEL);pennon('Greek','edge','2f4f86','d9b45a');pennon('Italian','edge','3f6240','2a2f2c')
 pennon('Nazi','edge','4a504e','23242a',STEEL);pennon('Roman','square',VIOLET,VIOLETd)

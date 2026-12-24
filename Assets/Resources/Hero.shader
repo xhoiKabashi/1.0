@@ -6,14 +6,17 @@ Shader "Kruje/Hero"{
   _Relief("Relief",Float)=1
   _Leaf("Dye of green cloth",Vector)=(1,1,1,0)
   _Edge("Light edge: strength, falloff",Vector)=(1,3,0,0)
+  _Soldier("Dissolves at the lens",Float)=0
  }
  SubShader{
  Tags{"RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry"}
  HLSLINCLUDE
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  CBUFFER_START(UnityPerMaterial)
- float _Relief;float4 _Leaf,_Edge;
+ float _Relief;float4 _Leaf,_Edge;float _Soldier;
  CBUFFER_END
+ #include "LensVeil.hlsl"
+ float veil(){return _Soldier>.5?soldierVeil():1;}
  float4 _CastRim;
  TEXTURE2D(_Albedo);SAMPLER(sampler_Albedo);
  TEXTURE2D(_Normal);SAMPLER(sampler_Normal);
@@ -31,12 +34,12 @@ Shader "Kruje/Hero"{
  #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
  #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
- struct F{float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 t:TEXCOORD1;float3 ws:TEXCOORD2;float2 uv:TEXCOORD3;};
+ struct F{float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 t:TEXCOORD1;float3 ws:TEXCOORD2;float2 uv:TEXCOORD3;nointerpolation float open:TEXCOORD4;};
  F vert(V i){
     F o;o.ws=TransformObjectToWorld(i.p.xyz);o.p=TransformWorldToHClip(o.ws);
     o.n=TransformObjectToWorldNormal(i.n);
     o.t=float4(TransformObjectToWorldDir(i.t.xyz),i.t.w*GetOddNegativeScale());
-    o.uv=i.uv;return o;
+    o.uv=i.uv;o.open=veil();return o;
  }
  // Warm ground, bright horizon and blue zenith: the valley as the armour sees it.
  float3 valley(float3 r){
@@ -45,6 +48,7 @@ Shader "Kruje/Hero"{
     return lerp(low,high,smoothstep(-.09,.13,r.y));
  }
  half4 frag(F i,FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target{
+    dissolve(i.open,i.p.xy);
     float3 p=i.ws;
     float3 albedo=SAMPLE_TEXTURE2D(_Albedo,sampler_Albedo,i.uv).rgb;
     // Green cloth can be dyed away from the grass; skin, leather, wood and steel keep their colour.
@@ -96,10 +100,13 @@ Shader "Kruje/Hero"{
  #pragma fragment shadowFragment
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
  float3 _LightDirection;
- float4 shadowVertex(V i):SV_POSITION{
-    return TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(i.p.xyz),TransformObjectToWorldNormal(i.n),_LightDirection));
+ struct S{float4 p:SV_POSITION;nointerpolation float open:TEXCOORD0;};
+ S shadowVertex(V i){
+    S o;o.open=veil();
+    o.p=TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(i.p.xyz),TransformObjectToWorldNormal(i.n),_LightDirection));
+    return o;
  }
- half4 shadowFragment():SV_Target{return 0;}
+ half4 shadowFragment(S i):SV_Target{dissolve(i.open,i.p.xy);return 0;}
  ENDHLSL
  }
  }
