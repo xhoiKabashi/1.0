@@ -386,7 +386,7 @@ public partial class Siege:MonoBehaviour {
                 float was=e.attack;e.attack+=dt;
                 if(was<.32f&&e.attack>=.32f)Strike(Blow(e));
                 if(e.attack>e.kind.rest)e.attack=0;
-            }else if(e.kind.rifle)Aim(e,stride);
+            }else if(e.kind.rifle||e.kind.crossbow)Aim(e,stride);
         }
         CrashDrones();
         if(mode==Mode.Result)return;

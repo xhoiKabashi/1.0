@@ -37,7 +37,7 @@ Each wave is one army, named in the wave banner. After the seventh the row start
 | Wave | Army | How it fights |
 | --- | --- | --- |
 | 1, 8, … | Ottomans | Sabres, spears and raiders, as before |
-| 2, 9, … | Serbs, 1912 | Riflemen: those stuck in the queue shoot at the gate |
+| 2, 9, … | Serbs, medieval | Crossbowmen in mail and red tunics: those stuck in the queue shoot bolts at the gate |
 | 3, 10, … | Greeks, evzones | Quick on the road and quick to strike |
 | 4, 11, … | Italians, bersaglieri | They run, but fall sooner |
 | 5, 12, … | Nazis, 1943 | Slow riflemen; the commander carries a machine gun |

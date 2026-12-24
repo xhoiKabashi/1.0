@@ -27,7 +27,7 @@ def tube(levels,c,n=18,folds=0,depth=0,turn=0,caps=True):
         col=lambda h:c(h,0) if callable(c) else c[min(h,len(c)-1)] if isinstance(c,list) else c
         face(lo if up else lo[::-1],col(0));face(hi[::-1] if up else hi,col(last-1))
 def limb(points,c,n=12):
-    """A bent sleeve or leg through (point, radius) with shared rings."""
+    """A bent sleeve or leg through (point, radius) with shared rings. c is as in tube."""
     i=len(verts);p=[Vector(q) for q,_ in points];last=len(p)-1;side=None
     for h in range(last+1):
         d=(p[min(h+1,last)]-p[max(h-1,0)]).normalized()
@@ -38,9 +38,10 @@ def limb(points,c,n=12):
     for h in range(last):
         for k in range(n):
             a=i+h*n+k;b=i+h*n+(k+1)%n
-            face([a,b,b+n,a+n],c[min(h,len(c)-1)] if isinstance(c,list) else c)
-    face(list(range(i+n-1,i-1,-1)),c[0] if isinstance(c,list) else c)
-    face(list(range(i+last*n,i+last*n+n)),c[-1] if isinstance(c,list) else c)
+            face([a,b,b+n,a+n],c(h,k) if callable(c) else c[min(h,len(c)-1)] if isinstance(c,list) else c)
+    ends=(c(0,0),c(last-1,0)) if callable(c) else (c[0],c[-1]) if isinstance(c,list) else (c,c)
+    face(list(range(i+n-1,i-1,-1)),ends[0])
+    face(list(range(i+last*n,i+last*n+n)),ends[1])
 def drape(f,nu,nv,c):
     """A cloth sheet f(u,v) with shared points; u runs left to right seen from outside, v down."""
     i=len(verts)
