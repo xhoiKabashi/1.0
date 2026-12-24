@@ -8,6 +8,9 @@ public partial class Siege {
     static readonly int[] wallRows={4,2,0,3,1,5},wallColumns={7,3,11,5,9,1,13,15,0,2,4,6,8,10,12,14};
     // A name takes at most this much of the design width. Two free places apart, all fit.
     const float TagWidth=120,TagHeight=25,TagTurn=3.5f;
+    // The name crosses the shins of its owner, clear of the heads in the row below. Your own
+    // name leaves room for your crest.
+    const float TagRise=29,CrestRoom=36;
     sealed class Tag{
         public Archer owner;public string text;public int size,turn;public float want;public Rect box;
     }
@@ -41,7 +44,8 @@ public partial class Siege {
         return name.Length>0?name:"Mbrojtës";
     }
     void Fit(Tag tag){
-        float Wide(string s,int size){tagStyle.fontSize=size;return tagStyle.CalcSize(new GUIContent(s)).x+12;}
+        float extra=tag.owner==posts[0]?12+CrestRoom:12;
+        float Wide(string s,int size){tagStyle.fontSize=size;return tagStyle.CalcSize(new GUIContent(s)).x+extra;}
         string s=Plain(tag.owner.name);tag.size=21;
         while(tag.size>18&&Wide(s,tag.size)>TagWidth)tag.size--;
         if(Wide(s,tag.size)>TagWidth){
@@ -71,7 +75,7 @@ public partial class Siege {
             var line=tags[row]=new List<Tag>();
             foreach(var p in posts)if(p.row==row){
                 var foot=Frame.Project(p.a.root.position);
-                var tag=new Tag{owner=p,want=foot.x,turn=-1};Fit(tag);tag.box.y=foot.y-3;line.Add(tag);
+                var tag=new Tag{owner=p,want=foot.x,turn=-1};Fit(tag);tag.box.y=foot.y-TagRise;line.Add(tag);
             }
             line.Sort((a,b)=>a.want.CompareTo(b.want));
             if(Spread(line)<=26)continue;
@@ -102,7 +106,10 @@ public partial class Siege {
             tagStyle.fontSize=t.size;
             Color ink=own?gold:Color.Lerp(paper,Hex("FFE07A"),shot);ink.a=alpha;
             tagStyle.normal.textColor=ink;
-            GUI.Label(new Rect(t.box.x,t.box.y-1.5f,t.box.width,t.box.height),t.text,tagStyle);
+            float room=own?CrestRoom:0;
+            GUI.Label(new Rect(t.box.x+room,t.box.y-1.5f,t.box.width-room,t.box.height),t.text,tagStyle);
+            // It swells for a moment with every order you give.
+            if(own&&alpha>.5f)Crest(portrait,t.box.x+17,t.box.center.y,20+Max(0,.3f-clock+lastOrder)*16,true);
         }
     }
     // A full wall with the kind of names people have on TikTok.

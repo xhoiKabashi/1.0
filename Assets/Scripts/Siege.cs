@@ -207,9 +207,11 @@ public partial class Siege:MonoBehaviour {
         if(!capture&&!smoke){PlayerPrefs.SetString("Defender",user);PlayerPrefs.SetInt("Face",portrait);PlayerPrefs.Save();}
         ResetMatch();HudNotice("Mbaj shtypur murin për të qëlluar",false,6f);
     }
+    static readonly string[] ranks={"Guard","GuardPike","GuardRaider","GuardPike","GuardRaider","Guard","GuardRaider","Guard","GuardPike","GuardPike"};
     void Spawn(float t){
         bool boss=wave%3==0&&number==1;
-        var a=new Actor(world,boss?"Chief":"Guard",boss?1.92f:1.29f);
+        // Horsemen, pikes and raiders march mixed; no two neighbours are quite the same height.
+        var a=new Actor(world,boss?"Chief":ranks[number%ranks.Length],boss?1.92f:1.24f+.05f*(number*5%3));
         int health=RoundToInt((boss?5000:660)*Pow(1.28f,Min(wave-1,26)));
         var e=new Fighter{a=a,t=t,total=health,hp=health,phase=number*1.87f,lane=number%3-1,boss=boss,number=number};
         if(number==0){a.flag=world.Part("Standard",a.root);bearer=a;}
@@ -280,7 +282,7 @@ public partial class Siege:MonoBehaviour {
         e.a.Flinch(Clamp01(amount/(float)Mathf.Max(1,e.total)*2.4f));
         if(source!=null){source.credit+=amount;if(source.first==int.MaxValue)source.first=serial++;Sort();}
         if(!sword){
-            var pt=Frame.Project(e.position+Vector3.up*(e.boss?5.5f:3.46f));
+            var pt=Frame.Project(e.position+Vector3.up*(e.boss?5.75f:3.72f));
             var recent=pops.Find(p=>p.id==e.number&&clock-p.at<.16f);
             if(recent!=null){recent.damage+=amount;recent.at=clock;recent.point=pt;}
             else pops.Add(new Pop{id=e.number,point=pt,at=clock,damage=amount});

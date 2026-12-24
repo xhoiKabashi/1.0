@@ -182,7 +182,7 @@ literal.
 Mounts: Ivory `#E8DFCE`/mane `#B5947D`, Bay `#9B4E2E`/`#261C23`, Onyx `#414056`/`#1F1827`; patina
 ×0.78–1.02 (+0.10 on ivory). VFX (see §8): wake `#F21004`→`#FF9115`→`#FFFBD1`; dust
 `#D49963`→`#FFE0A8`; spark `#FFC445`; arrows shaft `#8F4B16`, core `#FFEA91`, trail `#FFDB75` α.63;
-contact shadow ≈`#180B1E` α.61; flint `#FFAB21`→`#FFF6BC`; torch flames `#FFAF20`/`#FFED7A`/`#FF781A`;
+contact shadow warm brown α.50; flint `#FFAB21`→`#FFF6BC`; torch flames `#FFAF20`/`#FFED7A`/`#FF781A`;
 mist warm `#FFCF92` α.28 / cool `#C9DCED` α.68. HUD ink: gold `#E6BC7E`, cream `#FFF4E2`, dim
 `#E0D2BD`, deep `#19161C`, dark `#2A2126`, paper `#FFF5E6`, quiet `#E2D5C0`, mint `#B8E4C4`, scarlet
 `#F6A58C`, medals `#F3C978`/`#C9D2DC`/`#D49A72`; navy `#253640`→`#172631`; frame `#2B3A44`→`#19252F`,
@@ -227,18 +227,20 @@ its colour resolves.
   `#BA3B34` silk (from `#901E22`/`#7B1721`), `#A12D30` chest band 1.42<y<1.93, `#8E2228` below
   y 1.10, `#34485C` above y 2.18; dark steel `#3F4D5D`; trim `#D5A45F`, glint `#FFE0A0`, skin
   `#C28C66`, blade `#D2DFE8`. Lift `1.04+0.08·max(0, ny)` (+6% on dyed body above y 1.53).
-- **Silhouette.** Dark boots and fauld ground each figure; crimson torso and arms make a continuous
-  red band; steel cap with rim for Bow/Veteran (gilt rim on Veteran), soft cowl for Hood; no plume.
+- **Silhouette.** `Art/Soldiers.py` sculpts them with the heroes' proportions: Bow has a brimmed
+  steel war hat, Hood a deep cloth cowl, Veteran a grey beard, mail and a gilt helm. No plume.
   The bow stave is part of the body mesh; the "Musket" replaces it visually only for the `Pushkë`
-  tier and the `Skuadra e Lirisë` squad. The player's leader carries the eagle crest badge
-  (r 27–34 px pulse) and name tag (first 4 s).
+  tier and the `Skuadra e Lirisë` squad. The player's leader carries the eagle crest beside their
+  name and a small gold gem overhead. Names cross the owner's shins, clear of the heads below.
 - **Rules.** No plumes, no bright gold armour, no large capes, no blue on defenders. Keep red above
   the waist and dark steel below so the ranks read as stacked red lines against limestone; the
   leader may carry the eagle crest but no unique bright colour.
 
 ### 4.2 Blue attackers — Guard, Chief, standard
 
-- **Current.** `Guard` at 1.29 scale; `Chief` at 1.92 (×1.49) is the second spawn (`number==1`) of
+- **Current.** Three ranks share the lanes: `Guard` (armour, navy cape), `GuardPike` (tall white
+  cap, long coat, spear) and `GuardRaider` (turban, fur vest, shield on the back), at 1.24–1.34
+  scale. They differ only in looks. `Chief` at 1.92 (about ×1.49) is the second spawn (`number==1`) of
   every third wave and gets the 3 s `KOMANDANTI ARMIK` callout at wave start. The first spawn of
   every wave carries the `Standard` (blue fork-tailed pennon on a 3.73 m pole, bronze finial); on
   the bearer's death it passes to the next unit. Three lanes (`number%3−1`); spacing 3.24 m (4.4 m
@@ -247,18 +249,18 @@ its colour resolves.
   `#85A3B6` mantle trim (from `#28383F`), `#2C425A` plate (from `#344856`), `#3F4D5D`/`#34485C`
   dark steel, `#222A36` night, trim `#C09661`, blade `#D2DFE8`. Standard: navy `#2A4668` cloth
   (authored `#123842`/`#154451`), brass `#C09661` trim, glint `#FFE0A0` eagle roundel.
-- **Silhouette.** Blue plume on the helm, steel/gilt rim (gilt on Chief), deep-blue mantle and
-  skirt, steel shoulders, round shield with brass boss and studs on the left arm, curved sword in
-  the right. The standard is the tallest marker in the column; the Chief's extra 49% height and
-  health bar (74×12 at 5.5 m vs 3.46 m for a guard) identify him before colour.
+- **Silhouette.** Three outlines read from headgear and weapon alone: a pointed helm with cape and
+  curved sword, a tall white cap with a spear, a round turban with a shield on the back. The Chief
+  has gilt armour, a plumed turban helm and a fur-collared cloak. The standard is the tallest
+  marker in the column; the Chief's extra height and wider health bar identify him before colour.
 - **Rules.** Only attackers wear blue; only attackers carry a plume; only the Chief is 1.92; the
   standard is never destroyed, only transferred. Do not turn the column cyan or purple, and do not
   give a guard the Chief's plume/gilt language.
 
 ### 4.3 Commanders
 
-The **Chief** is the only enemy commander: 1.49× a Guard, gilt helm rim, deep-blue mantle and
-plume, base HP 5000 vs 660 for a Guard (both ×1.28^(wave−1)), boss health bar, wave-start callout,
+The **Chief** is the only enemy commander: about 1.49× a Guard, gilt armour, plumed turban helm
+and a fur-collared deep-blue cloak, base HP 5000 vs 660 for a Guard (both ×1.28^(wave−1)), boss health bar, wave-start callout,
 4.4 m lane spacing. One per third wave. The hero's allied **Lord** (1.63 scale) is the only other
 commander-scale figure: crimson company, gilt trim, sword; a reward escort, not a boss.
 **Rules:** do not promote guards to commander scale or add a second boss silhouette to the same
@@ -598,7 +600,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 | Cavalry sparks | Trample hits | `#FFC445` flash, cream rays | 0.33 s; radius `13+68√u`; 2 rays + 11 shards |
 | Torch haze | Always at the gate | Amber radial texture, alpha `.84(1−u)^4.8`; flames `#FFAF20`/`#FFED7A`/`#FF781A` | 2 camera-facing billboards at ±3.014 m; pulse `2.1+.37·sin(13t)+.19·cos(21t)` |
 | Valley mist | Always (backdrop pass) | Warm `#FFCF92` α.28 front, cool `#C9DCED` α.68 back | 4 planes, z 11–53, widths 39 m / 89 m; shadows off; freezes with the review clock only through capture staging |
-| Contact shadows | Under every unit | ≈`#180B1E` α.61 radial | `Penumbra.shader` quads: 1.1×2.2 horse, .94×.8 troop, 1.01×.79 hero |
+| Contact shadows | Under every unit | Warm brown α.50, soft radial falloff | `Penumbra.shader` quads: 1.1×2.2 horse, .94×.8 troop, 1.01×.79 hero |
 | Gate embers | Always (`Ambience.cs`) | ≈`#FF9433`, α.9 tint `(1,.58,.2,.9)` | 72 max, 11/s, size .045–.115, life 1.7–3.8 s, box around the gate torches (.83, 3.05, −.9), rise −.075, noise .52; `Plume` material (queue 2690), no shadows |
 | Drifting pollen | Always (`Ambience.cs`) | ≈`#EDDB94`, α.56 tint `(.93,.86,.58,.56)` | 44 max, 5.5/s, size .035–.085, life 5.5–9 s, box (0, 5.1, 3) sized (26, 4.2, 20), rise +.035, noise .95; same material |
 

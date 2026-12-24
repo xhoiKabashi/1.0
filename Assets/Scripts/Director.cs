@@ -9,7 +9,8 @@ using static UnityEngine.Mathf;
 public partial class Siege {
     // Subjects of the shot being composed, in world space.
     readonly List<Vector3> subjects=new();
-    static readonly int lensSubject=Shader.PropertyToID("_LensSubject"),lensRange=Shader.PropertyToID("_LensRange");
+    static readonly int lensSubject=Shader.PropertyToID("_LensSubject"),lensRange=Shader.PropertyToID("_LensRange"),
+        lensEye=Shader.PropertyToID("_LensEye"),lensUp=Shader.PropertyToID("_LensUp"),lensForward=Shader.PropertyToID("_LensForward");
 
     // The nearest camera position, for a given direction and lens, from which every subject
     // falls inside a rectangle of the 1080 x 1920 design. Solved exactly: each edge of the
@@ -63,6 +64,11 @@ public partial class Siege {
     void ClearLens(Vector3 at,float radius,float margin=2.6f,float floor=-10,float ranks=3.2f){
         Shader.SetGlobalVector(lensSubject,new Vector4(at.x,at.y+1.9f,at.z,radius));
         Shader.SetGlobalVector(lensRange,new Vector4(margin,floor,ranks,0));
+        // Called once the camera stands: the shadow pass has no other way to know where it is.
+        var eye=world.camera.transform;
+        Shader.SetGlobalVector(lensEye,eye.position);
+        Shader.SetGlobalVector(lensUp,eye.up);
+        Shader.SetGlobalVector(lensForward,eye.forward);
     }
     static float FloorLine(Rect area,float fov)=>(1-area.yMax/960)*Tan(fov*.5f*Deg2Rad)-.004f;
 

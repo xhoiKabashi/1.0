@@ -13,14 +13,15 @@ so the reward carried neither terror nor a memorable beat.
 Qeni i Sharrit is now a huge, dark mountain dog of the Šarplaninac / shepherd type: broad
 skull, long square muzzle, deep chest, tucked waist, heavy bone and a long low tail. The
 palette is charcoal and umber with tan points, a pale ash chest bib, brown eyes, a healed
-brow scar and dried blood on the chops. One ear is torn shorter. He wears a heavy
+brow scar and dried blood on the chops. His ears hang, and the right one is torn. Thousands of small fur locks
+break up the outline. He wears a heavy
 studded leather collar with a square brass buckle and a broken chain hanging down the
 chest.
 
 Menace comes from **scale, posture and action**, not from fantasy anatomy: no horns, no
 spiked armour, no rows of dorsal quills. The silhouette is that of a working guard dog
 that happens to be as tall at the shoulder as the soldiers' chests and strong enough to
-drag one down. The design is generated procedurally in `Art/Legends.py` and exported in
+drag one down. The design is generated procedurally in `Art/Hound.py`, which `Art/Legends.py` runs, and exported in
 `Assets/Resources/Legends.bytes`; the old `Hound`/`Paw0`/`Paw1` parts in `Foundry.bytes`
 are no longer used by the reward.
 
@@ -77,9 +78,10 @@ by `-qenitest` (below), which lands six commander hits.
 
 ## Rig
 
-`QeniRig.cs` builds the dog from thirteen exported meshes: torso (with collar and chain),
-head, jaw, two tail joints and four two-bone legs. Head, jaw, tail and legs are parented
-to the torso at their bind pivots, so the pose is a small set of local rotations rather
+`QeniRig.cs` builds the dog from eighteen exported meshes: torso (with collar and chain),
+rump, head, jaw, two tail joints, four two-bone legs and four paws. The hind legs and tail
+hang from the rump so the back can arch, and the paws are kept level. Every part turns about
+its bind pivot, so the pose is a small set of local rotations rather
 than skinned animation. `Qeni.cs` owns the beat state machine, targeting, damage, Terror
 and camera, and follows the same 60 Hz `Siege.Tick` clock as every other actor.
 

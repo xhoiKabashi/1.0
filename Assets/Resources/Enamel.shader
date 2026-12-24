@@ -54,6 +54,15 @@ Shader "Kruje/Enamel"{
     float3 grass=lerp(_GrassLow.rgb,_GrassHigh.rgb,smoothstep(.23,.79,patch));
     // Scattered dry patches break up the lawn and blend the meadow into the road.
     grass=lerp(grass,_GrassDry.rgb,smoothstep(.54,.8,noise(p*.19+float2(13.7,4.1)))*.35);
+    // Leaning blades between the modelled tufts, some clumps to the left and some to the right. They fade
+    // before they get smaller than a pixel, so the battle view stays quiet.
+    float reach=max(length(ddx(p)),length(ddy(p)));
+    float clump=noise(p*1.7+3.1);
+    float left=noise(float2(p.x+p.y*.35,p.y)*float2(13,4.3)),right=noise(float2(p.x-p.y*.3,p.y)*float2(12,4.7)+7.7);
+    float blades=.7*lerp(left,right,smoothstep(.35,.65,noise(p*.9+11.3)))+.3*noise(p*21);
+    float close=1-smoothstep(.022,.075,reach);
+    grass*=1+(.62*(blades-.5)+.34*(clump-.5))*close;
+    grass=lerp(grass,_GrassDry.rgb*1.08,.42*close*smoothstep(.64,.86,blades));
     float3 dirt=lerp(_RoadLow.rgb,_RoadHigh.rgb,.45*noise(p*.827)+.1*speck+.45*wide);
     float edge=d+.63*(noise(p*2.56)-.5)+.266*(speck-.5)+.71*(wide-.5);
     float rut=abs(d-1.75+.19*(wide-.5));
@@ -87,7 +96,9 @@ Shader "Kruje/Enamel"{
     float3 light=ambient*(.78+.22*ao)+ndl*float3(.71,.58,.40)*shadow;
     float3 rgb=albedo*light*(.58+.42*ao);
     float spec=pow(saturate(dot(n,normalize(v+sun))),22);
-    rgb+=spec*shadow*(_Surface==5?.34:.038)*float3(1,.862,.66);
+    // Cloth, skin, fur and wood of the cast carry a 1 in their coordinate; steel and brass a 0.
+    float dull=_Surface==5?saturate(i.lane):0;
+    rgb+=spec*shadow*(_Surface==5?lerp(.34,.022,dull):.038)*float3(1,.862,.66);
     // A light edge lifts the cast off the scenery, strongest where the sky would catch it.
     if(_Surface>=5){
         float edge=1-saturate(abs(dot(n,v)));
@@ -124,11 +135,17 @@ Shader "Kruje/Enamel"{
  #pragma fragment shadowFragment
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
  float3 _LightDirection;
- float4 shadowVertex(V i):SV_POSITION{
-     float3 n=TransformObjectToWorldNormal(i.n);
-     return TransformWorldToHClip(ApplyShadowBias(worldPos(i.p.xyz),n,_LightDirection));
+ struct S{float4 p:SV_POSITION;float3 ws:TEXCOORD0;nointerpolation float veil:TEXCOORD1;};
+ S shadowVertex(V i){
+     S o;o.ws=worldPos(i.p.xyz);o.veil=_Surface<5?1:soldierVeil();
+     o.p=TransformWorldToHClip(ApplyShadowBias(o.ws,TransformObjectToWorldNormal(i.n),_LightDirection));
+     return o;
  }
- half4 shadowFragment():SV_Target{return 0;}
+ // What the close cameras dissolve casts no shadow either.
+ half4 shadowFragment(S i):SV_Target{
+     dissolve(_Surface<1||_Surface==4?sceneryVeil(i.ws):i.veil,i.p.xy);
+     return 0;
+ }
  ENDHLSL
  }
  }

@@ -166,7 +166,7 @@ for row in range(6):
         for k in range(-8,9):
             block(k*1.95,rear+.02,z+1.86,1.12,.6,.74,stone[0],.05)
             block(k*1.95,rear+.02,z+2.29,1.24,.72,.14,cap[0],.04)
-def tower(x,y,r,base,top,roof=False):
+def tower(x,y,r,base,top):
     # A round flanking tower in coursed stone, slightly battered at the foot.
     beam((x,y,base-.4),(x,y,top),r*.93,'65594f',n=20)
     n=round(2*pi*r/1.7);rows=round((top-base)/.95)
@@ -190,15 +190,6 @@ def tower(x,y,r,base,top,roof=False):
     for k in range(4):
         a=-pi/2+(k-1.5)*.62
         block(x+cos(a)*r*1.10,y+sin(a)*r*1.10,base+(top-base)*(.66 if k%2 else .42),.17,.10,.92,'2e2730',0,a+pi/2)
-    if roof:
-        for k in range(8):
-            a=k*2*pi/8;beam((x+cos(a)*r*.8,y+sin(a)*r*.8,top),(x+cos(a)*r*.8,y+sin(a)*r*.8,top+2.1),.09,timber)
-        for j in range(9):
-            t=j/9;q=(r+.75)*(1-t)+.04;h=top+2.0+t*2.7;N=max(6,round(2*pi*q/.42))
-            for k in range(N):
-                a=(k+(.5 if j%2 else 0))*2*pi/N;b=2*pi/N*.98;f=(r+.75)*(1-t-1/8.4)+.02
-                panel([(x+cos(a)*q,y+sin(a)*q,h),(x+cos(a+b)*q,y+sin(a+b)*q,h),(x+cos(a+b)*max(.02,f),y+sin(a+b)*max(.02,f),h+.36),(x+cos(a)*max(.02,f),y+sin(a)*max(.02,f),h+.36)],mul(tiles,rnd(.86,1.05)))
-        beam((x,y,top+4.5),(x,y,top+5.3),.05,'6f523a',.03)
 group('Gate / Coursed limestone')
 cx=30/36
 for s in [-1,1]:
@@ -224,7 +215,8 @@ for j in range(5):block(cx,-.62-j*.31,.025,4.13,.304,.1,slate,.02)
 for s in [-1,1]:
     group('Gate / Forward bastion '+('East' if s==1 else 'West'))
     tower(16.7*s,3.6,2.35,-.1,8.6)
-    tower(16.9*s,10.6,2.2,3,11.6,True)
+    # Open like the front one: the picture ends just inside, and a roof here showed only as a cut-off orange patch.
+    tower(16.9*s,10.6,2.2,3,11.6)
     for j,x in enumerate([cx+s*5.462,14.5*s]):
         depth=1.72 if j==0 else 2.43;w=2.76 if j==0 else 3.69;h=5.19 if j==0 else 6.34
         block(x,-depth*.406,h*.5,w-.23,depth+.179,h,'8c7159')
@@ -450,6 +442,14 @@ for j in range(13500):
     if not verge and patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))<.02:continue
     if verge and shape.random()<.45:continue
     tuft(out,x,y,z,shape.uniform(.20,.42) if verge else shape.uniform(.26,.62),shape.randint(5,8),'4d6030',shape.choice(['8b9c4f','96a358','7f9449','a3a55e']))
+# Low growth where the tall grass leaves the lawn bare, thickest where the close cameras stand.
+# It has its own dice, so everything planted after it stays where it was.
+dice,shape=shape,random.Random(2207)
+for j in range(9500):
+    x=shape.triangular(-17,17,0);y=shape.uniform(-46,-1);r,z=lawn(x,y)
+    if r<4.2 or patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))>.06:continue
+    tuft(out,x,y,z,shape.uniform(.13,.30),shape.randint(4,6),'52662f',shape.choice(['7d9148','8a9c52','728a42','96994f']))
+shape=dice
 # A few poppies and daisies in small companies.
 for x,y in [(-6.4,-7.4),(-8.8,-12.4),(9.8,-8.2),(11,-16.6),(-10.4,-22.6),(8.8,-31.6),(-4.4,-24.6),(10.4,-25.4)]:
     c,k=shape.choice([('c8372c',9),('e9e2cf',11)])

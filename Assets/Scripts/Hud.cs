@@ -107,7 +107,7 @@ public partial class Siege{
         Fill(x,y,w,h,white,metal);Fill(x+3,y+3,w-6,h-6,deep);Fill(x+6,y+6,w-12,h-12,white,tex?tex:navy);
         foreach(int s in new[]{-1,1})foreach(int t in new[]{-1,1})Gem(x+w*.5f+s*(w*.5f-6),y+h*.5f+t*(h*.5f-6),7,gold);
     }
-    static readonly Color[] houses={Hex("A53A36"),Hex("2C5670"),Hex("2C6762"),Hex("665077")};
+    static readonly Color[] houses={Hex("C8272B"),Hex("2C5670"),Hex("2C6762"),Hex("665077")};
     void Crest(int id,float x,float y,float r,bool active){
         var trim=active?Hex("FFE4A3"):Hex("98794E");
         var ink=active?cream:dim;
@@ -117,15 +117,8 @@ public partial class Siege{
         Vector2 P(float a,float b)=>new Vector2(x+a*r,y+b*r);
         void Stroke(float a,float b,float c,float d,float w=.102f)=>Line(P(a,b),P(c,d),r*w,ink);
         if(id==0){
-            Stroke(0,-.41f,0,.44f,.16f);
-            for(int s=-1;s<=1;s+=2){
-                Stroke(0,-.03f,s*.54f,-.43f,.15f);
-                Stroke(s*.16f,-.24f,s*.214f,-.52f);
-                Stroke(s*.214f,-.52f,s*.338f,-.43f);
-                for(int i=0;i<3;i++)Stroke(s*(.22f+i*.139f),-.162f-i*.091f,s*(.29f+i*.129f),.271f-.071f*i,.089f);
-                Stroke(0,.262f,s*.235f,.47f);
-            }
-            Gem(x,y+.451f*r,.17f*r,ink);
+            // Black on red, as on the flag.
+            float w=.84f*r;Fill(x-w,y-w,2*w,2*w,Hex(active?"150C10":"2A1A1C"),Emblem.Eagle);
         }else if(id==1){
             for(int s=-1;s<=1;s+=2){
                 Stroke(s*.43f,-.491f,-s*.464f,.539f);
@@ -358,14 +351,13 @@ public partial class Siege{
             for(int k=0;k<5;k++)Gem(x+Cos(5*k)*74*t,p.point.y+40+Sin(5*k)*60*t,10*(1-t),gold);
         }
         foreach(var e in army)if(e.boss||e.hp<e.total){
-            var pt=Frame.Project(e.position+Vector3.up*(e.boss?5.5f:3.46f));Bar(pt.x-37,pt.y,74,12,(float)e.hp/e.total,red);
+            var pt=Frame.Project(e.position+Vector3.up*(e.boss?5.75f:3.72f));Bar(pt.x-37,pt.y,74,12,(float)e.hp/e.total,red);
         }
     }
-    // Your own crest, under the names so that it never hides a neighbour's.
-    void OwnCrest(){
+    // A gold mark over your own archer. The crest itself stands beside your name (WallNames.cs).
+    void OwnMark(){
         var pos=Frame.Project(posts[0].a.root.position);
-        float r=27+Max(0,.3f-clock+lastOrder)*22;
-        Crest(portrait,pos.x,pos.y-58,r,true);Gem(pos.x,pos.y-20,10,gold);
+        Gem(pos.x,pos.y-68,17,deep);Gem(pos.x,pos.y-68,12,gold);
     }
     void Guide(){
         foreach(Rect r in BattleLayout.Masks)Fill(r.x,r.y,r.width,r.height,deep);
@@ -395,7 +387,7 @@ public partial class Siege{
             float dt=capture||smoke?1f/30f:Clamp(Time.unscaledDeltaTime,0f,.1f);
             hudNow+=dt;UpdateHudMotion(dt);
         }
-        if(mode!=Mode.Ready){OwnCrest();WallNames();Effects();}
+        if(mode!=Mode.Ready){WallNames();OwnMark();Effects();}
         if(paused||mode==Mode.Result)Overlay();
         else if(mode==Mode.Ready)Lobby();else MatchHud();
         if(mask)Guide();

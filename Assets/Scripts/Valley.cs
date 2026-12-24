@@ -78,6 +78,7 @@ public sealed partial class Valley {
         using var r=new BinaryReader(new MemoryStream(data));
         Vector3 Read()=>new(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
         int count=r.ReadInt32();
+        var drawn=resource=="Legends"?new Dictionary<string,(Mesh mesh,List<int> ids,List<Vector3> n,List<Color32> c,List<Vector2> pigment)>():null;
         for(int q=0;q<count;q++){
             string id=r.ReadString();var pivot=Read();int nv=r.ReadInt32(),nf=r.ReadInt32();
             var points=new Vector3[nv];for(int i=0;i<nv;i++)points[i]=Read();
@@ -98,6 +99,12 @@ public sealed partial class Valley {
                     float f=InverseLerp(.47f,.925f,Vector3.Dot(avg,n[i]));
                     n[i]=Vector3.Lerp(n[i],avg,.89f*f).normalized;
                 }
+            }
+            // Company and the others repaint the colours; keep the authored ones to tell metal from cloth.
+            List<Vector2> authored=null;
+            if(drawn!=null){
+                authored=new List<Vector2>(c.Count);
+                foreach(var k in c)authored.Add(new Vector2((k.r<<16)|(k.g<<8)|k.b,0));
             }
             bool company=resource=="Legends"&&Company(id,c,v,pivot,n);
             if(resource=="Legends"&&(id.StartsWith("Fir")||id.StartsWith("Underbrush")||id.StartsWith("OakTree"))){
@@ -143,6 +150,33 @@ public sealed partial class Valley {
             if(resource=="Lancers")Patina(id,v,c);
             Mesh m=new(){name=id,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};m.SetVertices(v);m.SetNormals(n);m.SetColors(c);m.SetTriangles(tri,0);
             shapes[id]=(m,pivot);
+            if(drawn!=null)drawn[id]=(m,ids,n,c,authored);
+        }
+        if(drawn!=null)Soften(r,drawn);
+    }
+    // The end of Legends.bytes: which colours shine, and for each of the newer figures how much
+    // light reaches every point and, for a coat of fur, which way it lies. Libraries from before
+    // this block simply end here.
+    static void Soften(BinaryReader r,Dictionary<string,(Mesh mesh,List<int> ids,List<Vector3> n,List<Color32> c,List<Vector2> pigment)> drawn){
+        if(r.BaseStream.Length-r.BaseStream.Position<8||new string(r.ReadChars(4))!="SOFT")return;
+        var metals=new HashSet<int>();
+        for(int i=r.ReadInt32();i>0;i--)metals.Add((r.ReadByte()<<16)|(r.ReadByte()<<8)|r.ReadByte());
+        for(int q=r.ReadInt32();q>0;q--){
+            var (mesh,ids,n,c,pigment)=drawn[r.ReadString()];
+            bool coat=r.ReadByte()!=0;int nv=r.ReadInt32();
+            var open=r.ReadBytes(nv);
+            Vector3[] lie=null;
+            if(coat){
+                lie=new Vector3[nv];
+                for(int i=0;i<nv;i++)lie[i]=new Vector3(r.ReadSByte(),r.ReadSByte(),r.ReadSByte()).normalized;
+            }
+            for(int i=0;i<c.Count;i++){
+                var k=c[i];k.a=open[ids[i]];c[i]=k;
+                if(coat)n[i]=lie[ids[i]];
+                pigment[i]=new Vector2(metals.Contains((int)pigment[i].x)?0:1,0);
+            }
+            mesh.SetColors(c);mesh.SetUVs(0,pigment);
+            if(coat)mesh.SetNormals(n);
         }
     }
     public Valley(){

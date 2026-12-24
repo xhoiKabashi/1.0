@@ -37,7 +37,7 @@ The hero is an original 3D interpretation. The profile and grey beard draw on th
 
 - [Noto Sans Bold](https://github.com/notofonts/noto-fonts/tree/main/hinted/ttf/NotoSans) by The Noto Project Authors. [SIL Open Font License](../Assets/Noto-LICENSE.txt).
 - [Almendra Bold](https://github.com/google/fonts/tree/main/ofl/almendra) by Ana Sanfelippo. [SIL Open Font License](../Assets/Almendra-OFL.txt).
-- The eagle on Skënderbeu's shield and breastplate is taken from the Albanian flag in [flag-icons](https://github.com/lipis/flag-icons) 7.3.2 by Panayiotis Lipiridis. [MIT License](Flag/LICENSE). Art/Flag.py converts the drawing to polygons.
+- The eagle on Skënderbeu's shield and breastplate, and on the eagle crest in the game's interface (Assets/Scripts/Emblem.cs), is taken from the Albanian flag in [flag-icons](https://github.com/lipis/flag-icons) 7.3.2 by Panayiotis Lipiridis. [MIT License](Flag/LICENSE). Art/Flag.py converts the drawing to polygons.
 - Unity Universal 3D template profiles and engine components are covered by their respective Unity licenses. Keep both font licenses with the Windows package.
 - Blender builds the source geometry. FFmpeg is used offline to encode the review clips and to upscale the 810×1440 native portrait captures to the 1080×1920 delivery pack.
 
