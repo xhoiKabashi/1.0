@@ -39,6 +39,8 @@ def export(o,f):
     soft=o.name=='Pass / Hillside' or puff is not None
     skip=o.name.startswith(('Range','Pass / Meadow','Pennant','Pass / Rut','Pass / Pines','Town / Cypress'))
     amounts=[1.]*len(vertices) if skip else [ao(p,n) for p,n in zip(vertices,normals)]
+    # The joints of the paving stay light, so that the road is an even ground behind the soldiers.
+    if road:amounts=[max(a,.84) if r.value<3.3 else a for a,r in zip(amounts,road.data)]
     data=bytearray();ids=[];lut={}
     pack=struct.Struct('<6f4Bf').pack
     for tri in m.loop_triangles:

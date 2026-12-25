@@ -68,7 +68,7 @@ Shader "Kruje/Enamel"{
     // Two pairs of wheel ruts, pressed into the mesh by Art/Road.py, and damp earth between the setts.
     float rut=min(abs(d-1.74),abs(d-2.93)+.05);
     dirt*=1-.17*(1-smoothstep(.05,.25,rut))+.014*noise(p*16);
-    dirt*=lerp(float3(.74,.70,.66),1,smoothstep(1.05,1.55,edge));
+    dirt*=lerp(float3(.89,.87,.85),1,smoothstep(1.05,1.55,edge));
     // Past the kerb the earth is dark and wet at the bottom of the ditch, and dries up the bank.
     dirt=lerp(dirt,dirt*float3(.50,.45,.40),smoothstep(3.35,3.85,d)*(1-.55*smoothstep(4.25,4.9,d)));
     return lerp(dirt,grass,smoothstep(4.62,5.15,edge));

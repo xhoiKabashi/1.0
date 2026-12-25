@@ -119,7 +119,7 @@ def hillside():
         if last is not None:poly((last,last+1,n+1,n),'5d7d80')
         last=n
     return tags
-def boulder(out,outline,z0,z1,bevel,c,dome=.0,lean=None):
+def boulder(out,outline,z0,z1,bevel,c,dome=.0,lean=None,foot=.60):
     """A worn stone standing on the outline: dark where it meets the ground, light and rounded on top."""
     mid=sum((Vector(p) for p in outline),Vector((0,0)))/len(outline);n=len(outline)
     points=[];normals=[]
@@ -130,7 +130,7 @@ def boulder(out,outline,z0,z1,bevel,c,dome=.0,lean=None):
     points.append(Vector((mid.x,mid.y,z1+dome)));normals.append(Vector((0,0,1)))
     if lean:points=[lean(p) for p in points]
     faces=[];tones=[]
-    for r,t in ((0,.60),(n,.90)):
+    for r,t in ((0,foot),(n,.5+foot*.667)):
         for k in range(n):
             faces.append((r+k,r+(k+1)%n,r+n+(k+1)%n,r+n+k));tones.append(mul(c,t))
     for k in range(n):faces.append((2*n+k,2*n+(k+1)%n,3*n));tones.append(mul(c,1.03))
@@ -147,7 +147,8 @@ def slab(mid,way,length,width,ragged=.1,corner=.22):
     area=sum(p.x*q.y-q.x*p.y for p,q in zip(out,out[1:]+out[:1]))
     return out if area>0 else out[::-1]
 # Warm enough that the shader leaves the setts free of moss and grows only a little on the hewn stone.
-setts=['b8a486','c4b192','ab987c','bdaa8c','a08e74','cbb999']
+# The setts stay close to each other and to the earth: soldiers must be the only strong marks on the road.
+setts=['bca888','c1ae8e','b8a484','beab8c','b5a181','c4b192']
 hewn=['b9ab93','ad9f88','c2b49c','a4977f']
 coping='cabda6'
 def reach():
@@ -191,7 +192,7 @@ def paving():
             if u>wide+.12:break
             if not onbridge(s) and mason.random()<.03+.30*max(0,rim-.72):continue
             z=CROWN-mason.uniform(0,.022)-(.014 if rim>.8 else 0)
-            boulder(out,slab(mid,way,deep-.045,w-.045,.07),-.12,z-.012,.045,mul(mason.choice(setts),mason.uniform(.94,1.05)),.012)
+            boulder(out,slab(mid,way,deep-.045,w-.045,.07),-.12,z-.012,.045,mul(mason.choice(setts),mason.uniform(.98,1.02)),.012,foot=.80)
         s+=deep;row+=1
     # Setts that have worked loose, half sunk in the earth beside the strip.
     for _ in range(300):
