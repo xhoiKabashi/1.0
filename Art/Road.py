@@ -47,7 +47,7 @@ bridge=road.at[ford]  # metres along the road
 SPAN=2.3              # half the length of the bridge
 def height(x,y,d):
     edge=min(1,max(0,(d-3.3)/4.1))*min(1,max(0,(-y-2)*.25))
-    h=-.014+edge*(.456+.247*cos(x*.86+y*.5)+.225*sin(y*.744)+.102*cos(x*1.8)+max(0,abs(x)-10)*.231)
+    h=-.014+edge*(.456+.247*cos(x*.86+y*.5)+.225*sin(y*.744)+.102*cos(x*1.8)+max(0,abs(x)-10)*.231)+swell(x,y,d)
     deep=ease(-2.8,-5.2,y)
     if d<BANK:
         if d<KERB[1]:

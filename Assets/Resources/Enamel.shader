@@ -93,7 +93,11 @@ Shader "Kruje/Enamel"{
     // Art/Road.py marks water with a distance no lawn has.
     bool water=_Surface==1&&i.lane>50;
     if(water)albedo=stream(p.xz,v,n);
-    else if(_Surface==1)albedo=field(p.xz,i.lane);
+    else if(_Surface==1){
+        // Grass does not hold on a steep face: bare earth in level beds.
+        float3 bare=lerp(float3(.44,.36,.27),float3(.60,.51,.40),noise(float2(p.y*7,(p.x+p.z)*.9)));
+        albedo=lerp(bare,field(p.xz,i.lane),smoothstep(.52,.78,n.y+.12*(noise(p.xz*3)-.5)));
+    }
     if(_Surface==0){
         float wear=noise(uv*3.44)*.095+noise(uv*14.05)*.059+noise(uv*.72)*.114;
         albedo*=.884+wear;

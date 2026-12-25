@@ -162,7 +162,7 @@ public sealed partial class Valley {
             if(id.Contains("Meadow")){
                 continue;
             }
-            // Sculpted and coloured in Art/Nature.py.
+            // Sculpted and coloured in Art/Nature.py and Art/Landscape.py.
             if(id.Contains("Pines")||id.Contains("Cypress"))continue;
             if(id.Contains("outcrops")){Scans(m);continue;}
             var geo=m.mesh;var pigment=geo.colors32;var v=geo.vertices;
@@ -207,18 +207,6 @@ public sealed partial class Valley {
             var t=Part(name,null);t.GetComponent<MeshRenderer>().sharedMaterial=rock;return t;
         }
         Detail("Masonry");
-        int seed=0;
-        void Oak(float x,float z,float bottom,float h){
-            var tree=Detail("OakTree"+seed++%2);
-            tree.position=new Vector3(x,bottom,z);tree.rotation=Quaternion.Euler(0,seed*71,0);
-            tree.localScale=new Vector3(.81f,1,.81f)*(h/3.8f);
-        }
-        Oak(-12.4f,-2.3f,.49f,5.3f);Oak(11.74f,-2.79f,.3f,5.23f);
-        Oak(-15.4f,-4.6f,.88f,6.82f);Oak(15.2f,-8.2f,1,7.9f);
-        Oak(-11.9f,-26.8f,.44f,4.15f);Oak(13.8f,-36.3f,.9f,7.33f);
-        Oak(-6.4f,17.7f,8.2f,5.34f);Oak(4.42f,17.7f,8.2f,6);
-        Oak(-13.96f,18.4f,8.2f,5.1f);Oak(14.3f,18,8.2f,5.33f);
-        Oak(-3.1f,22.3f,8,6.33f);Oak(5.81f,22.5f,8,7.45f);
         var data=camera.GetUniversalAdditionalCameraData();
         data.renderPostProcessing=true;
         data.antialiasing=AntialiasingMode.FastApproximateAntialiasing;

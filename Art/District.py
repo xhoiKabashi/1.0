@@ -367,33 +367,12 @@ for row in range(3):
 # The track is integrated into the terrain, see Road.py. Grass is scattered by distance to the path.
 guide=[(812,2110),(812,1985),(800,1905),(745,1830),(617,1765),(525,1690),(621,1610),(718,1535),(774,1475),(783,1420),(754,1372),(692,1324),(633,1280),(592,1247),(570,1221),(570,1130)]
 exec((ROOT/'Art/Road.py').read_text(encoding='utf8'))
+exec((ROOT/'Art/Landscape.py').read_text(encoding='utf8'))
 group('Pass / Hillside')
 # A triangulated surface with a continuous distance attribute. The shader mixes mineral and vegetation pigments.
 landtags=hillside()
 paving()
-out=grow('Pass / Limestone outcrops')
-pales=['b9b3a8','c4bcae','aaa69f','bdb09c']
-def outcrop(x,y,r):
-    # One leading rock, a few companions and a skirt of rubble.
-    for size,n,level,spread in [(1,1,4,0),(.55,4,3,1.0),(.27,7,3,1.45),(.12,13,2,1.8)]:
-        for i in range(n):
-            a=shape.uniform(0,6.28);d=r*spread*shape.uniform(.75,1.1);w=r*.78*size*shape.uniform(.78,1.2)
-            u=x+cos(a)*d*1.2;v=y+sin(a)*d*.9
-            r0,z0=lawn(u,v)
-            if v>-1.8-w or wet(u,v,w):continue
-            crag(out,u,v,z0+w*.18,w,w*shape.uniform(.7,.95),w*shape.uniform(.62,1.05),shape.choice(pales),level)
-for x,y,r in [(-14,-4.6,2.3),(-9.2,-5.2,1.35),(-12,-17,2.2),(14,-19,2.3),(13,-29.5,2.5),(-14,-33,1.9),(-5.5,-40,2.3),(14.5,-9.6,1.6),(1,-38,1.6),(-3.6,-9.6,.95),(-7.5,-27.5,1.9),(-11.5,-41,2.2),(9.6,-13.6,.9),(-6.6,-34,1.2),(-1.6,-14.2,.7),(-4,-50,2.2),(-12,-54,2.4),(1.4,-58,1.4),(14.4,-50,2),(-8,-62,1.8),(13.6,-60,2.2)]:
-    outcrop(x,y,r)
-out=grow('Pass / Pines')
-for x,y,h in [(-14,-14,8),(-12.1,-15.6,5.4),(-15.4,-20,6.6),(-14,-26,5),(15,-26.4,7.4),(12.6,-33.4,5.4),(-14.6,-37.6,7.4),(12.6,-40.6,7),(-7.6,-42,5.6),(-13.5,-6.6,6.4),(13.4,-6.6,6.8),(15.4,-13,6.6),(-10.6,-31.4,4),(16.5,-20.6,7.6),(-17,-11,7.6),(16.4,-34,8),(-9.4,-37.4,4.6)]:
-    if not wet(x,y,.3):spruce(out,x,y,ground(x,y),h*1.05)
-for i in range(26):
-    x=i*2.05-26+shape.uniform(-.7,.7)
-    spruce(out,x,24.4+3*shape.random(),6.2,shape.uniform(6.4,9.6),9,7)
-for s in (-1,1):
-    for i in range(16):
-        x=s*shape.uniform(18.5,31);y=shape.uniform(-41,-1)
-        if not wet(x,y,.3):spruce(out,x,y,ground(x,y),shape.uniform(5,9),9,7)
+landscape()
 out=grow('Pass / Meadow')
 patches=noise.noise
 for j in range(13500):
@@ -412,14 +391,14 @@ for j in range(9500):
     tuft(out,x,y,z,shape.uniform(.13,.30),shape.randint(4,6),'52662f',shape.choice(['7d9148','8a9c52','728a42','96994f']))
 shape=dice
 # A few poppies and daisies in small companies.
-for x,y in [(-6.4,-7.4),(-8.8,-12.4),(9.8,-8.2),(11,-16.6),(-10.4,-22.6),(8.8,-31.6),(-4.4,-24.6),(10.4,-25.4)]:
-    c,k=shape.choice([('c8372c',9),('e9e2cf',11)])
+for x,y in [(-6.4,-7.4),(-7.4,-13.6),(9.8,-8.2),(11,-16.6),(-7.2,-24.2),(8.8,-31.6),(-4.4,-24.6),(10.4,-25.4),(-4.6,-33.4),(-5.6,-9.0),(12.4,-22.6)]:
+    c,k=shape.choice([('c8372c',9),('e9e2cf',13),('e3a3b8',11),('e6c24e',11)])
     core,faces=ball(1)
     for i in range(k):
         u=x+shape.gauss(0,.75);v=y+shape.gauss(0,.6)
         if wet(u,v,.2):continue
         z=ground(u,v)+shape.uniform(.24,.4)
-        add([(u+p.x*.07,v+p.y*.07,z+p.z*.05) for p in core],faces,[rgb(c)]*len(faces),core,out)
+        add([(u+p.x*.055,v+p.y*.055,z+p.z*.04) for p in core],faces,[rgb(c)]*len(faces),core,out)
 rails()
 group('Pass / Supply yard')
 def barrel(x,y,r):
@@ -443,14 +422,13 @@ for x,y,a in [(-9.34,-5.52,.235),(-8.79,-6.86,-.082),(11.5,-5.582,.127)]:
         block(.65*s,0,0,.18,1.38,1.249,'b17846')
         beam((s*.661,-.682,-.586),(-s*.661,-.682,.586),.092,'bc7e4b',n=4)
     orient()
+# The trees of the town are parked together with it while a close camera runs.
 out=grow('Town / Cypress garden')
-for x,y,n in [(-9.6,-7.4,5),(-15.6,-9.4,4),(-11,-12.4,4),(-14.6,-23,5),(-8.8,-20.4,3),(9.8,-6.4,4),(12.2,-11,5),(12.8,-15.6,4),(15.4,-23.4,3),(10.8,-28.4,4),(9.4,-36,4),(-4,-29.6,4),(-9.8,-34,5),(-2.6,-41,4),(-12.6,-29.6,4),(-5.2,-11.4,3),(-6.6,-3.4,3),(8.9,-3.3,3),(-3.4,-21.6,3),(15.4,-37.6,4),(-7,-47,5),(-1.4,-53,4),(12,-46.6,4),(-14.4,-48,4),(-5,-58,4),(-8.4,-25,4),(-3,-34.6,3),(9.2,-19.8,3)]:
-    for i in range(n):
-        u=x+shape.gauss(0,1.05);v=min(-2.6,y+shape.gauss(0,.8));r=shape.uniform(.42,.92)
-        r0,z0=lawn(u,v)
-        if wet(u,v,r*.8):continue
-        dark,light=shape.choice([('2b3f24','7d9350'),('33472a','90a05a'),('283d28','6c8a52')])
-        bush(out,u,v,z0-.05,r,r*shape.uniform(1.0,1.45),dark,light,round(90+120*r))
+for i in range(26):
+    x=i*2.05-26+shape.uniform(-.7,.7)
+    spruce(out,x,24.4+3*shape.random(),6.2,shape.uniform(6.4,9.6),9,7)
+for x,y,h in [(-6.4,17.7,5.3),(4.42,17.7,6),(-13.96,18.4,5.1),(14.3,18,5.3),(-3.1,22.3,6.3),(5.81,22.5,7.4)]:
+    oak_tree(out,x,y,8.2,h)
 def material():
     m=bpy.data.materials.new('Local stone, enamel & cloth')
     m.use_nodes=True
