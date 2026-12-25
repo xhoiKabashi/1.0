@@ -17,6 +17,7 @@ sys.path += [str(Path.cwd() / 'Art/Hero'), str(Path.cwd() / 'Art')]
 import Sheet
 Sheet.SIZE = 2048
 from Soldier import *
+from Kalashnikov import rifle_colours
 from Flag import eagle
 
 who = next(n for n in ('Leader', 'Rifleman', 'Veteran', 'Scout', 'Recon') if n in sys.argv)
@@ -82,7 +83,7 @@ def bird(u, v):
 
 
 W, E = ARMS['Uck'][-1], ARMS['Uck'][ELBOW]
-pieces = (('Vest', 8, 1.15), ('Gear', 5, .9), ('Rifle', 4, 1.1)) + ((('Holster', 9, .9),) if fighter else ())
+pieces = (('Vest', 8, 1.15), ('Gear', 5, .9), ('Rifle', 4, 1.6)) + ((('Holster', 9, .9),) if fighter else ())
 me = opened(name, (W[0], Y(W[1]), W[2]), (E[0], Y(E[1]), E[2]), pieces)
 crisp(me, 4)
 t = Texels(me)
@@ -184,15 +185,13 @@ fist = mix(fist, fist * np.array([1., .84, .80]), .8 * np.clip(-t.raw, 0, 1) * h
 fist = mix(fist, fist * .66, .55 * ease(.35, .9, -t.raw) * ease(.75, .95, np.sin(far * 2.1 + 2 * noise(t.P, .2))) * hand)
 fist = mix(fist, fist * .92, .5 * ease(.60, .75, noise(t.P * np.array([1, 1, 1.]) + 31, .55)))
 rim, nail = hand & (t.raw > .36), hand & (t.raw > .52)
-fist = put(put(fist, fist * .66, rim), t.tone(*(np.array(SKIN) * (1.10, 1.12, 1.12)), .08), nail)
+fist = put(put(fist, fist * .84, rim), t.tone(*(np.array(SKIN) * (1.10, 1.12, 1.12)), .08), nail)
 col = put(col, np.where(bare[:, None], fist, shirt * .45), hand)
 if gloved.any():
     glove = bare & ((far < 58) | (who == 'Scout'))          # the other one has cut off the fingers
     col = put(col, t.tone(.12, .125, .12, .5) * (.55 + .45 * t.AO)[:, None], glove)
     bare &= ~glove
-wear = ease(.4, .8, noise(t.P, .7)) * .5
-for kind, c in {0: mix(t.tone(.15, .155, .165), t.tone(.38, .38, .39), wear * .5), 1: t.wood(.47, .25, .13), 2: t.tone(.075, .07, .065), 3: t.tone(.56, .56, .56)}.items():
-    col = put(col, c, gun & (t.stuff == kind))
+col = put(col, rifle_colours(t.P, t.AO, t.stuff, t.blot), gun)
 
 # ------------------------------------------------------------------------ face
 slant = {'Scout': (.45, 21), 'Recon': (.30, 11)}.get(who, (.16, 0))        # SLANT in UckSculpt.py
@@ -330,7 +329,7 @@ if fighter:
     gloss = np.where(pads, .42, gloss)
 gloss = np.where(eye & head, .78, np.where(gun, np.where(t.stuff == 1, .46, .60), gloss))
 metal = np.where(gun & ((t.stuff == 0) | (t.stuff == 3)), .8, 0.)
-gain = np.where(flesh, 1.10, np.where(gun & (t.stuff == 0), 2.2, 1.0))
+gain = np.where(flesh, 1.10, np.where(gun & (t.stuff == 0), 2.6, 1.0))
 fine = np.where(gun, .05, np.where(boot, .15, np.where(flesh, .16, .34)))
 fine = np.where(eye & head, 0, fine)
 

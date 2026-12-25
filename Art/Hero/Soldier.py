@@ -119,40 +119,24 @@ def foot(g, s, x, z, turn, long=1., curl=0.):
     return shoe, smax(smax(welt, np.abs(u - 37) - 79, 5), -smax(np.abs(u + 2) - 6, y - 4, 1), 1)
 
 
-def grip(name, R, trigger, fine=1., count=900):
-    """A hand closed around a bar of radius R (see AdemSculpt.py).
-
-    A fine one has slimmer fingers, and its 'stuff' tells the painter where the nails (above .5) and the joints (below 0) are."""
-    slim = 1. if fine == 1 else .93
-    nails, joints = [], []
-    f = Grid((-40, -46, -46), (40, 70, 40), fine)
+def grip(name, R, trigger):
+    """A hand closed around a bar of radius R (see AdemSculpt.py)."""
+    f = Grid((-40, -46, -46), (40, 70, 40), 1.)
     o = R - 7
     fist = ball(f, (9, -5, -14 - o), (14 + o * .3, 21, 24))
     for i, y in enumerate((13, -1, -14.5, -27)):
-        r, dz = (7.6 - .35 * i) * slim, y * .13
+        r, dz = 7.6 - .35 * i, y * .13
         if i == 0 and trigger:
             pts = [((17, y, -4 + dz), r), ((16, y + 1, 13 + dz), r), ((9, y + 1, 25 + dz), r - .8), ((-3, y, 29 + dz), r - 1.6)]
         else:
             pts = [((17 + o, y, -6 + dz), r), ((17 + o, y, 10 + o * .5 + dz), r), ((5 + o * .3, y - 1, 20 + o + dz), r - .3),
                    ((-9 - o * .5, y - 1, 16 + o * .6 + dz), r - .7), ((-14 - o, y - 1, 3 + dz), r - 1.4)]
-        fist = smin(fist, chain(f, pts, 1.5), 1.6 if fine == 1 else .9)
-        joints += [p for p, _ in pts[:-1]]
-        if len(pts) == 5:
-            nails.append((pts[-1][0], (-1, 0, 0), pts[-1][1]))
+        fist = smin(fist, chain(f, pts, 1.5), 1.6)
     thumb = chain(f, [((8, 2, -26 - o), 9.5), ((-6 - o * .3, 15, -19 - o), 8.6), ((-14 - o, 20, -3), 7.4), ((-14 - o, 21, 9), 5.8)], 3)
     fist = smin(fist, thumb, 2.5)
     fist = smin(fist, chain(f, [((6, -4, -22 - o), 18), ((2, -2, -44), 17), ((0, 0, -62), 18)], 4, (.86, 1.1, 1)), 8)
     fist = smax(fist, -rod(f, (0, -60, 0), (0, 60, 0), R), 2)
-    ob = f.mesh(fist, name, 1, count, (3, 7) if fine == 1 else (1.6, 5))
-    if fine < 1:
-        nails.append(((-14 - o, 21, 9), (-1, 0, 0), 5.8))
-        co = np.array([(v.co.x, v.co.z, -v.co.y) for v in ob.data.vertices])
-        value = -np.max([np.clip(1.2 - np.linalg.norm(co - p, axis=1) / 11, 0, 1) for p in np.array(joints, float)], 0)
-        for p, n, r in nails:
-            d = (co - np.array(p) - np.array(n) * r * .9) / (3.4, 3.5, 4.6)
-            value = np.maximum(value, np.clip(1.5 - np.linalg.norm(d, axis=1), -1, 1))
-        ob.data.attributes.new('stuff', 'FLOAT', 'POINT').data.foreach_set('value', value.astype(np.float32))
-    return ob
+    return f.mesh(fist, name, 1, 900, (3, 7))
 
 
 def slab(q, r):

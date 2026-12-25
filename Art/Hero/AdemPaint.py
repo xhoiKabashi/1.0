@@ -13,6 +13,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.append(str(Path.cwd() / 'Art/Hero'))
 from Sheet import *
+from Kalashnikov import rifle_colours
 
 (CX, FLOOR, CZ), BACK = frame(438.5, 1047., 1018.), 1562.
 me = opened('Adem', (306, 541, -6), (207, 608, -26), (('Gear', 3, 1.5), ('Rifle', 4, 1.6)))
@@ -120,12 +121,7 @@ seen = mix(np.where(metalwork[:, None], iron, leather), front, face)
 seen = np.where((gear & ~metalwork & (seen[:, 1] > seen[:, 0] * .93) & (seen.max(1) < .7))[:, None], leather, seen)
 col = np.where(gear[:, None], seen, col)
 
-# The rifle: blued steel worn at the corners, and oiled laminate
-wear = ease(.4, .8, noise(P, .7)) * ease(.93, 1, AO) * .3
-grain = noise(P * np.array([1, .06, 1.]), .55) * .6 + .4 * np.sin((P[:, 2] + 2.2 * noise(P, .05) * 6) * 1.9 + P[:, 0] * .3) * .5 + .2
-wood = tone(.46, .215, .095) * (.62 + .62 * grain)[:, None]
-steel = mix(tone(.135, .14, .155) * (.85 + .3 * blot)[:, None], tone(.42, .42, .43), wear * .45)
-rifle = np.where((stuff == 1)[:, None], wood, np.where((stuff == 2)[:, None], tone(.03, .03, .03), np.where((stuff == 3)[:, None], tone(.55, .55, .55), steel)))
+rifle = rifle_colours(P, AO, stuff, blot)
 col = np.where(gun[:, None], rifle, col)
 print('projected', clock())
 

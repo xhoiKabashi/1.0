@@ -13,6 +13,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.append(str(Path.cwd() / 'Art/Hero'))
 from Soldier import *
+from Kalashnikov import kalashnikov
 
 EVERYONE = ('Leader', 'Rifleman', 'Veteran', 'Scout', 'Recon')
 wanted = [n for n in EVERYONE if n in sys.argv] or EVERYONE
@@ -209,6 +210,59 @@ def head(who):
     return h.mesh(smax(f, hr - 212, 2), 'Head', 1, 12500, (2.2, 6))
 
 
+# ------------------------------------------------------------------------- hands
+def closed(name, R, trigger):
+    """A hand around a bar of radius R, in the space of grip() in Soldier.py: bones first, then flesh.
+
+    Its 'stuff' tells the painter where the nails (above .5) and the joints (below 0) are."""
+    f = Grid((-46, -50, -46), (44, 74, 46), .7)
+    o = R - 7
+    hand, nails, joints = None, [], []
+    wrist = lambda y: (3 + o * .2, y * .42 - 2, -47)
+    for i, (y, size, r) in enumerate(((14, 1.0, 7.0), (.5, 1.06, 7.2), (-13, 1.0, 6.8), (-25.5, .84, 6.0))):
+        z = y * .13 - (2.5 if i == 3 else 0)
+        k0 = (16.5 + o, y, -8 + z)              # the knuckle, then the three joints
+        if i == 0 and trigger:
+            way = [k0, (17, y + 1, 13 + z), (12, y + 2, 31 + z), (4, y + 2, 41 + z)]
+        else:
+            way = [k0, (16 + o, y, 14 + o * .5 + z), (0, y - 1, (21 + o) * size + z), (-14 - o * .8, y - 1.5, 7 + z)]
+        bone = [(k0, r * 1.05)]
+        for a, b, wide in zip(way, way[1:], (.90, .86, .80)):
+            a, b = np.array(a, float), np.array(b, float)
+            bone += [(tuple(a + (b - a) * .45), r * wide), (tuple(b), r * (wide + (.09 if wide > .8 else .02)))]
+        finger = chain(f, bone, 1.2)
+        # The back of the hand: a tendon and the flesh beside it, from the wrist to the knuckle
+        back = chain(f, [(wrist(y), 8.5), ((11 + o * .7, y * .8, -26), 8.2), (k0, r * 1.08)], 3)
+        finger = smin(finger, back, 2.5)
+        hand = finger if hand is None else smin(hand, finger, .8)
+        joints += way[:3]
+        tip, d = np.array(way[3]), np.subtract(way[3], way[2])
+        d = d / np.linalg.norm(d)
+        out = np.cross(d, (0, 1, 0))
+        out = out if out @ (np.array(way[2]) - (0, way[2][1], 0) if not (i == 0 and trigger) else np.array((1., 0, .3))) > 0 else -out
+        nails.append((tip - d * 1.0, out, d, r * .80))
+    palm = smin(ball(f, (4, -6, -20 - o), (13, 22, 22)), ball(f, (-2 - o * .3, 9, -28 - o * .5), (11, 14, 17)), 7)
+    hand = smin(hand, palm, 4)
+    thumb = [((2, 8, -32 - o), 9.5), ((-9 - o * .6, 17, -20 - o * .5), 8.6), ((-14.5 - o, 20.5, -9), 6.9), ((-16 - o, 22, 1), 7.5), ((-14.5 - o, 22, 10), 6.6), ((-12 - o, 21.5, 17), 5.6)]
+    hand = smin(hand, chain(f, thumb, 2), 2.5)
+    joints.append(thumb[3][0])
+    nails.append((np.array(thumb[-1][0]) - (.4, 0, 1.5), np.array((-1., .25, .15)), np.array((.18, 0, 1.)), 5.7))
+    hand = smin(hand, chain(f, [((3, -4, -36), 17), ((1, -2, -50), 14.5), ((0, 0, -66), 16)], 4, (.82, 1.12, 1)), 6)
+    hand = smax(hand, -rod(f, (0, -60, 0), (0, 60, 0), R), 1.5)
+    ob = f.mesh(hand, name, 1, 5200, (2, 6))
+    co = np.array([(v.co.x, v.co.z, -v.co.y) for v in ob.data.vertices])
+    value = -np.max([np.clip(1.15 - np.linalg.norm(co - p, axis=1) / 10, 0, 1) for p in np.array(joints, float)], 0)
+    for p, out, d, r in nails:
+        out = out / np.linalg.norm(out)
+        d = d - out * (d @ out)
+        d = d / np.linalg.norm(d)
+        q = co - p - out * r * .9
+        far = np.sqrt(((q @ np.cross(out, d)) / 3.6) ** 2 + ((q @ out) / 3.2) ** 2 + ((q @ d - .5) / 4.8) ** 2)
+        value = np.maximum(value, np.clip(1.5 - far, -1, 1))
+    ob.data.attributes.new('stuff', 'FLOAT', 'POINT').data.foreach_set('value', value.astype(np.float32))
+    return ob
+
+
 # -------------------------------------------------------------------------- gear
 def many(shapes):
     out = None
@@ -297,39 +351,7 @@ def holster():
     return kind(e.mesh(f, 'Holster', 1, 700, (3, 8)), 0)
 
 
-def kalashnikov():
-    """AK-47, in millimetres: z runs to the muzzle, y up; the bore lies on y = 0. A lighter copy of Adem's."""
-    plate([(-45, -40), (222, -40), (222, 8), (-45, 8)], 16, STEEL, 1.5)
-    plate([(-38, 6), (178, 6), (178, 24), (168, 30), (-22, 30), (-38, 20)], 15, STEEL, 5, 2)
-    plate([(-335, -96), (-335, 6), (-300, 7), (-180, 1), (-110, 0), (-45, 4), (-45, -38), (-80, -40), (-180, -58)], 17, WOOD, 7, 2,
-          taper=lambda z, y: np.interp(z, [-335, -200, -100, -50], [1.12, 1.05, .85, .8]))
-    plate([(-341, -97), (-341, 7), (-335, 7), (-335, -97)], 18.5, STEEL, 1)
-    plate([(178, -8), (226, -8), (226, 26), (214, 38), (186, 38), (178, 28)], 15, STEEL, 1.5)
-    plate([(192, 38), (204, 38), (204, 49), (192, 49)], 9, STEEL, .8)
-    plate([(222, -40), (222, 5), (240, 9), (345, 7), (356, 2), (356, -26), (345, -33), (290, -40)], 21, WOOD, 8, 2)
-    bar((0, 24, 226), (0, 24, 352), 17, WOOD, 15, 12)
-    plate([(352, -30), (364, -28), (364, 36), (352, 40)], 17, STEEL, 2)
-    bar((0, 24, 360), (0, 24, 418), 9.5, STEEL, None, 10)
-    plate([(412, -14), (452, -14), (446, 12), (430, 36), (408, 36), (408, 12)], 11, STEEL, 2)
-    bar((0, 0, 222), (0, 0, 585), 8.2, STEEL, 7.6, 10)
-    bar((0, -17, 350), (0, -17, 570), 3, BRIGHT, None, 6)
-    plate([(520, -21), (556, -21), (552, 18), (543, 54), (533, 54), (524, 18)], 6, STEEL, 1.5)
-    bar((0, 0, 574), (0, 0, 606), 11.5, STEEL, 11, 10)
-    arc = lambda t: np.array([84 + 14 * t + 74 * t * t, -36 - 208 * t + 14 * t * t])
-    rails = [(arc(t) - (d := np.array([1, .06 + .62 * t]) / np.hypot(1, .06 + .62 * t)) * 32, arc(t) + d * 32) for t in np.linspace(0, 1, 7)]
-    plate([tuple(a) for a, _ in rails] + [tuple(b) for _, b in rails[::-1]], 12.5, STEEL, 2.5)
-    for w in (-.3, .15):
-        mid, edge = ([(a + b) / 2 + (b - a) * k for a, b in rails[1:-1]] for k in (w, w + .15))
-        plate([tuple(p) for p in mid] + [tuple(p) for p in edge[::-1]], 14, STEEL, 1)
-    plate([(-26, -38), (12, -38), (8, -62), (-6, -132), (-14, -138), (-44, -130), (-46, -122), (-28, -64)], 14.5, WOOD, 5, 2)
-    for a, b in (((18, -40), (18, -66)), ((18, -66), (30, -74)), ((30, -74), (62, -72)), ((62, -72), (70, -40)), ((38, -38), (46, -62))):
-        bar((0, a[1], a[0]), (0, b[1], b[0]), 3, STEEL, None, 6)
-    plate([(-22, -4), (-6, 2), (112, 0), (118, -7), (112, -11), (0, -14), (-18, -14)], 1.6, STEEL, .6, x=-17.5)
-    bar((-14, 14, 142), (-39, 16, 142), 5, STEEL, 4.2, 8)
-    return machine('Rifle', np.array([0, -82., -14.]), .56)
-
-
-fist, hold, gun, side_arm = grip('Fist', 9.5, True, .75, 2200), grip('Hold', 12, False, .75, 2200), kalashnikov(), holster()
+fist, hold, gun, side_arm = closed('Fist', 9.5, True), closed('Hold', 12, False), kalashnikov(.56), holster()
 for hand in (fist, hold):
     for v in hand.data.vertices:
         v.co *= .90             # hands no wider than his cuffs
