@@ -143,10 +143,10 @@ public sealed partial class Valley {
                     if(Abs(verts[i].x)>31f)verts[i].x+=30f*Sign(verts[i].x);
                     var p=verts[i];float x=p.x,z=p.z;
                     float wide=PerlinNoise(x*.13f+3,z*.13f),fine=PerlinNoise(x*3,z*3);
-                    float traffic=Exp(-Pow((uv[i].x-1.69f)*3.8f,2));
-                    float verge=SmoothStep(0,1,InverseLerp(3.4f,4.6f,uv[i].x));
+                    float traffic=Exp(-Pow((uv[i].x-1.74f)*3.8f,2));
+                    float verge=SmoothStep(0,1,InverseLerp(4.7f,5.9f,uv[i].x));
                     // The lawn sinks into shade away from the road, which leaves the road as the stage.
-                    float away=SmoothStep(0,1,InverseLerp(4.5f,12,uv[i].x));
+                    float away=SmoothStep(0,1,InverseLerp(5.8f,13,uv[i].x));
                     float value=.80f+.36f*wide+.04f*fine-.05f*traffic+.03f*verge-.11f*away;
                     var c=colors[i];c.a=(byte)Clamp(c.a*value,40,255);colors[i]=c;
                 }

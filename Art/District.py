@@ -364,52 +364,13 @@ for row in range(3):
                 panel([last[j],line[j],last[j+1]],mul(tint,rnd(.87,1.07)))
                 panel([last[j+1],line[j],line[j+1]],mul(tint,rnd(.89,1.026)))
         last=line
-# The track is integrated into the terrain. Grass is scattered by distance to the path.
+# The track is integrated into the terrain, see Road.py. Grass is scattered by distance to the path.
 guide=[(812,2110),(812,1985),(800,1905),(745,1830),(617,1765),(525,1690),(621,1610),(718,1535),(774,1475),(783,1420),(754,1372),(692,1324),(633,1280),(592,1247),(570,1221),(570,1130)]
-knots=[Vector(((x-540)/36,(1221-y)/18)) for x,y in guide]
-curve=[]
-for i in range(len(knots)-1):
-    a,b,c,d=knots[max(i-1,0)],knots[i],knots[i+1],knots[min(i+2,len(knots)-1)]
-    for j in range(14):
-        u=j/14
-        p=.5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u**3)
-        curve.append(p)
-from mathutils.kdtree import KDTree
-tree=KDTree(len(curve))
-for i,v in enumerate(curve):tree.insert((v.x,v.y,0),i)
-tree.balance()
-def dist(x,y):return tree.find((x,y,0))[2]
-def height(x,y,d):
-    edge=min(1,max(0,(d-3.3)/4.1))*min(1,max(0,(-y-2)*.25))
-    return -.014+edge*(.456+.247*cos(x*.86+y*.5)+.225*sin(y*.744)+.102*cos(x*1.8)+max(0,abs(x)-10)*.231)
-def ground(x,y):return height(x,y,dist(x,y))
+exec((ROOT/'Art/Road.py').read_text(encoding='utf8'))
 group('Pass / Hillside')
 # A triangulated surface with a continuous distance attribute. The shader mixes mineral and vegetation pigments.
-landtags=[]
-nx=230
-for j in range(168):
-    for i in range(nx):
-        x=(i-nx/2)*.28+rnd(-.09,.09);y=1.4-.284*j+rnd(-.09,.09)
-        r=dist(x,y)
-        verts.append(Vector((x,y,height(x,y,r))))
-        landtags.append(r)
-        if i*j:
-            n=j*nx+i
-            poly((n-nx-1,n-1,n),'96a34d');poly((n,n-nx,n-nx-1),'96a34d')
-group('Pass / Rut stones')
-for i in range(720):
-    j=random.randrange(3,len(curve)-16)
-    tangent=(curve[j+1]-curve[j-1]).normalized()
-    sd=choice([-1,1])
-    r=rnd(3.34,4.24) if i<430 else rnd(.4,3.77)
-    x,y=curve[j]+Vector((tangent.y,-tangent.x))*sd*r
-    if dist(x,y)<2 and i<430:continue
-    w=rnd(.06,.314) if i<430 else rnd(.036,.155)
-    block(x,y,ground(x,y)+.006,w,w*rnd(.57,1.46),w*.332,choice(['c49a68','e8c18c','bb9361','dfb07c','a68563']),0,rnd(0,pi))
-def lawn(x,y):
-    # The hillside mesh south of -43 is pulled out eightfold by ArtDirection.cs.
-    v=y if y>-43 else (y-301)/8
-    r=dist(x,v);return r,height(x,v,r)
+landtags=hillside()
+paving()
 out=grow('Pass / Limestone outcrops')
 pales=['b9b3a8','c4bcae','aaa69f','bdb09c']
 def outcrop(x,y,r):
@@ -419,26 +380,26 @@ def outcrop(x,y,r):
             a=shape.uniform(0,6.28);d=r*spread*shape.uniform(.75,1.1);w=r*.78*size*shape.uniform(.78,1.2)
             u=x+cos(a)*d*1.2;v=y+sin(a)*d*.9
             r0,z0=lawn(u,v)
-            if v>-1.8-w or r0<3.75+w:continue
+            if v>-1.8-w or wet(u,v,w):continue
             crag(out,u,v,z0+w*.18,w,w*shape.uniform(.7,.95),w*shape.uniform(.62,1.05),shape.choice(pales),level)
 for x,y,r in [(-14,-4.6,2.3),(-9.2,-5.2,1.35),(-12,-17,2.2),(14,-19,2.3),(13,-29.5,2.5),(-14,-33,1.9),(-5.5,-40,2.3),(14.5,-9.6,1.6),(1,-38,1.6),(-3.6,-9.6,.95),(-7.5,-27.5,1.9),(-11.5,-41,2.2),(9.6,-13.6,.9),(-6.6,-34,1.2),(-1.6,-14.2,.7),(-4,-50,2.2),(-12,-54,2.4),(1.4,-58,1.4),(14.4,-50,2),(-8,-62,1.8),(13.6,-60,2.2)]:
     outcrop(x,y,r)
 out=grow('Pass / Pines')
 for x,y,h in [(-14,-14,8),(-12.1,-15.6,5.4),(-15.4,-20,6.6),(-14,-26,5),(15,-26.4,7.4),(12.6,-33.4,5.4),(-14.6,-37.6,7.4),(12.6,-40.6,7),(-7.6,-42,5.6),(-13.5,-6.6,6.4),(13.4,-6.6,6.8),(15.4,-13,6.6),(-10.6,-31.4,4),(16.5,-20.6,7.6),(-17,-11,7.6),(16.4,-34,8),(-9.4,-37.4,4.6)]:
-    if dist(x,y)>4.7:spruce(out,x,y,ground(x,y),h*1.05)
+    if not wet(x,y,.3):spruce(out,x,y,ground(x,y),h*1.05)
 for i in range(26):
     x=i*2.05-26+shape.uniform(-.7,.7)
     spruce(out,x,24.4+3*shape.random(),6.2,shape.uniform(6.4,9.6),9,7)
 for s in (-1,1):
     for i in range(16):
         x=s*shape.uniform(18.5,31);y=shape.uniform(-41,-1)
-        spruce(out,x,y,ground(x,y),shape.uniform(5,9),9,7)
+        if not wet(x,y,.3):spruce(out,x,y,ground(x,y),shape.uniform(5,9),9,7)
 out=grow('Pass / Meadow')
 patches=noise.noise
 for j in range(13500):
     x=shape.uniform(-21,21);y=shape.uniform(-66,-.6);r,z=lawn(x,y)
-    verge=3.75<r<5.1
-    if r<3.7+shape.uniform(-.25,.3):continue
+    verge=4.9<r<6.3 or brook.dist(x,y)<2.6
+    if r<4.95+shape.uniform(-.3,.3) or brook.dist(x,y)<1.45+shape.uniform(-.2,.3):continue
     if not verge and patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))<.02:continue
     if verge and shape.random()<.45:continue
     tuft(out,x,y,z,shape.uniform(.20,.42) if verge else shape.uniform(.26,.62),shape.randint(5,8),'4d6030',shape.choice(['8b9c4f','96a358','7f9449','a3a55e']))
@@ -447,7 +408,7 @@ for j in range(13500):
 dice,shape=shape,random.Random(2207)
 for j in range(9500):
     x=shape.triangular(-17,17,0);y=shape.uniform(-46,-1);r,z=lawn(x,y)
-    if r<4.2 or patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))>.06:continue
+    if r<5.2 or brook.dist(x,y)<1.7 or patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))>.06:continue
     tuft(out,x,y,z,shape.uniform(.13,.30),shape.randint(4,6),'52662f',shape.choice(['7d9148','8a9c52','728a42','96994f']))
 shape=dice
 # A few poppies and daisies in small companies.
@@ -456,22 +417,10 @@ for x,y in [(-6.4,-7.4),(-8.8,-12.4),(9.8,-8.2),(11,-16.6),(-10.4,-22.6),(8.8,-3
     core,faces=ball(1)
     for i in range(k):
         u=x+shape.gauss(0,.75);v=y+shape.gauss(0,.6)
-        if dist(u,v)<4:continue
+        if wet(u,v,.2):continue
         z=ground(u,v)+shape.uniform(.24,.4)
         add([(u+p.x*.07,v+p.y*.07,z+p.z*.05) for p in core],faces,[rgb(c)]*len(faces),core,out)
-group('Pass / Split rail fences')
-def fence(path):
-    last=None
-    for x,y in path:
-        z=ground(x,y)
-        block(x,y,z+.61,.211,.236,1.39,timber,.028,rnd(-.31,.31))
-        block(x,y,z+1.155,.227,.25,.115,iron,.014)
-        if last:
-            for h in [.53,1.01]:
-                beam((last[0],last[1],last[2]+h),(x,y,z+h+rnd(-.081,.081)),.124,timber,n=4)
-        last=(x,y,z)
-fence([(-13,-26),(-11,-23.73),(-9,-21.82),(-6.72,-20.3),(-4.32,-19.5),(-1.74,-18.43)])
-fence([(15,-22.4),(12.4,-23.2),(10,-24.5),(7.9,-26.2)])
+rails()
 group('Pass / Supply yard')
 def barrel(x,y,r):
     z=ground(x,y)
@@ -499,7 +448,7 @@ for x,y,n in [(-9.6,-7.4,5),(-15.6,-9.4,4),(-11,-12.4,4),(-14.6,-23,5),(-8.8,-20
     for i in range(n):
         u=x+shape.gauss(0,1.05);v=min(-2.6,y+shape.gauss(0,.8));r=shape.uniform(.42,.92)
         r0,z0=lawn(u,v)
-        if r0<4+r:continue
+        if wet(u,v,r*.8):continue
         dark,light=shape.choice([('2b3f24','7d9350'),('33472a','90a05a'),('283d28','6c8a52')])
         bush(out,u,v,z0-.05,r,r*shape.uniform(1.0,1.45),dark,light,round(90+120*r))
 def material():
