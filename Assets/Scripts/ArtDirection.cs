@@ -163,7 +163,7 @@ public sealed partial class Valley {
             if(id.Contains("outcrops")){Scans(m);continue;}
             // The roof of the gallery throws no shadow: the row of people under it would be lost in it.
             if(id.Contains("Terrace 03"))m.GetComponent<Renderer>().shadowCastingMode=ShadowCastingMode.Off;
-            var geo=m.mesh;var pigment=geo.colors32;var v=geo.vertices;
+            var geo=m.mesh;var pigment=geo.colors32;var v=geo.vertices;var facing=geo.normals;
             bool walls=id.Contains("Gate")||id.Contains("Rampart");
             for(int j=0;j<pigment.Length;j++){
                 Color c=pigment[j];var p=v[j];
@@ -195,7 +195,8 @@ public sealed partial class Valley {
                     float l=c.grayscale;
                     c=Color.Lerp(c,new Color(l*1.015f,l,l*.97f,c.a),.08f);
                 }
-                pigment[j]=new Color(c.r*f,c.g*f,c.b*f,c.a);
+                c=new Color(c.r*f,c.g*f,c.b*f,c.a);
+                pigment[j]=walls&&Underfoot(id,p,facing[j])?Paving(c):c;
             }
             geo.colors32=pigment;Scans(m);
         }
@@ -212,6 +213,23 @@ public sealed partial class Valley {
         battleGrade=volume.profile;
         portraitGrade=ScriptableObject.CreateInstance<VolumeProfile>();
         Grade(battleGrade,false);Grade(portraitGrade,true);
+    }
+    // The stone and boards that the people of the castle stand on or in front of, by the heights in Art/Castle.py.
+    static bool Underfoot(string id,Vector3 p,Vector3 n){
+        if(id.Contains("Terrace 01")||id.Contains("Terrace 03")||id.Contains("Terrace 04"))return p.y<6.85f&&p.z>1.8f;
+        if(n.y<=.7f)return false;
+        if(id.Contains("Forward bastion"))return Abs(p.y-6.84f)<.06f;
+        if(id.Contains("Terrace 05"))return Abs(p.y-6.4f)<.09f;
+        return (id.Contains("Terrace 06")||id.Contains("Coursed"))&&Abs(p.y-5.12f)<.09f;
+    }
+    // Quiet grey stone: no glare in the sun, less difference between the slabs and softer joints.
+    static Color Paving(Color c){
+        float l=c.grayscale,even=(.80f-l)*.5f;
+        if(c.r>=c.b*2||l<.42f)return c; // timber, and the water in the well
+        c.r+=even;c.g+=even;c.b+=even;l+=even;
+        var stone=Color.Lerp(c,new Color(l*1.02f,l,l*.95f),.6f)*.9f;
+        stone.a=Lerp(c.a,1,.9f); // the occlusion painted into the joints
+        return stone;
     }
     static void Grade(VolumeProfile profile,bool portrait){
         // Soft afternoon light: Neutral keeps midtone colour clean where ACES

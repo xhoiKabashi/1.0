@@ -122,6 +122,9 @@ feature (§2.4); motion blur is not in the tree.
   the shadows into orange overall.
 - Keep bright accents small and local: standards, torches, brass trim, blade wake, snow peaks. Let
   the bulk of the picture sit in mid-value stone and olive/cypress green.
+- **Soldiers stand out by colour, not by brightness.** The road and the castle floor are pale, so brighter
+  cloth hides the soldiers. `_Cloth` (depth, richness) and `_Edge` in `HeroModel.cs` give them deeper dyes and
+  a thin light edge; `Paving()` in `ArtDirection.cs` keeps the floor of the castle a quiet grey with soft joints.
 - Sky is a soft blue, not cyan; clouds warm white. Far ridges sit in `#163C57`–`#4F7EA6` with snow
   `#F0E3CB`, not purple. Do not add dense grey fog.
 - The project is Gamma colour space (`ProjectSettings.asset: m_ActiveColorSpace: 0`), so hex and

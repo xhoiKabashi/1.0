@@ -5,6 +5,7 @@ Shader "Kruje/Hero"{
   _Albedo("Albedo",2D)="white"{} _Normal("Normal",2D)="bump"{} _Mask("Metal, smoothness, occlusion",2D)="white"{}
   _Relief("Relief",Float)=1
   _Leaf("Dye of green cloth",Vector)=(1,1,1,0)
+  _Cloth("Cloth: depth, richness of colour",Vector)=(0,0,0,0)
   _Edge("Light edge: strength, falloff",Vector)=(1,3,0,0)
   _Soldier("Dissolves at the lens",Float)=0
  }
@@ -13,7 +14,7 @@ Shader "Kruje/Hero"{
  HLSLINCLUDE
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  CBUFFER_START(UnityPerMaterial)
- float _Relief;float4 _Leaf,_Edge;float _Soldier;
+ float _Relief;float4 _Leaf,_Edge,_Cloth;float _Soldier;
  CBUFFER_END
  #include "LensVeil.hlsl"
  float veil(){return _Soldier>.5?soldierVeil():1;}
@@ -60,6 +61,11 @@ Shader "Kruje/Hero"{
     float3 n=normalize(bump.x*t0+bump.y*cross(n0,t0)*i.t.w+bump.z*n0);
     n*=IS_FRONT_VFACE(face,1,-1);
     float metal=mask.r,gloss=mask.g,ao=mask.b;
+    // Richer and slightly deeper cloth parts the soldiers from the pale road and floor; steel stays as it is.
+    float grey=dot(albedo,float3(.299,.587,.114));
+    float3 dyed=saturate(grey+(albedo-grey)*(1+_Cloth.y));
+    dyed*=1-_Cloth.x*(1-max(dyed.r,max(dyed.g,dyed.b)));
+    albedo=lerp(albedo,dyed,1-metal);
     float3 v=GetWorldSpaceNormalizeViewDir(p);
     // Skirts stretched between running legs turn further than their bones: trust the surface there.
     if(_Soldier>.5){

@@ -72,6 +72,13 @@ public sealed class HeroModel {
         material.SetTexture("_Mask",Map("Mask",true));
         // A soldier dissolves when he stands between a close camera and its hero.
         material.SetFloat("_Soldier",ArmsMan.Has(id)?1:0);
+        if(ArmsMan.Has(id)){
+            // They stand on pale stone and a pale road, so brighter cloth would hide them: it gets more colour
+            // instead, and a thin, crisp light edge. The attackers' duller dyes need more of it.
+            bool castle=id=="Archer"||id=="Highlander"||id=="Veteran";
+            material.SetVector("_Cloth",castle?new Vector4(0,.2f):new Vector4(.12f,.7f));
+            material.SetVector("_Edge",castle?new Vector4(1.3f,4):new Vector4(1.5f,4.5f));
+        }
         if(id=="Adem"){
             // The camouflage stays dark and green; a slight lift and a thin edge part it from the lawn.
             material.SetVector("_Leaf",new Vector4(1.09f,1.07f,1.02f));
