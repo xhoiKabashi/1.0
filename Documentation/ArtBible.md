@@ -241,7 +241,7 @@ its colour resolves.
 ### 4.1b Skuadra e Lirisë — five UÇK soldiers
 
 - **Models.** `UckLeader` (black beret, beard), `UckRifleman` (field cap, olive chest rig), `UckVeteran` (red beret, grey moustache), `UckScout`
-  (knitted cap) and `UckRecon` (head cloth, open harness): about 42,000 triangles each, a face of his own (`FACES` in `UckSculpt.py`), one body, AK-47. Only five stand there at a time.
+  (knitted cap) and `UckRecon` (head cloth, open harness): about 42,000 triangles each, a face of his own (`FACES` in `UckSculpt.py`, laid on from the sheet by `drawn_face` in `UckPaint.py`), one body, AK-47. Only five stand there at a time.
 - **Place.** On two landings in the moat, against the stone of the wall. Camouflage vanishes on grass, so never put them back on the meadow.
 - **Rules.** Red only on the badges and the veteran's beret. The badge is the eagle of the flag, without letters: the game is streamed.
 

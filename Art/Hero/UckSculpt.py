@@ -63,7 +63,7 @@ def body(fighter):
     collar = smax(smax(collar, top - row, 1.5), row - low, 1.5)
     collar = smax(collar, -smax(inner, row - 200, 2), 1.5)
     collar = smax(collar, -np.maximum(np.interp(row, [164, 206, 236], [36, 14, 3]) - ax, -g.z), 1.5)
-    neck = rod(g, (0, Y(214), -4), (0, Y(150), 2), 38, 34)
+    neck = rod(g, (0, Y(214), -4), (0, Y(150), 0), 35, 31)
     f = np.minimum(np.minimum(coat, collar), neck)
 
     seat = clip(hull(g, SEAT_F, side(SEAT_S), 2.3) + 26 * ease(570, 608, row) ** 1.4, g, 500, 612, 8)
@@ -94,7 +94,7 @@ def body(fighter):
     bend, cuff = limb.s[ELBOW], limb.s[-2]
     around = np.arctan2(ahead, across)
     # A sleeve is wide above the elbow and sags on the forearm; folds gather in the crook and above the cuff.
-    rad = rad + 2.5 * box(s, bend - 34, bend + 22, 14) - 1.5 * box(s, bend + 40, bend + 62, 14) + 2 * box(s, cuff - 44, cuff - 24, 8)
+    rad = rad + 1 * box(s, bend - 34, bend + 22, 14) - 1.5 * box(s, bend + 40, bend + 62, 14) + 2 * box(s, cuff - 44, cuff - 24, 8)
     arm = np.sqrt(across ** 2 + ahead ** 2) - rad
     arm = arm - 1.5 * folds(s, around, bend, cuff)
     arm = arm - 2.2 * box(s, cuff - 24, cuff + 9, 1.2)
@@ -111,6 +111,8 @@ FACES = {'Leader': dict(jaw=1.04, nose=1.10, wide=1.08, hump=1.6, brow=1.5, holl
          'Veteran': dict(jaw=1.0, nose=1.16, wide=1.14, hump=2.2, brow=1.6, hollow=1.8, lips=.7, age=1.5, eye=.86),
          'Scout': dict(jaw=1.06, nose=.98, wide=1.02, hump=.6, brow=1.1, hollow=.9, lips=1.0, age=.3, eye=.98),
          'Recon': dict(jaw=.92, nose=1.04, wide=.94, hump=1.0, brow=1.0, hollow=1.9, lips=.95, age=.4, eye=.95)}
+# How far the edge of the headgear falls towards the nape
+SLANT = {'Leader': (.16, 0), 'Rifleman': (.16, 0), 'Veteran': (.16, 0), 'Scout': (.45, 21), 'Recon': (.30, 11)}
 EYE = 18.2, 114., 48.6, 10.6            # x, row, z and radius of an eyeball
 
 
@@ -120,7 +122,7 @@ def relief(x, row, k):
     at = lambda px, r, w, h, a: a * np.exp(-((ax - px) / w) ** 2 - ((row - r) / h) ** 2)
     line = lambda pts: np.interp(row, [p[0] for p in pts], [p[1] for p in pts])
     profile = line([(54, 6), (62, 34), (72, 51), (84, 60), (97, 64.5), (104, 66), (111, 62.5), (125, 62.5), (138, 64), (146, 66), (158, 65), (164, 62.5), (171, 65), (176, 62.5), (181, 54), (186, 38), (190, 12)])
-    wide = line([(54, 26), (70, 37), (90, 41), (108, 40.5), (126, 41.5), (140, 40 * k['jaw']), (152, 37.5 * k['jaw']), (164, 32 * k['jaw']), (174, 25 * k['jaw']), (182, 18), (190, 10)])
+    wide = line([(54, 26), (70, 37), (90, 41), (108, 40.5), (122, 41), (133, 39.5), (140, 37.5 * k['jaw']), (152, 34 * k['jaw']), (164, 29 * k['jaw']), (174, 22 * k['jaw']), (182, 14), (190, 7)])
     F = profile * np.maximum(1 - (np.minimum(ax / wide, 1)) ** 2.4, 0) ** (1 / 2.4) - 60 * np.maximum(ax / wide - 1, 0) - 6 * np.maximum(56 - row, 0)
     F = F + at(17, 103.5, 13, 4.6, 1.2 + 1.1 * k['brow']) + at(0, 103, 7, 6, .8 * k['brow'])
     F = F + at(18.5, 114, 11.5, 7.5, -8) + at(7.5, 113, 4.2, 7, -3.4)
@@ -139,22 +141,26 @@ def relief(x, row, k):
 
 def face_of(h, who):
     hr, hx, k = FLOOR - h.y, np.abs(h.x), FACES[who]
-    F = relief(h.x, hr, k)
+    F = relief(h.x, lower_face(hr), k)
     steep = np.sqrt(1 + np.gradient(F, h.h, axis=0) ** 2 + np.gradient(F, h.h, axis=2) ** 2)
     f = smax((h.z - F) / np.minimum(steep, 3.2), -6 - h.z, 4)
     f = smin(f, ball(h, (0, Y(104), -5), (41, 50, 52)), 7)
-    f = smin(f, rod(h, (0, Y(216), -5), (0, Y(150), -3), 34, 33), 9)
+    f = smin(f, rod(h, (0, Y(216), -5), (0, Y(150), -5), 32.5, 30.5), 7)
     ex, er, ez, r = EYE
     for s in (1, -1):
         u = (h.x * s - ex) / 10.2
         gap = np.maximum(1 - u ** 2, 0)
-        slit = np.maximum(hr - (er + .4 + 2.2 * gap * k['eye']), (er + .4 - .8 * u - 3.3 * gap ** .8 * k['eye']) - hr)      # below and above the open eye
+        slit = np.maximum(hr - (er + .4 + 1.8 * gap * k['eye']), (er + .4 - .8 * u - 2.9 * gap ** .8 * k['eye']) - hr)      # below and above the open eye
         eyeball = ball(h, (s * ex, Y(er), ez), r)
         lids = smax(ball(h, (s * ex, Y(er), ez), r + 1.7), -slit, .7)
         f = np.minimum(smin(f, lids, 2.2), eyeball)
-        ear = smax(ball(h, (s * 41.5, Y(121), -4), (5.5, 15.5, 9.5)), -ball(h, (s * 47, Y(119), -2.5), (4.5, 9.5, 5.5)), 2)
-        ear = smax(ear, -ball(h, (s * 46, Y(131), 3), (3, 3, 3)), 1.5)
-        f = smin(f, ear, 2.5)
+        if who == 'Scout':                      # his are under the cap
+            continue
+        # An ear stands off the head behind: its rim, the bowl inside it and the lobe
+        out = h.x * s - 41.5 - .42 * np.clip(-3 - h.z, -8, 16)
+        way = lambda r, w, d, row_, z_: (np.sqrt((out / w) ** 2 + ((hr - row_ - .25 * (h.z + 7)) / r) ** 2 + ((h.z - z_) / d) ** 2) - 1) * w
+        ear = smax(way(14.5, 3.2, 9.5, 126, -8), -(np.sqrt(((out - 3.6) / 3) ** 2 + ((hr - 124) / 9) ** 2 + ((h.z + 7) / 6) ** 2) - 1) * 3, 1.2)
+        f = smin(f, ear, 2)
     return f
 
 
@@ -162,23 +168,24 @@ def head(who):
     h = Grid((-78, -106, 772), (78, 92, 956), .8)
     hr, hx = FLOOR - h.y, np.abs(h.x)
     f = face_of(h, who)
-    lips = ease(15, 11, hx) * box(hr, 148.5, 159.5, 1.5)
+    low = lower_face(hr)
+    lips = ease(15, 11, hx) * box(low, 148.5, 159.5, 1.5)
     strand = np.sin(h.x * 1.1 + 1.6 * np.sin(hr * .16 + h.z * .1)) * .5 + .5 * np.sin(h.z * .9 + hr * .5 + h.x * .3)
     if who == 'Leader':                         # a full, trimmed beard
         line = np.interp(h.z, [-10, 4, 20, 40, 56, 66], [190, 122, 137, 142, 142, 143])
-        f = f - (5.2 + .45 * strand) * ease(-5, 9, hr - line) * (1 - ease(180, 196, hr)) * ease(-12, 4, h.z) * (1 - lips)
+        f = f - (3.6 + .6 * strand) * ease(-5, 9, low - line) * (1 - ease(176, 192, low)) * ease(-12, 4, h.z) * (1 - lips)
     if who in ('Leader', 'Veteran'):
         for s in (1, -1):
-            f = smin(f, chain(h, [((s * 1, Y(145.5), 67.5), 3.2), ((s * 9, Y(147), 66), 4.0), ((s * 17, Y(151), 60.5), 3.0), ((s * 21, Y(157), 55.5), 1.6)], 2) - .3 * strand, 2.5)
+            f = smin(f, chain(h, [((s * 1, Y(151.5), 66.5), 3.4), ((s * 9, Y(153), 65), 4.4), ((s * 17, Y(157.5), 58.5), 3.4), ((s * 21, Y(165), 52.5), 1.8)], 2) - .3 * strand, 2.5)
     hair = smax(clip(hull(h, [(84, 469.5, 554.5), (112, 469, 555), (140, 474, 550), (160, 480, 544)], side([(84, 476, 584), (112, 480, 584), (140, 492, 577), (160, 506, 565)]), 2.1),
                      h, 78, 148, 4), h.z - np.interp(hr, [90, 104, 118, 130, 150], [33, 28, 9, -10, -18]), 3) - .35 * strand
     oval = lambda a, b, c=0: ((hx / a) ** 2.1 + (np.abs(h.z - c) / b) ** 2.1) ** (1 / 2.1)
-    tilt = hr + .16 * h.z
+    tilt = hr + SLANT[who][0] * h.z - SLANT[who][1]
     if who in ('Leader', 'Veteran'):            # a beret, pulled down over his right ear
         band_ = smax((oval(46.5, 58, 2) - 1) * 46, np.abs(tilt - 95) - 8, 2)
-        lean = np.radians(20)
-        px, py = (h.x + 11) * np.cos(lean) + (hr - 77) * np.sin(lean), (hr - 77) * np.cos(lean) - (h.x + 11) * np.sin(lean)
-        q = np.sqrt((px / 64) ** 2 + ((h.z - 0) / 68) ** 2 + (py / 18) ** 2)
+        lean = np.radians(-15)
+        px, py = (h.x + 16) * np.cos(lean) + (hr - 77) * np.sin(lean), (hr - 77) * np.cos(lean) - (h.x + 16) * np.sin(lean)
+        q = np.sqrt((px / 58) ** 2 + ((h.z - 0) / 68) ** 2 + (py / 18) ** 2)
         crown = (q - 1) * 18 - .9 * np.sin(h.x * .16 + h.z * .1)
         dome = smax((oval(46, 57, 2) - 1) * 46, np.abs(tilt - 84) - 12, 6)
         hat = smin(smin(crown, dome, 8), band_, 1.5)
@@ -322,7 +329,10 @@ def kalashnikov():
     return machine('Rifle', np.array([0, -82., -14.]), .56)
 
 
-fist, hold, gun, side_arm = grip('Fist', 9, True, .75, 2200), grip('Hold', 11, False, .75, 2200), kalashnikov(), holster()
+fist, hold, gun, side_arm = grip('Fist', 9.5, True, .75, 2200), grip('Hold', 12, False, .75, 2200), kalashnikov(), holster()
+for hand in (fist, hold):
+    for v in hand.data.vertices:
+        v.co *= .90             # hands no wider than his cuffs
 bodies = {}
 for who in wanted:
     fighter = who != 'Rifleman'

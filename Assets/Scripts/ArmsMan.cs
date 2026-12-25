@@ -164,7 +164,9 @@ public sealed class ArmsMan : SkinnedRig {
         var turnTo=Quaternion.Slerp(across,level,ready);
         var place=drift+Vector3.Lerp(new Vector3(.17f+.012f*step,1.13f+.22f*cheer,.33f),new Vector3(.15f,1.545f-lower,.44f-.05f*recoil),ready);
         weapon.SetLocalPositionAndRotation(place,turnTo);
-        Hold(sides[1],0,Vector3.Lerp(new Vector3(-.55f,.75f,.10f),new Vector3(-.35f,.80f,.45f),ready),new Vector3(.55f,-1,-.5f));
+        // The right hand lies around the wrist of a stock, or around the pistol grip of an AK-47.
+        if(rise>0)Hold(sides[1],Vector3.zero,new Vector3(-.35f,.25f,.90f),new Vector3(.75f,-1,-.45f),new Vector3(0,.987f,.16f));
+        else Hold(sides[1],0,Vector3.Lerp(new Vector3(-.55f,.75f,.10f),new Vector3(-.35f,.80f,.45f),ready),new Vector3(.55f,-1,-.5f));
         Hold(sides[0],new Vector3(0,rise,fore),Vector3.Lerp(new Vector3(.75f,.45f,.25f),new Vector3(.45f,.80f,.35f),ready),new Vector3(-.5f,-1,-.05f));
         Turn(head,Quaternion.Euler(6*ready,-blade*.7f,-7*ready));
     }
@@ -193,21 +195,24 @@ public sealed class ArmsMan : SkinnedRig {
     // A hand round the stock at a distance along it. into is a first guess of the way from the wrist
     // to the wood; the palm then follows the forearm around it, so that the wrist never kinks.
     void Hold(Side b,float along,Vector3 into,Vector3 pole)=>Hold(b,Vector3.forward*along,into,pole);
-    void Hold(Side b,Vector3 spot,Vector3 into,Vector3 pole){
+    void Hold(Side b,Vector3 spot,Vector3 into,Vector3 pole)=>Hold(b,spot,into,pole,Vector3.forward);
+    // bar: the way of what the hand closes around, towards the thumb; like into, as the weapon sees it.
+    void Hold(Side b,Vector3 spot,Vector3 into,Vector3 pole,Vector3 bar){
+        var tilt=Quaternion.FromToRotation(Vector3.forward,bar);var turn=weapon.rotation*tilt;into=Quaternion.Inverse(tilt)*into;
         float s=root.lossyScale.x;
         var arm=bones[b.arm].position;var place=weapon.TransformPoint(spot);
         pole=root.rotation*pole;
         float top=bones[b.fore].localPosition.magnitude*s,low=bones[b.hand].localPosition.magnitude*s;
         for(int i=0;i<4;i++){
-            var wrist=place-weapon.rotation*into.normalized*(palmToWrist*s);
-            var line=Quaternion.Inverse(weapon.rotation)*(wrist-Hinge(arm,wrist,pole,top,low)).normalized;
+            var wrist=place-turn*into.normalized*(palmToWrist*s);
+            var line=Quaternion.Inverse(turn)*(wrist-Hinge(arm,wrist,pole,top,low)).normalized;
             float wide=new Vector2(line.x,line.y).magnitude;
             if(wide<.05f)break;
-            // Across the stock, with a lean along it of forty degrees at most
+            // Across the stock or grip, with a lean along it of forty degrees at most
             line=new Vector3(line.x/wide,line.y/wide,Clamp(line.z/wide,-.84f,.84f)).normalized;
             into=Vector3.Slerp(into.normalized,line,.8f);
         }
-        var palm=weapon.rotation*Quaternion.LookRotation(into,Vector3.ProjectOnPlane(Vector3.forward,into));
+        var palm=turn*Quaternion.LookRotation(into,Vector3.ProjectOnPlane(Vector3.forward,into));
         Reach(b,place-palm*Vector3.forward*(palmToWrist*s),palm*Quaternion.Inverse(b.grip),pole);
     }
 

@@ -16,7 +16,9 @@ VIEWS = {'Nazi': (672, 213, 1104), 'Ottoman': (672, 219, 1097)}
 ARMS = {'Nazi': [(104, 248, -22, 43), (134, 293, -25, 40), (185, 349, -24, 38), (235, 401, -2, 32), (277, 447, 19, 26), (287, 457, 24, 20)],
         'Ottoman': [(102, 252, -19, 43), (134, 296, -20, 42), (190, 358, -18, 36), (225, 395, 0, 29), (264, 437, 20, 22), (274, 448, 25, 19)]}
 # The squad: shoulders that slope, and sleeves that follow the arm
-ARMS['Uck'] = [(100, 251, -20, 35), (131, 294, -24, 37), (184, 350, -24, 34), (233, 401, -2, 29), (277, 447, 19, 25), (287, 457, 24, 19)]
+ARMS['Uck'] = [(100, 251, -20, 33), (131, 294, -24, 32.5), (184, 350, -24, 29), (233, 401, -2, 25), (277, 447, 19, 21.5), (287, 457, 24, 16)]
+# The faces of the squad are measured with a short lower half: from the row on a head to the row of the measurements
+lower_face = lambda row: np.interp(row, [0, 114, 143, 159, 189, 289], [0, 114, 142, 152.5, 183, 283])
 ELBOW = 2
 PAGE = 719          # the row of the ground on the page
 SCALE = 1.6
