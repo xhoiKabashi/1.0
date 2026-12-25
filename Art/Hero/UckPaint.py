@@ -222,6 +222,8 @@ c = c * (1 - pits[:, None] * np.array([.10, .16, .18]))
 c = c * (.965 + .07 * rough(.42, 60.))[:, None] * (.97 + .06 * rough(1.3, 7.))[:, None]
 c = mix(c, c.mean(1, keepdims=True) * np.array(SKIN) / np.mean(SKIN), .45 * (1 - ease(136, 146, row)) * (1 - ease(.5, .8, noise(t.P, .02))))      # one skin above the beard
 c = mix(c, skin * .95, .75 * soft(0, 134, 9, 6.5))
+if who == 'Scout':                          # the shadow of his nose is drawn brown and wide: skin with a trace of beard instead
+    c = mix(c, skin * np.array([1.0, .93, .90]), .80 * np.exp(-(ax / 22) ** 2 - ((row - 149) / 11) ** 4) * face)
 c = mix(c, skin * .86, head * ease(183, 192, row))
 crease = lambda v, w: np.exp(-(v / w) ** 2)
 lines = crease(ax - np.interp(row, [136, 142, 150, 160], [13.4, 16.8, 21, 23]), .9) * band(row, 138, 157, 3) * (.25 + .5 * age)
