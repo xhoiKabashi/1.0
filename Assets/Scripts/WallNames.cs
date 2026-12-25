@@ -4,10 +4,15 @@ using static UnityEngine.Mathf;
 
 // The people on the wall: who stands where, and the name each of them carries.
 public partial class Siege {
-    public const int WallPlaces=6*16;
-    static readonly int[] wallRows={4,2,0,3,1,5},wallColumns={7,3,11,5,9,1,13,15,0,2,4,6,8,10,12,14};
-    // A name takes at most this much of the design width. Two free places apart, all fit.
-    const float TagWidth=120,TagHeight=25,TagTurn=3.5f;
+    public const int WallPlaces=Frame.Places;
+    // The order in which the places fill, row*10+column. The first is yours, above the gate, and any
+    // number of people is spread over the whole castle.
+    static readonly int[] wallOrder={
+        52,8,0,48,14,40,27,22,34,6,42,46,2,20,54,50,25,11,31,36,17,4,38,44,47,
+        10,30,28,7,15,23,3,5,12,13,16,24,26,32,33,35,41,43,51,53,45,1,21,18,37};
+    // A name takes at most this much of the design width: nine fit in a row, so that all fifty are
+    // read at once. Yours is wider, for the crest.
+    const float TagWidth=110,OwnWidth=130,TagHeight=25,TagTurn=3.5f;
     // The name crosses the shins of its owner, clear of the heads in the row below. Your own
     // name leaves room for your crest.
     const float TagRise=29,CrestRoom=36;
@@ -17,13 +22,13 @@ public partial class Siege {
     readonly List<Tag>[] tags=new List<Tag>[6];
     GUIStyle tagStyle;
     bool tagsReady,crowd;
-    // Give a viewer the next free place. The places fill evenly over all six rows.
+    // Give a viewer the next free place.
     bool Enlist(string name){
         int i=posts.Count;if(i>=WallPlaces)return false;
-        int row=wallRows[i%6],col=(wallColumns[i/6]+(i%6)*3)%16;
+        int row=wallOrder[i]/10,col=wallOrder[i]%10;
         var a=new Actor(world,i%5==1?"Veteran":i%3==2?"Hood":"Bow",.776f+.042f*(i%3));
         a.root.position=Frame.Slot(row,col);
-        a.root.rotation=Quaternion.Euler(0,180+(col-7)*3+12*Sin(i*2.87f),0);
+        a.root.rotation=Quaternion.Euler(0,180+(Frame.Columns[row][col]-540)*.048f+12*Sin(i*2.87f),0);
         var p=new Archer{a=a,name=name,given=name,row=row};
         posts.Add(p);ranking.Add(p);tagsReady=false;return true;
     }
@@ -46,16 +51,17 @@ public partial class Siege {
     void Fit(Tag tag){
         float extra=tag.owner==posts[0]?12+CrestRoom:12;
         float Wide(string s,int size){tagStyle.fontSize=size;return tagStyle.CalcSize(new GUIContent(s)).x+extra;}
+        float most=tag.owner==posts[0]?OwnWidth:TagWidth;
         string s=Plain(tag.owner.name);tag.size=21;
-        while(tag.size>18&&Wide(s,tag.size)>TagWidth)tag.size--;
-        if(Wide(s,tag.size)>TagWidth){
+        while(tag.size>18&&Wide(s,tag.size)>most)tag.size--;
+        if(Wide(s,tag.size)>most){
             var parts=new System.Globalization.StringInfo(s); // never cut a letter or an emoji in half
             for(int n=parts.LengthInTextElements-1;n>0;n--){
                 s=parts.SubstringByTextElements(0,n).TrimEnd()+"…";
-                if(Wide(s,tag.size)<=TagWidth)break;
+                if(Wide(s,tag.size)<=most)break;
             }
         }
-        tag.text=s;tag.box.width=Min(TagWidth,Wide(s,tag.size));tag.box.height=TagHeight;
+        tag.text=s;tag.box.width=Min(most,Wide(s,tag.size));tag.box.height=TagHeight;
     }
     // Slide neighbours apart. Returns the longest way a name had to move.
     static float Spread(List<Tag> line){
@@ -129,6 +135,7 @@ public partial class Siege {
                     Debug.LogError("Wall names regression: outside the clear area "+a.text+" "+a.box);
                 foreach(var mask in BattleLayout.Masks)if(mask.Overlaps(a.box))Debug.LogError("Wall names regression: covered "+a.text);
                 bool seen=false;for(float s=0;s<TagTurn*2;s+=.1f)seen|=TagAlpha(a,row,s)>.99f;
+                if(a.turn>=0)Debug.LogError("Wall names regression: not always shown "+a.text);
                 if(!seen)Debug.LogError("Wall names regression: never shown "+a.text);
                 for(int j=0;j<i;j++)if((line[j].turn<0||line[j].turn==a.turn)&&line[j].box.Overlaps(a.box))
                     Debug.LogError("Wall names regression: overlap "+a.text+" / "+line[j].text);

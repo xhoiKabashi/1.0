@@ -5,7 +5,23 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 public static class Frame {
-    public static readonly int[] Rows={713,777,841,905,969,1033};
+    // Where the people of the castle stand: six rows from the back to the front, on the map 20 above
+    // their feet, and the x of everybody in each row. Art/Castle.py builds the castle round the same numbers.
+    public static readonly int[] Rows={721,783,846,908,971,1033};
+    public static readonly int[][] Columns={
+        new[]{86,184,297,411,524,638,751,865,994}, // the covered gallery
+        new[]{86,216,329,443,556,670,783,897,994}, // the terrace before the keep
+        new[]{86,184,297,411,524,638,751,865,994}, // the courtyard
+        new[]{86,216,329,443,556,670,783,897,994},
+        new[]{86,196,304,414,522,632,746,862,994}, // the four front towers, and the courtyard between them
+        new[]{200,306,518,622,857}                 // the front wall
+    };
+    public const int Places=50;
+    // The height of the floor there. The first and the last of a row stand on the side walls.
+    static float Deck(int row,int col){
+        bool edge=col==0||col==Columns[row].Length-1;
+        return row switch{5=>5.12f,4=>edge||col==3||col==6?6.86f:4.2f,_=>edge?6.4f:row==0?6.7f:row==1?5.6f:4.2f};
+    }
     public static readonly Vector2[] Guide={new(812,1985),new(800,1905),new(745,1830),new(617,1765),new(525,1690),new(621,1610),new(718,1535),new(774,1475),new(783,1420),new(754,1372),new(692,1324),new(633,1280),new(592,1247),new(570,1221)};
     public const float Pitch=31.176915f;
     // The battle view looks this much lower on the map: the wall ends just under the panel and
@@ -14,8 +30,7 @@ public static class Frame {
     public static Vector3 At(float x,float y,float h=0)=>new((x-540)/36,h,(1221-y-Pitch*h)/18);
     public static Vector2 Project(Vector3 v)=>new(540+36*v.x,1221-Lift-18*v.z-Pitch*v.y);
     public static Vector3 Slot(int row,int col){
-        float u=59+63*col+15*(row%2);
-        return At(u+Clamp(.08f*(u-540),-24,24),Rows[row]+20,5.12f+(5-row)*.79f);
+        return At(Columns[row][col],Rows[row]+20,Deck(row,col));
     }
     public static Rect Fit(Rect r){
         float s=Min(r.width/1080,r.height/1920);

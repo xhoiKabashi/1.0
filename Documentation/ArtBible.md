@@ -219,9 +219,9 @@ its colour resolves.
 
 ### 4.1 Crimson defenders — 42 archers on the wall
 
-- **Current.** 42 of 96 sockets are filled (`Frame.Rows` 658, 734, 807, 883, 958, 1033; 16 columns
-  at 63 px pitch, 15 px row stagger, 0.79 m depth step). Roles cycle `Bow` / `Hood` (i%3==2) /
-  `Veteran` (i%5==1); scale 0.776–0.860. They face out over the road (yaw 180° ± (col−7)·3 +
+- **Current.** 42 of 50 places are filled (`Frame.Rows` 721, 783, 846, 908, 971, 1033; x in
+  `Frame.Columns`; the castle round them is `Art/Castle.py`). Roles cycle `Bow` / `Hood` (i%3==2) /
+  `Veteran` (i%5==1); scale 0.776–0.860. They face out over the road (yaw 180° + (x−540)·0.048 +
   12·sin(i·2.87)); the player is `posts[0]`.
 - **Colour.** `#A1262A` wool (authored `#621221`; Veteran plum `#512335` maps to the same dye),
   `#BA3B34` silk (from `#901E22`/`#7B1721`), `#A12D30` chest band 1.42<y<1.93, `#8E2228` below
@@ -341,7 +341,7 @@ callout; keep the plume in frame and the feet on the road.
   18 px per metre along road z, 31.18 px per metre of height. The wall runs across mid-screen, the
   town, keep and ridges stack above it, the road sweeps up from bottom-left to the gate, and
   foreground trees and rocks frame the lower corners.
-- **Guide points.** 14-point road guide from `(300, 1916)` to `(570, 1221)`; 96 sockets (6×16);
+- **Guide points.** 14-point road guide from `(300, 1916)` to `(570, 1221)`; 50 places (`Frame.Columns`);
   gate at `(570, 1221)`; the player's leader crest sits over `posts[0]`.
 - **Rules.** Keep the gate near x 570 and the wall band readable; keep the S-curve of the road
   visible; keep the right 360 px column and top 190 px free for HUD; F5 inspection and the follow
@@ -439,7 +439,7 @@ Panel/Notice/Pause/Wall leaves the fitted screen, overlaps any mask, or breaks: 
 `PauseToggle` leaves the Panel. Keep those invariants when touching the rects — the build checks
 them.
 
-**F1** (`Hud.Guide`) draws the five masks, the 14 road-guide gems, the 96 socket gems (cyan), and
+**F1** (`Hud.Guide`) draws the five masks, the 14 road-guide gems, the 50 place gems (cyan), and
 the gold wall bracket at x 498–642, y 1085–1230. Use it as the layout authority.
 
 ### 6.3 Combat panel

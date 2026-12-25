@@ -12,6 +12,7 @@ KERB=(3.44,3.80)   # inner and outer face
 DITCH=-.42
 BANK=5.3           # where the lawn begins
 WATER=-.60
+MOAT=-2.35         # its middle, in front of the castle wall; the bridge is in Castle.py
 mason=random.Random(1405)
 def ease(a,b,v):
     t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)
@@ -60,7 +61,8 @@ def height(x,y,d):
     if d>KERB[1]:
         s=brook.dist(x,y)
         if s<2.2:h+=(-1-h)*(1-ease(.6,2.2,s))
-    return h
+    # The moat runs under the bridge, so it cuts through the road as well.
+    return h+(-1.15-h)*(1-ease(1.1,1.45,abs(y-MOAT)))
 def ground(x,y):return height(x,y,dist(x,y))
 def lawn(x,y):
     # The hillside mesh south of -43 is pulled out eightfold by ArtDirection.cs.
@@ -68,13 +70,13 @@ def lawn(x,y):
     r=dist(x,v);return r,height(x,v,r)
 def wet(x,y,r=0):
     """Is a plant or rock of this radius in the way of the ditch or the stream?"""
-    return lawn(x,y)[0]<BANK-.35+r or brook.dist(x,y)<1.75+r
+    return lawn(x,y)[0]<BANK-.35+r or brook.dist(x,y)<1.75+r or abs(y-MOAT)<1.55+r
 def pigment(x,y,d):
     """The Road attribute: where the shader paints earth or grass. It is the distance to the middle
     of the road, bent so that the stream has bare banks and the lawn meets the kerb at the gate."""
     if d<=KERB[0]:return d
     d+=1.5*(1-ease(-2.8,-5.2,y))
-    return min(d,4.35+1.1*max(0,brook.dist(x,y)-.95))
+    return min(d,4.35+1.1*max(0,min(brook.dist(x,y)-.95,abs(y-MOAT)-1.3)))
 def hillside():
     """Coarse lawn, with fine points along the road and the stream. Returns the Road attribute."""
     points=[];taken=set()
@@ -93,9 +95,13 @@ def hillside():
             for sign in (-1,1) if off else (1,):
                 p=brook.place(s*.35,off*sign)
                 if abs(p.x)<32 and dist(p.x,p.y)>5.8 and brook.dist(p.x,p.y)>off-.03:put(p.x,p.y,.09)
+    for i in range(178):
+        for off in (0,.6,1.1,1.27,1.45,1.6):
+            for sign in (-1,1) if off else (1,):put((i-88.5)*.35,MOAT+off*sign,.09)
     for j in range(168):
         for i in range(nx):
             x=(i-nx/2)*.28+rnd(-.09,.09);y=1.4-.284*j+rnd(-.09,.09)
+            if abs(y-MOAT)<1.75 and abs(x)<31:continue
             if dist(x,y)>5.85 and (brook.dist(x,y)>2.95 or abs(x)>31.8):points.append(Vector((x,y)))
     # Outside a bend the fine rows fan out; fill what they leave open.
     near=KDTree(len(points))
@@ -117,6 +123,11 @@ def hillside():
         if abs(mid.x)>31 or dist(mid.x,mid.y)<KERB[0]+.1:last=None;continue
         n=pts([(a.x,a.y,WATER),(b.x,b.y,WATER)]);tags.extend((100,100))
         if last is not None:poly((last,last+1,n+1,n),'5d7d80')
+        last=n
+    last=None
+    for i in range(125):
+        x=(i-62)*.5;n=pts([(x,MOAT-1.35,WATER),(x,MOAT+1.4,WATER)]);tags.extend((100,100))
+        if last is not None:poly((last,n,n+1,last+1),'5d7d80')
         last=n
     return tags
 def boulder(out,outline,z0,z1,bevel,c,dome=.0,lean=None,foot=.60):
@@ -182,7 +193,7 @@ def paving():
     lo,hi=reach();s=lo;row=0
     while s<hi:
         deep=mason.uniform(.40,.48);p,way=spot(s,0)
-        if p.y>-1.75:break
+        if p.y>-4.05:break
         wide=3.3 if onbridge(s) else 1.18+.42*noise.noise(Vector((s*.45,2,0)))
         u=-wide+(row%2)*.26
         while u<wide:
@@ -197,14 +208,14 @@ def paving():
     # Setts that have worked loose, half sunk in the earth beside the strip.
     for _ in range(300):
         s=mason.uniform(lo,hi);off=mason.choice((-1,1))*mason.uniform(1.45,3.25);mid,way=spot(s,off)
-        if mid.y>-2.5 or onbridge(s,.3) or abs(abs(off)-1.74)<.3:continue
+        if mid.y>-4.15 or onbridge(s,.3) or abs(abs(off)-1.74)<.3:continue
         a=mason.uniform(0,pi);w=mason.uniform(.12,.40)
         boulder(out,slab(mid,Vector((cos(a),sin(a))),w*1.2,w,.16),-.12,mason.uniform(-.012,.004),.04,mason.choice(setts),.008)
     # Kerb stones, a few of them pushed out of line.
     for sign in (-1,1):
         for s,a,b in walk(lo,hi,sign*sum(KERB)/2,lambda:mason.uniform(.62,1.02)):
             mid=(a+b)/2;way=(b-a).normalized();side=Vector((way.y,-way.x))
-            if mid.y>-1.7:break
+            if mid.y>-4.25:break
             if onbridge(s+.4,-.1):continue
             mid+=side*mason.uniform(-.025,.025);way=(way+side*mason.uniform(-.05,.05)).normalized()
             boulder(out,slab(mid,way,(b-a).length-.035,KERB[1]-KERB[0],.03,.12),DITCH-.05,mason.uniform(.115,.175),.05,mul(mason.choice(hewn),mason.uniform(.94,1.05)),.012)

@@ -128,118 +128,6 @@ def ivy(x,y,z,r):
             w=rnd(.066,.189)
             lump(u,y+rnd(-.07,.07),z-k*.18,w,w*.72,w,green,4)
 exec((ROOT/'Art/Nature.py').read_text(encoding='utf8'))
-# Foundation and stepped terraces. The rows match Frame.Rows in Valley.cs.
-ys=[713,777,841,905,969,1033]
-# The archers' wall. They stand at fixed places (Frame.Slot) with a name under each of them, so
-# this is a quiet backdrop: a light walk, a darker plain face, and merlons only where the outline
-# of the castle shows, along the front and on the wall behind the top row.
-def worn(c,x,z,t=1):
-    return mul(c,t*(.985+.03*noise.noise(Vector((x*.21,z*.5,4)))))
-def slots(row):
-    out=[]
-    for col in range(16):
-        u=59+63*col+15*(row%2);out.append((u+min(24,max(-24,.08*(u-540)))-540)/36)
-    return out
-def gaps(row):
-    v=slots(row);step=v[8]-v[7]
-    return [v[0]-step*.5]+[(a+b)/2 for a,b in zip(v,v[1:])]+[v[-1]+step*.5]
-face=['a88f72','a48b6e']
-for row in range(6):
-    group('Ramparts / Terrace %02d'%(row+1))
-    z=5.12+(5-row)*.79
-    y=(1221-ys[row]-20-31.176915*z)/18
-    front=y-.76;rear=y+2.08
-    block(0,(front+rear)/2,z-.49,33,rear-front,.922,'8d765d')
-    course(-16.5,16.5,front+.10,z-.47,.5,.70,face,2.9,.012)
-    for j in range(2):course(-16.5,16.5,front+.98+j*1.02,z-.085,1.01,.17,stone,2.6,.012,.004)
-    if row==5:
-        course(-16.5,16.5,front,z-.02,.74,.24,cap,2.8,.02,.01)
-        for x in gaps(row):
-            if abs(x-.83)<2.5:continue
-            block(x,front,z+.42,.98,.62,.70,stone[0],.05)
-            block(x,front,z+.83,1.10,.74,.15,cap[0],.04)
-    else:
-        course(-16.5,16.5,front,z-.05,.62,.24,cap,2.8,.02,.01)
-    if row==0:
-        for k in range(2):course(-16.5,16.5,rear+.05,z+.36+k*.66,.6,.65,stone,2.4,.02)
-        course(-16.5,16.5,rear+.02,z+1.42,.8,.17,cap,2.8,.02,.01)
-        for k in range(-8,9):
-            block(k*1.95,rear+.02,z+1.86,1.12,.6,.74,stone[0],.05)
-            block(k*1.95,rear+.02,z+2.29,1.24,.72,.14,cap[0],.04)
-def tower(x,y,r,base,top):
-    # A round flanking tower in coursed stone, slightly battered at the foot.
-    beam((x,y,base-.4),(x,y,top),r*.93,'65594f',n=20)
-    n=round(2*pi*r/1.7);rows=round((top-base)/.95)
-    for j in range(rows):
-        z=base+(j+.5)*(top-base)/rows;flare=r*(1+.12*max(0,1-j/5))
-        for k in range(n):
-            a=(k+(.5 if j%2 else 0))*2*pi/n
-            c=stone
-            block(x+cos(a)*flare,y+sin(a)*flare,z,2*pi*flare/n-.03,.42,(top-base)/rows-.025,worn(choice(c),a*3+x,z),.04,a+pi/2)
-    m=round(2*pi*r/.62)
-    for k in range(m):
-        a=k*2*pi/m
-        block(x+cos(a)*(r+.18),y+sin(a)*(r+.18),top-.12,.26,.5,.3,worn(stone[0],a,top,.9),.04,a+pi/2)
-    R=r+.34
-    for k in range(m//2*2):
-        a=k*2*pi/(m//2*2);block(x+cos(a)*R,y+sin(a)*R,top+.14,2*pi*R/(m//2*2)-.02,.52,.24,worn(cap[0],a,top),.04,a+pi/2)
-    for k in range(9):
-        a=(k+.5)*2*pi/9
-        block(x+cos(a)*R,y+sin(a)*R,top+.60,1.02,.46,.72,worn(stone[0],a,top),.06,a+pi/2)
-        block(x+cos(a)*R,y+sin(a)*R,top+1.0,1.12,.56,.13,worn(cap[0],a,top),.04,a+pi/2)
-    for k in range(4):
-        a=-pi/2+(k-1.5)*.62
-        block(x+cos(a)*r*1.10,y+sin(a)*r*1.10,base+(top-base)*(.66 if k%2 else .42),.17,.10,.92,'2e2730',0,a+pi/2)
-group('Gate / Coursed limestone')
-cx=30/36
-for s in [-1,1]:
-    a,b=sorted([cx+s*2.08,19*s])
-    block((a+b)*.5,1.126,2.488,b-a,1.85,5.02,'856653')
-    for j in range(9):course(a,b,.237,j*.555+.278,.659,.555,slate if j<2 else stone,rnd(1.06,1.69))
-    course(a,b,.18,.368,.94,.74,slate,1.7,.06)
-    for k in range(3):
-        block(cx+s*2.374,-.24,k*.857+.431,.638,.61,.849,cap,.05)
-    block(cx+s*2.37,-.29,.234,.83,.8,.48,slate,.034)
-    block(cx+s*2.37,-.285,2.55,.824,.753,.26,cap,.045)
-    for j in range(4):
-        x=cx+s*(3.45+3.29*j)
-        if j in (0,2):slit(x,-.179,2.84,.27,1.183)
-        if j==1:ivy(x+.9,-.494,4.7,1.32)
-block(cx,.302,4.876,4.4,.838,.459,'876852')
-for j in range(24):
-    a=pi*j/24;b=pi*(j+1)/24
-    panel([(cx+2.016*cos(a),-.174,2.516+2.016*sin(a)),(cx+2.016*cos(b),-.174,2.516+2.016*sin(b)),(cx+2.016*cos(b),-.174,5.07),(cx+2.016*cos(a),-.174,5.07)],stone)
-arch(cx,-.176,2.491,1.992,.614,.429)
-arch(cx,-.21,2.501,1.922,.095,.244,23)
-for j in range(5):block(cx,-.62-j*.31,.025,4.13,.304,.1,slate,.02)
-for s in [-1,1]:
-    group('Gate / Forward bastion '+('East' if s==1 else 'West'))
-    tower(16.7*s,3.6,2.35,-.1,8.6)
-    # Open like the front one: the picture ends just inside, and a roof here showed only as a cut-off orange patch.
-    tower(16.9*s,10.6,2.2,3,11.6)
-    for j,x in enumerate([cx+s*5.462,14.5*s]):
-        depth=1.72 if j==0 else 2.43;w=2.76 if j==0 else 3.69;h=5.19 if j==0 else 6.34
-        block(x,-depth*.406,h*.5,w-.23,depth+.179,h,'8c7159')
-        for k in range(9):
-            end=depth+.2
-            course(x-w*.5,x+w*.5,-depth+.098,h*(k+.5)/9,.43,h/9,stone if k>=2 else slate,1.02,.036)
-            for side in [-1,1]:
-                block(x+side*(w*.5-.081),-depth*.42,h*(k+.5)/9,.22,depth*1.134,h/9-.012,stone,.029)
-        block(x,-depth*.44,.28,w+.4,depth*1.37,.61,slate,.079)
-        block(x,-depth*.44,.63,w+.21,depth*1.29,.17,cap,.036)
-        for k in [-1,0,1]:
-            block(x+k*(w/2-.272),-depth-.076,h-.6,.346,.699,.843,stone,.06)
-        block(x,-depth*.52,h-.138,w+.526,depth*1.41,.328,cap,.049)
-        for k in [-1,1]:merlon(x+k*(w*.43),-depth+.052,h)
-        if j:merlon(x,-depth,h)
-        flag(x,-depth-.565,h-.273,1.71 if not j else 2.26,3.72 if not j else 4.253)
-        ivy(x-s*w*.43,-depth-.341,h-.336,1.34)
-    course(*sorted((cx+s*2.6,cx+s*13.4)),-.33,4.86,.78,.17,cap,1.7,.04,.01)
-    x=cx+3.014*s
-    beam((x,-.12,1.7),(x,-.884,2.62),.091,timber)
-    beam((x,-.88,2.39),(x,-.88,2.74),.141,iron,.281)
-    for i in range(5):
-        beam((x+rnd(-.1,.1),-.89,2.703),(x+rnd(-.23,.23),-.88,3.24+rnd(-.12,.18)),.149,choice(['ffaf20','ffed7a','ff781a']),.01)
 def roof(w,d,z,h):
     # Overlapping clay tile courses with ridge caps.
     w=w/2+.34;d=d/2+.34
@@ -283,50 +171,14 @@ def cypress(x,y,z,h):
     for k in range(5):
         w=h*(.119-.014*k)
         lump(x+rnd(-.1,.1),y,z+h*(.329+k*.121),w,w,h*.227,pine,7,.259)
+exec((ROOT/'Art/Castle.py').read_text(encoding='utf8'))
 group('Town / Upper quarter')
-block(0,24,3.95,63,15.7,8.6,'a48f71')
+block(0,27.3,3.95,63,13.4,8.6,'a48f71')
 for x in range(-30,32,5):
     for j in range(2):
-        house(x+rnd(-.81,.7),19.9+j*6,7.507,rnd(3.8,5.35),rnd(3.18,4.53),rnd(2.5,4.665)+1.03*j,rnd(-.38,.38))
-for i in range(36):cypress(rnd(-26,26),choice([17.31,22.52,28.4]),8.3,rnd(3.41,6.578))
-for x,y,h,w,yaw in [(8.58,20.89,9.4,5.69,-.195),(-10.965,23.041,6.18,4.66,.206)]:
-    group('Keep / Gallery '+str(x));orient(x,y,8.436,yaw)
-    block(0,0,h*.5,w,w,h,stone,.105)
-    for k in range(10):
-        course(-w*.5,w*.5,-w*.5, k*.511+.26,.21,.52,stone,1,.031)
-    for s in [-1,1]:
-        slit(s*w*.283,-w/2-.134,3.381,.412,1.11)
-        block(0,s*w*.32,h-3.2,w+.21,.346,.92,shade)
-        if x>0:slit(s*w*.301,-w/2-.043,6.128,.489,1.348)
-    block(0,0,h-1.939,w+.927,w+.927,.43,timber,.065)
-    block(0,0,h-.919,w+.41,w+.41,1.773,shade)
-    for side in [-1,1]:
-        for j in range(7):
-            u=(w+.726)*(j-3)/6
-            for axis in range(2):
-                def swap(v,z):return (u,v,z) if axis==0 else (v,u,z)
-                v=side*(w+.687)/2
-                block(*swap(v,h-.93),.166,.17,1.886,timber,.023)
-                beam(swap(v*.81,h-2.973),swap(v*1.059,h-1.88),.113,timber,n=5)
-                if j<6:
-                    a=Vector(swap(v,h-1.81));b=Vector(swap(v,h-1.24))
-                    b[axis]+=(w+.726)/6
-                    beam(a,b,.066,'b36d37',n=5)
-        for z in [h-1.286,h-.153]:
-            block(0,side*(w+.75)*.5,z,w+1.02,.18,.178,timber)
-            block(side*(w+.75)*.5,0,z,.18,w+1.02,.18,timber)
-    flag(0,-w*.5-.654,h-1.342,2.164,h*.669)
-    top=w*.557
-    roof(w+.73,w+.73,h,top)
-    z=h+top
-    beam((0,0,z),(0,0,z+2.807),.071,timber)
-    lump(0,0,z+2.77,.145,.145,.159,brass)
-    group('Pennant / '+str(x));orient(x,y,8.436,yaw)
-    for i in range(22):
-        def knot(j,k):
-            t=j/22
-            return (-t*3.64,.244*sin(7*t),z+2.59-.19*t+.137*sin(7*t)-k*(1.062-.684*t**3))
-        panel([knot(i,0),knot(i+1,0),knot(i+1,1),knot(i,1)],red)
+        if 2<x<16:continue # the keep stands here
+        house(x+rnd(-.81,.7),23.4+j*6,7.507,rnd(3.8,5.35),rnd(3.18,4.53),rnd(2.5,4.665)+1.03*j,rnd(-.38,.38))
+for i in range(36):cypress(rnd(-26,1.5),choice([21.4,25.9,31.5]),8.3,rnd(3.41,6.578))
 # Ridge lines. Each ridge extends behind town and around the sides of the valley.
 for row in range(3):
     group('Range / Ridge '+str(row))
@@ -373,11 +225,13 @@ group('Pass / Hillside')
 landtags=hillside()
 paving()
 landscape()
+flanks(puffs['Pass / Pines'])
 out=grow('Pass / Meadow')
 patches=noise.noise
 for j in range(13500):
     x=shape.uniform(-21,21);y=shape.uniform(-66,-.6);r,z=lawn(x,y)
     verge=4.9<r<6.3 or brook.dist(x,y)<2.6
+    if abs(y-MOAT)<1.5+shape.uniform(-.1,.2):continue
     if r<4.95+shape.uniform(-.3,.3) or brook.dist(x,y)<1.45+shape.uniform(-.2,.3):continue
     if not verge and patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))<.02:continue
     if verge and shape.random()<.45:continue
@@ -387,7 +241,7 @@ for j in range(13500):
 dice,shape=shape,random.Random(2207)
 for j in range(9500):
     x=shape.triangular(-17,17,0);y=shape.uniform(-46,-1);r,z=lawn(x,y)
-    if r<5.2 or brook.dist(x,y)<1.7 or patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))>.06:continue
+    if abs(y-MOAT)<1.55 or r<5.2 or brook.dist(x,y)<1.7 or patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))>.06:continue
     tuft(out,x,y,z,shape.uniform(.13,.30),shape.randint(4,6),'52662f',shape.choice(['7d9148','8a9c52','728a42','96994f']))
 shape=dice
 # A few poppies and daisies in small companies.
@@ -412,9 +266,9 @@ def barrel(x,y,r):
     for h,t in [(.16,.92),(.89,1.044),(1.76,.962)]:
         beam((x,y,z+h*r),(x,y,z+(h+.14)*r),r*t,iron,n=12)
     beam((x,y,z+1.856*r),(x,y,z+1.947*r),r*.81,'a15f30',n=12)
-for x,y in [(-7.61,-4.44),(-6.416,-4.32),(-7.54,-5.68),(10.18,-3.474),(10.88,-4.606)]:
+for x,y in [(-7.61,-4.94),(-6.416,-4.82),(-7.54,-6.18),(9.98,-4.574),(10.68,-5.706)]:
     barrel(x,y,.589)
-for x,y,a in [(-9.34,-5.52,.235),(-8.79,-6.86,-.082),(11.5,-5.582,.127)]:
+for x,y,a in [(-9.34,-6.02,.235),(-8.79,-7.36,-.082),(11.6,-5.182,.127)]:
     orient(x,y,ground(x,y)+.626,a)
     block(0,0,0,1.36,1.23,1.26,timber,.017)
     for s in [-1,1]:
@@ -426,8 +280,8 @@ for x,y,a in [(-9.34,-5.52,.235),(-8.79,-6.86,-.082),(11.5,-5.582,.127)]:
 out=grow('Town / Cypress garden')
 for i in range(26):
     x=i*2.05-26+shape.uniform(-.7,.7)
-    spruce(out,x,24.4+3*shape.random(),6.2,shape.uniform(6.4,9.6),9,7)
-for x,y,h in [(-6.4,17.7,5.3),(4.42,17.7,6),(-13.96,18.4,5.1),(14.3,18,5.3),(-3.1,22.3,6.3),(5.81,22.5,7.4)]:
+    spruce(out,x,28.2+3*shape.random(),6.2,shape.uniform(6.4,9.6),9,7)
+for x,y,h in [(-6.4,21.4,5.3),(2.6,21.6,5.4),(-15.6,21.6,5.1),(15.2,22,5.3),(-3.1,25.8,6.3)]:
     oak_tree(out,x,y,8.2,h)
 def material():
     m=bpy.data.materials.new('Local stone, enamel & cloth')
@@ -477,7 +331,7 @@ cam=bpy.data.cameras.new('Review');cam.type='ORTHO';cam.ortho_scale=53.333
 ob=bpy.data.objects.new('Review',cam);scene.collection.objects.link(ob)
 ob.location=(0,14.5-80*.8660254,40);ob.rotation_euler=(math.radians(60),0,0);scene.camera=ob
 scene.render.resolution_x=1080;scene.render.resolution_y=1920
-for area in bpy.context.screen.areas:
+for area in (bpy.context.screen.areas if bpy.context.screen else []):
     if area.type=='VIEW_3D':
         sp=area.spaces.active
         sp.shading.color_type='VERTEX';sp.shading.show_cavity=True

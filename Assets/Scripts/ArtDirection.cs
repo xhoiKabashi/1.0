@@ -177,11 +177,10 @@ public sealed partial class Valley {
                 if(walls && c.r<c.g*1.5f && c.b>.29f*c.r){
                     float l=c.grayscale;
                     float terrace=SmoothStep(0,1,InverseLerp(4.15f,5.15f,p.y));
-                    c=Color.Lerp(c,new Color(1.02f*l,1.005f*l,.985f*l,c.a),.74f);
-                    c=Color.Lerp(c,new Color(.819f,.789f,.76f,c.a),.18f*terrace);
+                    c=Color.Lerp(c,new Color(1.02f*l,1.005f*l,.985f*l,c.a),.5f);
                     f*=1.04f+.072f*terrace;
                     f*=.82f+.18f*SmoothStep(0,1,InverseLerp(0,2.38f,p.y));
-                }else if(c.r>c.g*1.42f && c.g>.16f && c.b<.33f){
+                }else if(!walls && c.r>c.g*1.42f && c.g>.16f && c.b<.33f){
                     // Sun-baked clay rather than signal orange.
                     c=Color.Lerp(c,new Color(.68f,.35f,.26f,c.a),.45f);
                 }
