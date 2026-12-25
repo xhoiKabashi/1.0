@@ -5,9 +5,9 @@ blender -b -P Art/Hero/UckPaint.py -- Leader       (or Rifleman, Veteran, Scout,
 Reads   Library/Hero/Uck<name>Parts.blend, Art/Source/Uck-sheet.jpg and Art/Flag/al.svg
 Writes  Library/Hero/Uck<name>.blend and Assets/StreamingAssets/Hero/Uck<name>{Albedo,Normal,Mask}.png
 
-Art/Source/Uck-sheet.jpg shows each man only 200 pixels high, too few to lay on all of him. His face
-comes from there, from the front and from the side, and gets the finer half painted over it: eyes,
-hairs, pores and wrinkles. The rest is painted here in the colours of the sheet. The badges carry the eagle of the flag, as on
+Art/Source/Uck-sheet.jpg shows each man only 200 pixels high. It is enlarged and laid on his face,
+clothes and gear, from the front, the side and the back. The finer half is painted over it: eyes,
+hairs, pores, weave and seams. Hands, hats and rifle are painted here in the colours of the sheet. The badges carry the eagle of the flag, as on
 the castle's defenders, and no letters: the game is streamed. Keep it so.
 """
 import bpy, sys, numpy as np
@@ -36,30 +36,75 @@ DRAWN = {'Leader': ((89., 95.2, 100.6, 107.2), 268., 9.9, (311.8, 317.2, 321.5, 
          'Recon': ((88.8, 95.2, 98.4, 103.6), 1184., 9.3, (311.5, 317.2, 320.5, 326.6), 1169.5, 1184.8)}[who]
 
 
-def drawn_face():
-    """The face on the sheet laid on the head, and how much of it lies there."""
+def page():
+    """The model sheet as an array of colours."""
     img = bpy.data.images.load(str(root / 'Art/Source/Uck-sheet.jpg'))
     w, h = img.size
-    page = np.empty(w * h * 4, np.float32)
-    img.pixels.foreach_get(page)
-    page = page.reshape(h, w, 4)[::-1, :, :3].copy()
+    a = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(a)
+    return a.reshape(h, w, 4)[::-1, :, :3].copy()
+
+
+def enlarged(sheet, left, right, top, bottom, big, sharp):
+    """A piece of the sheet, enlarged, without page and outline: a function of column and row on the sheet."""
+    rr, cc = np.mgrid[0:int((bottom - top) * big), 0:int((right - left) * big)].astype(np.float32) / big
+    cut = cubic(sheet, (cc + left).ravel(), (rr + top).ravel()).reshape(rr.shape + (3,)).astype(np.float32)
+    empty = np.median(sheet[:, :30].reshape(-1, 3), 0)
+    cut = grown_out(cut, np.abs(cut - empty).max(2) > .16)
+    soft = cut
+    for d in (3, 3, 3, 3):                      # a little sharper than the enlargement
+        soft = (soft + sum(np.roll(soft, k, a) for k in (d, -d) for a in (0, 1))) / 5
+    cut = np.clip(cut + sharp * (cut - soft).mean(2, keepdims=True), 0, 1)
+    return lambda u, v: cubic(cut, (np.clip(u, left + 1, right - 1) - left) * big, (np.clip(v, top + 1, bottom - 1) - top) * big)
+
+
+def drawn_face():
+    """The face on the sheet laid on the head."""
     front, mid, half, flank, brow_, ear_ = DRAWN
-    big = 8                                     # enlarge first, so that the ink outline can be taken off finely
     out = []
     for rows, left, right, u in ((front, mid - 22, mid + 22, mid + x * half / 42.5), (flank, brow_ - 8, ear_ + 18, brow_ + (66 - z) * (ear_ - brow_) / 73)):
-        top = rows[0] - 22
-        rr, cc = np.mgrid[0:50 * big, 0:int((right - left) * big)].astype(np.float32) / big
-        cut = cubic(page, (cc + left).ravel(), (rr + top).ravel()).reshape(rr.shape + (3,)).astype(np.float32)
-        empty = np.median(page[:, :30].reshape(-1, 3), 0)
-        cut = grown_out(cut, np.abs(cut - empty).max(2) > .16)
-        soft = cut
-        for d in (3, 3, 3, 3):                  # a little sharper than the enlargement
-            soft = (soft + sum(np.roll(soft, k, a) for k in (d, -d) for a in (0, 1))) / 5
-        cut = np.clip(cut + .55 * (cut - soft).mean(2, keepdims=True), 0, 1)
         v = np.interp(row, [114 - 80, 114, 146.5, 159, 189, 189 + 40], [rows[0] - 80 / 4.7, *rows, rows[3] + 40 / 4.7])
-        out.append(cubic(cut, (np.clip(u, left + 1, right - 1) - left) * big, (v - top) * big))
+        out.append(enlarged(SHEET, left, right, rows[0] - 22, rows[0] + 28, 8, .55)(u, v))
     turned_ = ease(.50, .82, np.abs(nx)) * (1 - ease(44, 60, z))
     return mix(out[0], out[1], np.maximum(turned_, ease(12, 0, z))).astype(np.float32)
+
+
+# The figures on the sheet: the middle column of each man, the ground in the three views, and the size of a pixel
+COLUMN = {'Leader': 268., 'Rifleman': 497., 'Veteran': 726., 'Scout': 955., 'Recon': 1184.}[who]
+GROUND = {'front': 273., 'side': 496., 'back': 720.}
+PIXEL = 4.69
+# His belt sits lower on the sheet and his legs are shorter: straps, neckline, pouches, belt, hem, straps on the
+# thigh, knee and trousers, as the row on the model and on the sheet
+ROWS = np.array([(186, 203), (239, 274), (306, 354), (383, 445), (397, 458), (423, 490), (546, 564), (628, 629), (676, 682), (739, 754), (858, 869), (988, 988)], float)
+# The middle of an arm on the sheet, from the shoulder to the cuff: columns from his middle, rows above the ground, half the width
+SLEEVE = np.array([(20., 151.8, 10.5), (29.8, 146., 9.7), (46.2, 134., 7.3), (58.2, 125.8, 6.8), (70.7, 116., 4.6)])
+
+
+def drawn_clothes():
+    """Clothes and gear from the three views of the sheet, and how well each place is seen there."""
+    look = {k: enlarged(SHEET, COLUMN - 88, COLUMN + 88, g - 205, g + 3, 6, .9) for k, g in GROUND.items()}
+    v = (988 - np.interp(row, *ROWS.T)) / PIXEL
+    u = np.sign(x) * np.minimum(ax, np.where(row < 560, 111, 200)) * np.where(leg, 1.04, 1.) / PIXEL
+    ahead_ = ease(-.12, .12, nz)
+    flat = mix(look['back'](COLUMN - u, GROUND['back'] - v), look['front'](COLUMN + u, GROUND['front'] - v), ahead_)
+    flank = look['side'](COLUMN - (z - 15) / PIXEL, GROUND['side'] - v)
+    beside = ease(.55, .80, np.abs(nx)) * (leg & (row > 552))
+    seen = np.where(beside > .5, 1, np.where(trunk & fighter & plain, ease(.22, .50, np.abs(nz)), ease(.04, .26, np.abs(nz))))
+    flat = mix(flat, flank, beside)
+    # An arm is unrolled: half around it lies in the front view and half in the back view.
+    way = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(SLEEVE[:, :2], axis=0).T))])
+    at = np.clip(along, -12, cuff * .94) / cuff * way[-1]
+    d = np.gradient(SLEEVE[:, :2], way, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    mx, my, half, dx, dy = (np.interp(at, way, k) + np.minimum(at, 0) * e for k, e in ((SLEEVE[:, 0], d[0, 0]), (SLEEVE[:, 1], d[0, 1]), (SLEEVE[:, 2], 0), (d[:, 0], 0), (d[:, 1], 0)))
+    over = .86 * np.arctan2(across, np.abs(ahead)) / (np.pi / 2) * half
+    su, sv = np.sign(x) * (mx - dy * over), my + dx * over
+    sleeve_ = mix(look['back'](COLUMN - su, GROUND['back'] - sv), look['front'](COLUMN + su, GROUND['front'] - sv), ease(-6, 6, ahead))
+    k = arm * ease(4, 34, along)
+    return mix(flat, sleeve_, k).astype(np.float32), np.maximum(seen, k)
+
+
+SHEET = page()
 
 
 def rise(height, d=.25):
@@ -109,7 +154,7 @@ def camouflage():
     return put(c, t.tone(.155, .165, .115, .3), blob(.040, 400) > .635)
 
 
-camo, sage = camouflage(), t.tone(.435, .455, .335, .26)
+camo, sage = camouflage() * np.array([.86, .84, .82], np.float32), t.tone(.435, .455, .335, .26)
 plain = who in ('Leader', 'Scout')
 shirt = sage if plain else camo
 col = np.where((trunk | arm)[:, None], shirt, camo)
@@ -132,8 +177,8 @@ col = seam(sleeve & (np.abs(np.arctan2(np.sin(around - 2.75), np.cos(around - 2.
 col = seam(sleeve & (np.abs(along - cuff + 23.5) < 1.1), .50)
 col = seam(sleeve & ((np.abs(along - cuff + 20) < .45) | (np.abs(along - cuff + 3) < .45)) & (np.sin(around * wide_ * 1.6) > -.3), .72)
 col = seam(sleeve & (np.hypot(along - cuff + 11, (np.arctan2(np.sin(around - 1.9), np.cos(around - 1.9))) * wide_) < 2.6), .42)
-web = t.tone(.115, .118, .115, .35) * (.88 + .18 * (np.sin(row * 2.2) > 0))[:, None]
-black = t.tone(.105, .108, .108, .4)
+web = t.tone(.17, .175, .17, .35) * (.88 + .18 * (np.sin(row * 2.2) > 0))[:, None]
+black = t.tone(.205, .212, .205, .4)
 olive = t.tone(.345, .335, .215, .35)
 kit = black if fighter else olive
 col = put(col, (web if fighter else olive * .9), trunk & (np.abs(row - 409) < 14))
@@ -170,6 +215,31 @@ webbing = kit * (.90 + .16 * (np.sin(row * .74) > .2) * (nz < 0))[:, None]
 col = put(col, webbing, vest | belt | holster)
 if who == 'Veteran':
     col = put(col, t.tone(.22, .23, .23) * .8, vest & (np.abs(x) < 3) & (nz > .3) & (row < 388))
+# The drawing over all of this, where it shows the place; the badges, the throat and the soles stay painted
+drawn, seen = drawn_clothes()
+worn = (cloth | vest | belt | holster) & ~throat & ~undershirt & ~(leg & (row > 972))
+red_ = arm * ease(*((1.10, 1.20) if plain else (1.30, 1.42)), drawn[:, 0] / np.maximum(drawn[:, 1], .02))     # badges, and the scout's bare wrists
+drawn = mix(drawn, shirt * .95, red_)
+seen = np.where(vest | belt | holster, seen * .92, seen) * worn * ~badge
+if plain:                                   # page and wrist, blurred into his cuffs, are less green than the shirt
+    seen *= 1 - arm * ease(.80, .90, drawn[:, 2] / np.maximum(drawn[:, 1], .02))
+seen *= 1 - ease(*((.52, .64) if plain else (.70, .80)), drawn.min(1)) * (belt | holster | arm)   # the page beside him
+if fighter:                                 # his pouches are black: what is light there is his shirt
+    seen *= np.where(belt | holster, 1 - ease(.28, .36, drawn.max(1)), 1)
+seen *= np.where(trunk & (ax < 66), ease(204, 226, row), 1)               # his chin hides the collar on the sheet
+if plain:                                   # from behind, the sheet shows the shirt below the belt as camouflage by mistake
+    seen *= np.where(trunk & (row > 420), ease(-.1, .25, nz), 1)
+hang = noise(t.P * np.array([1, 1, .18]) + 5, .075)                         # where nothing is drawn the cloth hangs in soft folds
+col = np.where((cloth & worn & ~boot)[:, None], col * (.80 + .36 * hang)[:, None], col)
+if not plain:
+    col = mix(col, t.tone(.33, .335, .225), .55 * trunk * (row < 226))
+under = col.copy()
+col = mix(col, drawn * (1.0 + .20 * t.AO)[:, None], seen)
+# The finer half again: seams, folds and weave are sharper than the pixels of the sheet
+fine_ = np.clip((under / np.maximum(shirt, .02)).mean(1), .55, 1.1)
+col = np.where((arm | trunk)[:, None] & worn[:, None], col * (1 - .55 * seen * (1 - fine_))[:, None], col)
+weave = .5 + .25 * np.sin(t.P[:, 0] * 5.2 + t.P[:, 1] * 5.2) + .25 * np.sin(t.P[:, 2] * 5.2)
+col = np.where(worn[:, None], col * (.95 + .07 * weave + .05 * (noise(t.P, .9) - .5))[:, None], col)
 gloved = hand & (who in ('Scout', 'Recon'))
 _, bare = fists(t, hand, 'Uck', shirt * .55)
 wrist = np.array([W[0], Y(W[1]), W[2]], float)
@@ -309,8 +379,9 @@ elif who == 'Rifleman':
     q = np.sqrt((x / 45) ** 2 + ((z - 32) / 63) ** 2)
     peak = (z > 33) & (q > .78) & (np.abs(row - 91.5 - .20 * (z - 55) - .006 * x ** 2) < 5) & (oval(47.5, 58.5, 1) > .96)
     hat = (tilt < 104) & (oval(47.5, 58.5, 1) > .955) | (tilt < 80) | peak | (z > 20) & (row < 97)
-    felt = np.where((np.abs(tilt - 87.5) < .9)[:, None], camo * .6, camo)
-    felt = put(felt, camo * .5, peak & (nu < -.3))
+    cap_ = t.tone(.375, .385, .265, .35)
+    felt = np.where((np.abs(tilt - 87.5) < .9)[:, None], cap_ * .6, cap_)
+    felt = put(felt, cap_ * .5, peak & (nu < -.3))
 elif who == 'Scout':
     hat = (tilt < 81) | (tilt < 103.5) & (oval(50.5, 62) > .93)
     felt = t.tone(.125, .13, .135, .3) * (.86 + .22 * np.sin(np.arctan2(x, z) * 44))[:, None]
@@ -353,4 +424,6 @@ skin_ = head & ~hat & ~eye
 tilt_ = slope(.55 * hairs * skin_ - .55 * lines * skin_ - .22 * ease(.55, .8, rough(1.5, 13.)) * (skin_ | bare))
 tilt_ += rise(lambda x, r, z: .55 * noise(np.stack([x, -z, FLOOR - r], 1) * np.array([1, 1, .6]) + 17, .085) * 3) * ((cloth & ~boot & ~throat) * .35)[:, None]
 tilt_ += slope(.45 * fold)
+ink = col @ np.array([.3, .59, .11], np.float32)
+tilt_ += slope(3.2 * ink * worn) * (seen * np.where(plain & (trunk | arm) | vest | belt | holster | boot, 1., .35))[:, None]
 finish(name, t, col, np.clip(tilt_, -.8, .8), metal, gloss, gain, fine)

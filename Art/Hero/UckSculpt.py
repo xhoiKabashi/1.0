@@ -77,7 +77,7 @@ def body(fighter):
         swell = swell + out * box(g.z, -33, 27, 2) * np.maximum(6 * box(row, 634, 706, 2.5), 8 * box(row, 631, 654, 1.5))
         if fighter:
             q = 1 - ((g.x * s - 63) / 41) ** 2 - ((row - 738) / 48) ** 2
-            swell = np.maximum(swell, front * 11 * np.sqrt(np.clip(q, 0, 1)) ** .8)
+            swell = np.maximum(swell, front * 8 * np.clip(q * 2.2, 0, 1) ** .6)
             swell = np.maximum(swell, 3 * np.maximum(box(row, 710, 722, 1.5), box(row, 756, 768, 1.5)))
             if s < 0:
                 swell = np.maximum(swell, 3.2 * np.maximum(box(row - .22 * g.x, 634, 650, 1.5), box(row - .22 * g.x, 682, 698, 1.5)))
@@ -297,7 +297,7 @@ def vest(who):
     front, back = ease(-4, 10, e.z), 1 - ease(-10, 4, e.z)
     base = hull(e, COAT_F, side(COAT_S), 2.35)
     shell = lambda off, area: smax(smax(base - off, area, 2), -(base + 3), 1)       # hollow, so that it costs no hidden faces inside
-    strap = np.maximum(np.abs(ax - 56) - 17, np.maximum(186 - row, row - 262))
+    strap = np.maximum(np.abs(ax - 66) - 19, np.maximum(186 - row, row - 262))
     if who in ('Leader', 'Veteran', 'Scout'):
         arms_ = np.interp(row, [240, 262, 292, 312], [74, 76, 90, 130])
         plate_ = np.maximum(ax - arms_, np.maximum((238 - 12 * back) - row, row - 388))
