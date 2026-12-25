@@ -238,6 +238,13 @@ its colour resolves.
   the waist and dark steel below so the ranks read as stacked red lines against limestone; the
   leader may carry the eagle crest but no unique bright colour.
 
+### 4.1b Skuadra e Lirisë — five UÇK soldiers
+
+- **Models.** `UckLeader` (black beret, beard), `UckRifleman` (field cap, olive chest rig), `UckVeteran` (red beret, grey moustache), `UckScout`
+  (knitted cap) and `UckRecon` (head cloth, open harness): about 30,000 triangles each, one body, AK-47. Only five stand there at a time.
+- **Place.** On two landings in the moat, against the stone of the wall. Camouflage vanishes on grass, so never put them back on the meadow.
+- **Rules.** Red only on the badges and the veteran's beret. The badge is the eagle of the flag, without letters: the game is streamed.
+
 ### 4.2 Blue attackers — Guard, Chief, standard
 
 - **Current.** Three ranks share the lanes: `Guard` (armour, navy cape), `GuardPike` (tall white

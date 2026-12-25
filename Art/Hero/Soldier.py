@@ -1,4 +1,4 @@
-"""What the German and the Ottoman soldier share: measurements of the arms, shapes and brushes.
+"""What the German, the Ottoman and the UÇK soldiers share: measurements of the arms, shapes and brushes.
 
 Both sheets show the side view, the front view and the back view on one page, the arms spread
 downwards. views() in Sheet.py lays them out like the Serb's; rows and columns below are of that.
@@ -15,9 +15,11 @@ VIEWS = {'Nazi': (672, 213, 1104), 'Ottoman': (672, 219, 1097)}
 # The left arm from the shoulder to the wrist: x, row, z, radius. The second to last is the edge of the cuff.
 ARMS = {'Nazi': [(104, 248, -22, 43), (134, 293, -25, 40), (185, 349, -24, 38), (235, 401, -2, 32), (277, 447, 19, 26), (287, 457, 24, 20)],
         'Ottoman': [(102, 252, -19, 43), (134, 296, -20, 42), (190, 358, -18, 36), (225, 395, 0, 29), (264, 437, 20, 22), (274, 448, 25, 19)]}
+ARMS['Uck'] = ARMS['Nazi']      # the squad has the German's build
 ELBOW = 2
 PAGE = 719          # the row of the ground on the page
 SCALE = 1.6
+SOFT = 1024         # texels of the soft maps
 
 
 class Limb:
@@ -266,7 +268,7 @@ def finish(name, t, col, tilt, metal, gloss, gain, fine):
     # Soft maps need fewer texels than the colours, and every soldier of the army loads these.
     for kind in ('Normal', 'Mask'):
         img = bpy.data.images[name + kind]
-        img.scale(1024, 1024)
+        img.scale(SOFT, SOFT)
         img.filepath_raw = str(root / f'Assets/StreamingAssets/Hero/{name}{kind}.png')
         img.save()
     print('saved', clock())

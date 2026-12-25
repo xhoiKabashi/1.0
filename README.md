@@ -52,6 +52,12 @@ Drones fly over the queue. Orange scouts come from wave 2 and blow themselves up
 
 Everything that sets a kind apart is in the table at the top of **Assets/Scripts/Army.cs**. The figures are built by `blender -b -P Art/Armies.py`, which writes `Assets/Resources/Armies.bytes` and leaves `Legends.bytes` alone. They carry no party symbols and no national flags. Press **F4** during a wave to jump to the next army. Run the player with `-armies` to check all seven and save two pictures of each in `Review/Armies`; the older checks still use the first army alone.
 
+## Skuadra e Lirisë
+
+Five UÇK soldiers come at 7,500 points and then every 10,000: squad leader, rifleman, veteran, scout and recon, made from a model sheet. They jump down from the wall onto two timber landings in the moat, three men left of the bridge and two right of it, fire AK-47 bursts from behind sandbags for 12 seconds and leave in smoke. They used to stand in the meadow, behind the TikTok chat. Their damage is unchanged. Press **U** during a wave to call them without points.
+
+The figures are built one by one by `UckSculpt.py`, `UckPaint.py` and `SoldierRig.py` in `Art/Hero` (`blender -b -P Art/Hero/UckSculpt.py -- Leader`, the same for `UckPaint.py`, then `SoldierRig.py -- UckLeader`); `python3 Art/Landing.py` builds the landings. Places, timing and bursts are in **Assets/Scripts/Squad.cs**. The badges show the eagle of the flag and no letters.
+
 ## Isa Boletini and Adem Jashari
 
 Press **I** during a wave for Isa Boletini or **J** for Adem Jashari (Komandanti Legjendar). **F8** selects Skënderbeu. Each shortcut replaces the active human hero and leaves the score unchanged. **F9** toggles slow-motion follow. In **F10** portrait mode, use **I**, **J** or **F8** to inspect any of the three without affecting the match. Drag to orbit and scroll to zoom.

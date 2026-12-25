@@ -3,7 +3,7 @@ using static UnityEngine.Mathf;
 
 // A soldier with a hero's body: textured, skinned and moved by the heroes' clips.
 // Art/Hero makes the Serbian crossbowman, the German rifleman, the Ottoman with sabre, spear or
-// shield, and their commanders in capes, and the three archers of the castle. Actor drives them with the same numbers as the others.
+// shield, and their commanders in capes, the three archers of the castle and the five UÇK soldiers. Actor drives them with the same numbers as the others.
 public sealed class ArmsMan : SkinnedRig {
     // He is as tall as the soldiers of the other armies.
     const float growth=1.19f,palmToWrist=.117f;
@@ -11,6 +11,7 @@ public sealed class ArmsMan : SkinnedRig {
     readonly Drill drill;
     readonly bool sabre;                                    // its edge is on the other side of the hilt
     readonly float fore=.27f;                               // where the left hand holds a gun
+    readonly float rise,lower;                              // the fore-end above the grip of an AK-47, and how much lower he holds it
     readonly Vector3 muzzle=new(0,.045f,.58f);
     readonly Transform shield;
     Transform weapon;                                       // what his hands are on
@@ -23,7 +24,8 @@ public sealed class ArmsMan : SkinnedRig {
     readonly float own;                                     // his own moment, 0 to 1
     float phase,pace,recoil,last;
 
-    static readonly string[] models={"Serb","SerbChief","Nazi","NaziChief","Ottoman","OttomanChief","Archer","Highlander","Veteran"};
+    static readonly string[] models={"Serb","SerbChief","Nazi","NaziChief","Ottoman","OttomanChief","Archer","Highlander","Veteran",
+        "UckLeader","UckRifleman","UckVeteran","UckScout","UckRecon"};
     // The first army has older names for its men.
     static string Model(string role)=>role.StartsWith("Guard")?"Ottoman":role=="Chief"?"OttomanChief":role=="Bow"?"Archer":role=="Hood"?"Highlander":role;
     public static bool Has(string role)=>System.Array.IndexOf(models,Model(role))>=0;
@@ -47,6 +49,7 @@ public sealed class ArmsMan : SkinnedRig {
         }
         if(id=="Nazi"){fore=.33f;muzzle=new(0,.047f,.98f);}
         if(id=="NaziChief"){fore=.24f;muzzle=new(0,.10f,.68f);}
+        if(id.StartsWith("Uck")){rise=.075f;lower=.055f;fore=.33f;muzzle=new(0,.102f,.77f);}
         if(model.Bone("String")>=0){
             drill=Drill.Draw;bow=weapon;line=bones[model.Bone("String")];arrow=bones[model.Bone("Arrow")];
             brace=line.localPosition.y;musket=bones[model.Bone("Musket")];
@@ -159,10 +162,10 @@ public sealed class ArmsMan : SkinnedRig {
         var across=Quaternion.LookRotation(new Vector3(-.46f,.50f+.10f*cheer,.62f))*Quaternion.Euler(2*breath+3*step,0,8);
         var level=Quaternion.Euler(-3-7*recoil+.6f*breath,-2,0);
         var turnTo=Quaternion.Slerp(across,level,ready);
-        var place=drift+Vector3.Lerp(new Vector3(.17f+.012f*step,1.13f+.22f*cheer,.33f),new Vector3(.15f,1.545f,.44f-.05f*recoil),ready);
+        var place=drift+Vector3.Lerp(new Vector3(.17f+.012f*step,1.13f+.22f*cheer,.33f),new Vector3(.15f,1.545f-lower,.44f-.05f*recoil),ready);
         weapon.SetLocalPositionAndRotation(place,turnTo);
         Hold(sides[1],0,Vector3.Lerp(new Vector3(-.55f,.75f,.10f),new Vector3(-.35f,.80f,.45f),ready),new Vector3(.55f,-1,-.5f));
-        Hold(sides[0],fore,Vector3.Lerp(new Vector3(.75f,.45f,.25f),new Vector3(.45f,.80f,.35f),ready),new Vector3(-.5f,-1,-.05f));
+        Hold(sides[0],new Vector3(0,rise,fore),Vector3.Lerp(new Vector3(.75f,.45f,.25f),new Vector3(.45f,.80f,.35f),ready),new Vector3(-.5f,-1,-.05f));
         Turn(head,Quaternion.Euler(6*ready,-blade*.7f,-7*ready));
     }
     // Both hands on the spear: upright across the body, then level and forward from the hip.

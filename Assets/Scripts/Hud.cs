@@ -323,6 +323,7 @@ public partial class Siege{
     void Effects(){
         ChargeEffects();
         foreach(var arrow in arrows){
+            if(arrow.rifle!=null)continue; // bullets have tracers of their own
             float u=(clock-arrow.start)/arrow.time;
             if(u<0||u>1||arrow.f.hp<=0)continue;
             Vector2 Curve(float t)=>Frame.Project(Vector3.LerpUnclamped(arrow.origin,arrow.f.At(1.94f),t)+Vector3.up*(11*t*(1-t)));

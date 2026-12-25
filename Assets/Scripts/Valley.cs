@@ -197,7 +197,7 @@ public sealed partial class Valley {
     }
     public Valley(){
         LoadParts("Foundry");
-        LoadParts("Lancers");LoadParts("Legends");LoadParts("Armies");
+        LoadParts("Lancers");LoadParts("Legends");LoadParts("Armies");LoadParts("Landing");
         camera=Camera.main;
         camera.gameObject.AddComponent<AudioListener>();
         camera.orthographic=true;camera.orthographicSize=1920/72f;
@@ -266,7 +266,7 @@ public sealed partial class Valley {
         Model(Quad("Gate passage",new(-3.3f,4.9f,-1.6f),new(3.3f,4.9f,-1.6f),new(-3.3f,0,-1.6f),new(3.3f,0,-1.6f),0,1,1,0),timber,door);
         west=Part("DoorWest",door);east=Part("DoorEast",door);
         crack=Part("Fracture",door);hole=Part("Breach",door);
-        Ambience();Scar();
+        Ambience();Scar();Landings();
     }
 }
 

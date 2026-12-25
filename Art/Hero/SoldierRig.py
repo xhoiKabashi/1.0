@@ -1,7 +1,8 @@
-"""The German and the Ottoman soldier, stage 3: skeleton, weights and movement.
+"""The German, the Ottoman and the UÇK soldiers, stage 3: skeleton, weights and movement.
 
 blender -b -P Art/Hero/SoldierRig.py -- Nazi           (or Ottoman)
 blender -b -P Art/Hero/SoldierRig.py -- Nazi chief
+blender -b -P Art/Hero/SoldierRig.py -- UckLeader      (or UckRifleman, UckVeteran, UckScout, UckRecon)
 
 Reads   Library/Hero/<name>.blend and the clips in Assets/StreamingAssets/Hero/Kastrioti.bytes
 Writes  Assets/StreamingAssets/Hero/<name>.bytes      (see HeroModel.cs)
@@ -17,7 +18,8 @@ from Soldier import *
 
 base = 'Ottoman' if 'Ottoman' in sys.argv else 'Nazi'
 chief = 'chief' in sys.argv
-name = base + ('Chief' if chief else '')
+squad = next((a for a in sys.argv if a.startswith('Uck')), None)     # built like the German
+name = squad or base + ('Chief' if chief else '')
 german = base == 'Nazi'
 K = .00222 if german else .00226           # sheet pixels to rig units; both men are as tall as the Serb
 bpy.ops.wm.open_mainfile(filepath=str(work / f'{name}.blend'))
@@ -153,6 +155,9 @@ add('Neck', nape)
 add('Head', head - lap - nape)
 add('Hand', (part == 2).astype(float), True)
 add('Weapon', (part == 4).astype(float))
+if squad:
+    spine((part == 8).astype(float))                    # the vest bends with his back
+    add('RightUpLeg', (part == 9).astype(float))        # the holster
 # Everything on the belt moves as one with the hips; the disc lies on the chest.
 gear = (part == 5).astype(float)
 disc = gear * (row < 385) * (not german)

@@ -14,6 +14,7 @@ if ($LASTEXITCODE) {throw 'Compilation failed'}
 Copy-Item -LiteralPath "$PSScriptRoot\Assets\Resources\Lancers.bytes" -Destination $stream
 Copy-Item -LiteralPath "$PSScriptRoot\Assets\Resources\Legends.bytes" -Destination $stream
 Copy-Item -LiteralPath "$PSScriptRoot\Assets\Resources\Armies.bytes" -Destination $stream
+Copy-Item -LiteralPath "$PSScriptRoot\Assets\Resources\Landing.bytes" -Destination $stream
 Copy-Item -Recurse -Force -LiteralPath "$PSScriptRoot\Assets\StreamingAssets\Materials" -Destination $stream
 Copy-Item -Recurse -Force -LiteralPath "$PSScriptRoot\Assets\StreamingAssets\Hero" -Destination $stream
 Copy-Item -LiteralPath "$stage\Assembly-CSharp.dll" -Destination $managed

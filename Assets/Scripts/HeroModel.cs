@@ -75,7 +75,7 @@ public sealed class HeroModel {
         if(ArmsMan.Has(id)){
             // They stand on pale stone and a pale road, so brighter cloth would hide them: it gets more colour
             // instead, and a thin, crisp light edge. The attackers' duller dyes need more of it.
-            bool castle=id=="Archer"||id=="Highlander"||id=="Veteran";
+            bool castle=id=="Archer"||id=="Highlander"||id=="Veteran"||id.StartsWith("Uck");
             material.SetVector("_Cloth",castle?new Vector4(0,.2f):new Vector4(.12f,.7f));
             material.SetVector("_Edge",castle?new Vector4(1.3f,4):new Vector4(1.5f,4.5f));
         }

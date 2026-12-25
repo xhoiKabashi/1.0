@@ -32,7 +32,7 @@ public partial class Siege:MonoBehaviour {
         public bool star; // one of the four best, on a tower
     }
     class Arrow{
-        public Fighter f;public Archer archer;
+        public Fighter f;public Archer archer;public Rifle rifle;
         public Vector3 origin;
         public float start,time;
         public int dmg;
@@ -55,16 +55,6 @@ public partial class Siege:MonoBehaviour {
     bool used,paused,mask,mute,held,capture,smoke;
     string user,notice="",best="";
     Actor bearer;
-    readonly List<Actor> squad=new();
-    float squadEnd,squadNext;
-    void RetireSquad(){foreach(var soldier in squad)Destroy(soldier.root.gameObject);squad.Clear();}
-    void Deploy(){
-        RetireSquad();squadEnd=clock+12;squadNext=clock+.65f;
-        for(int i=0;i<5;i++){
-            Actor bow=new Actor(world,"Bow",1.1f);bow.Rifle(true);
-            bow.root.position=Frame.At(135+i*76,1352+Abs(2-i)*29);squad.Add(bow);
-        }
-    }
     readonly AudioLayer audio=new();
     float impactShake;
     string review;
@@ -402,30 +392,22 @@ public partial class Siege:MonoBehaviour {
         }
         Duel();MarksmanTick();Climb();
         UpdateQeni();
-        if(squad.Count>0&&clock>squadEnd)RetireSquad();
-        if(squad.Count>0&&clock>=squadNext&&Target()!=null){
-            squadNext=clock+1.62f;
-            for(int i=0;i<squad.Count;i++){
-                var ally=squad[i];var f=Target(i%3);
-                var facing=f.position-ally.root.position;facing.y=0;
-                ally.root.rotation=Quaternion.LookRotation(facing);
-                arrows.Add(new Arrow{f=f,origin=ally.root.position+Vector3.up*1.6f,start=clock+i*.09f,time=.19f,dmg=RoundToInt(110*mult[tier]*Ward(f))});
-            }
-        }
+        Skirmish();
         if(tier>=4&&clock>=oil){
             oil=clock+2;for(int i=army.Count-1;i>=0;i--)if(!army[i].air&&army[i].t>route.length-5)Hit(army[i],450,null);
         }
         for(int i=arrows.Count-1;i>=0;i--){
             var a=arrows[i];
             if(a.f.hp<=0){arrows.RemoveAt(i);continue;}
-            if(clock-dt<a.start&&clock>=a.start)Play(AudioCue.BowRelease,.8f);
+            if(a.rifle!=null)Crack(a);
+            else if(clock-dt<a.start&&clock>=a.start)Play(AudioCue.BowRelease,.8f);
             if(clock>=a.start+a.time){Hit(a.f,a.dmg,a.archer);arrows.RemoveAt(i);}
         }
         if(reserve==0&&army.Count==0&&mode==Mode.March){
             mode=Mode.Interval;timer=5;record=Max(record,wave);bestWave=wave;best=ranking[0].name;Save();
             Play(AudioCue.Bell);Play(AudioCue.CrowdCheer,.8f);
             foreach(var p in posts)p.a.Cheer(1f);
-            foreach(var s in squad)s.Cheer(1f);
+            foreach(var s in squad)s.a.Cheer(1f);
         }
     }
     void Update(){
@@ -449,6 +431,7 @@ public partial class Siege:MonoBehaviour {
             if(!paused&&Input.GetKeyDown(KeyCode.F4)&&mode==Mode.March){Clear();reserve=0;}
             if(!paused&&Input.GetKeyDown(KeyCode.I)&&mode==Mode.March)CallMarksman(false);
             if(!paused&&Input.GetKeyDown(KeyCode.J)&&mode==Mode.March)CallMarksman(true);
+            if(!paused&&Input.GetKeyDown(KeyCode.U)&&mode==Mode.March)Deploy();
             if(!paused&&Input.GetKeyDown(KeyCode.N)&&mode==Mode.March)Join(names[posts.Count%names.Length]+"_"+posts.Count);
             if(!paused&&Input.GetKeyDown(KeyCode.G)&&mode==Mode.March)Gift(posts[1+(int)(clock*7)%(posts.Count-1)].name,500);
             if(!paused&&Input.GetKeyDown(KeyCode.F8)&&mode==Mode.March)Summon();
@@ -517,7 +500,7 @@ public partial class Siege:MonoBehaviour {
             if(Time.captureFramerate==0&&(i+Time.frameCount&1)!=0&&clock-p.draw>.6f)continue;
             p.a.Pose(0,0,Clamp01(1-Abs(clock-p.draw-.22f)*4.3f),0,alive+i*1.7f);
         }
-        for(int i=0;i<squad.Count;i++)squad[i].Pose(0,0,Clamp01(1-Abs(clock-squadNext+1.62f-i*.09f)*5),0,clock);
+        PoseSquad();
         world.crack.gameObject.SetActive(world.opening<.01f&&hp<=maxHp*.6f);
         ShowWear();
         world.hole.gameObject.SetActive(world.opening<.01f&&hp<=maxHp*.25f);
