@@ -1,27 +1,31 @@
 using UnityEngine;
 using static UnityEngine.Mathf;
 
-// A soldier of the road with a hero's body: textured, skinned and moved by the heroes' clips.
+// A soldier with a hero's body: textured, skinned and moved by the heroes' clips.
 // Art/Hero makes the Serbian crossbowman, the German rifleman, the Ottoman with sabre, spear or
-// shield, and their commanders in capes. Actor drives them with the same numbers as the others.
+// shield, and their commanders in capes, and the three archers of the castle. Actor drives them with the same numbers as the others.
 public sealed class ArmsMan : SkinnedRig {
     // He is as tall as the soldiers of the other armies.
     const float growth=1.19f,palmToWrist=.117f;
-    enum Drill {Shoot,Swing,Thrust}
+    enum Drill {Shoot,Swing,Thrust,Draw}
     readonly Drill drill;
     readonly bool sabre;                                    // its edge is on the other side of the hilt
     readonly float fore=.27f;                               // where the left hand holds a gun
     readonly Vector3 muzzle=new(0,.045f,.58f);
-    readonly Transform weapon,shield;
+    readonly Transform shield;
+    Transform weapon;                                       // what his hands are on
+    // An archer of the castle: the bow, its string and the arrow, and the musket he gets later.
+    readonly Transform bow,line,arrow,musket;
+    readonly float brace;                                   // from the grip to the string at rest
     readonly HeroCape cape;
     readonly HeroPose mix,upright;
     readonly HeroModel.Clip walk,run;
     readonly float own;                                     // his own moment, 0 to 1
     float phase,pace,recoil,last;
 
-    static readonly string[] models={"Serb","SerbChief","Nazi","NaziChief","Ottoman","OttomanChief"};
+    static readonly string[] models={"Serb","SerbChief","Nazi","NaziChief","Ottoman","OttomanChief","Archer","Highlander","Veteran"};
     // The first army has older names for its men.
-    static string Model(string role)=>role.StartsWith("Guard")?"Ottoman":role=="Chief"?"OttomanChief":role;
+    static string Model(string role)=>role.StartsWith("Guard")?"Ottoman":role=="Chief"?"OttomanChief":role=="Bow"?"Archer":role=="Hood"?"Highlander":role;
     public static bool Has(string role)=>System.Array.IndexOf(models,Model(role))>=0;
     public static void Preload(){foreach(var id in models)HeroModel.Load(id);}
 
@@ -43,14 +47,27 @@ public sealed class ArmsMan : SkinnedRig {
         }
         if(id=="Nazi"){fore=.33f;muzzle=new(0,.047f,.98f);}
         if(id=="NaziChief"){fore=.24f;muzzle=new(0,.10f,.68f);}
+        if(model.Bone("String")>=0){
+            drill=Drill.Draw;bow=weapon;line=bones[model.Bone("String")];arrow=bones[model.Bone("Arrow")];
+            brace=line.localPosition.y;musket=bones[model.Bone("Musket")];
+            fore=.42f;muzzle=new(0,.037f,.98f);Arm(false);
+        }
         walk=model.clips["Walk"];run=model.clips["Run"];mix=new HeroPose(model.animated);upright=new HeroPose(model.animated);
         if(leader)cape=new HeroCape(model,bones,root,.055f);
     }
     // The tip of the bolt or the end of the barrel.
     public Vector3 Muzzle=>weapon.TransformPoint(muzzle);
 
+    // The archers of the castle put their bows away for muskets, and take them up again.
+    public void Arm(bool gun){
+        if(!bow)return;
+        weapon=gun?musket:bow;
+        musket.localScale=gun?Vector3.one:Vector3.zero;bow.localScale=gun?Vector3.zero:Vector3.one;
+    }
+
     // way: how far he has come, in his own size. act rises to 1 at the shot or blow and falls again.
     public void Pose(float time,float dt,float way,float act,bool falling,float jolt,float cheer,float fear,float side){
+        if(bow){Stand(time,dt,act,falling,jolt,cheer,side);return;}
         way/=growth;
         pace=Lerp(pace,dt>0?Abs(way)/dt:0,1-Exp(-dt*9));
         float fast=SmoothStep(0,1,InverseLerp(1.9f,3.3f,pace));
@@ -65,8 +82,7 @@ public sealed class ArmsMan : SkinnedRig {
         for(int i=0;i<model.animated;i++)bones[i].localRotation=pose.turn[i];
         bones[hips].localPosition=model.joint[hips]+pose.hip+Vector3.up*(cheer*.05f*Abs(Sin(time*8.6f+own*6))-.10f*fear);
 
-        if(act<last-.004f&&last>.8f)recoil=1;
-        recoil=Max(0,recoil-dt*6);last=act;
+        Kick(act,dt);
         float breath=Sin(time*1.7f+own*6.28f),step=Sin(2*PI*phase)*(1-still);
         float ready=SmoothStep(0,1,act);
         // Blows and shots push him back; a frightened man leans away.
@@ -76,6 +92,59 @@ public sealed class ArmsMan : SkinnedRig {
         else Shoot(ready,back,step,breath,cheer);
         Turn(neck,Quaternion.Euler(0,still*(1-ready)*9*Sin(time*.7f+own*9)+side*8*jolt,0));
         cape?.Step(time,dt,Clamp01(pace*.2f+act*.3f));
+    }
+    void Kick(float act,float dt){
+        if(act<last-.004f&&last>.8f)recoil=1;
+        recoil=Max(0,recoil-dt*6);last=act;
+    }
+
+    // At his place on the castle. There are fifty of him, so he skips the walk and the run.
+    void Stand(float time,float dt,float act,bool falling,float jolt,float cheer,float side){
+        pose.Sample(idle,Repeat((time+own*7)*30,idle.frames-1));pose.Blend(upright,.55f);
+        for(int i=0;i<model.animated;i++)bones[i].localRotation=pose.turn[i];
+        bones[hips].localPosition=model.joint[hips]+pose.hip+Vector3.up*(cheer*.05f*Abs(Sin(time*8.6f+own*6)));
+        Kick(act,dt);
+        float breath=Sin(time*1.7f+own*6.28f),back=-20*jolt-3*recoil;
+        if(weapon==musket)Shoot(SmoothStep(0,1,act),back,0,breath,cheer);
+        else Draw(act,falling,back,breath,cheer);
+        Turn(neck,Quaternion.Euler(0,(1-act)*9*Sin(time*.7f+own*9)+side*8*jolt,0));
+    }
+    // The bow hangs in his left hand. It comes up, the right hand takes the string to his cheek and
+    // lets go at the top of act; then the arm sinks again.
+    void Draw(float act,bool falling,float back,float breath,float cheer){
+        float up=SmoothStep(0,1,act/.55f),pull=falling?0:SmoothStep(0,1,InverseLerp(.35f,1,act));
+        float blade=62*up+6,wave=cheer*(1-up);
+        Turn(spine,Quaternion.Euler(back*.4f+2*up,blade*.3f,0));
+        Turn(spine1,Quaternion.Euler(back*.3f+2*up,blade*.35f,0));
+        Turn(spine2,Quaternion.Euler(back*.3f+3*up,blade*.35f,0));
+        Turn(sides[0].shoulder,Quaternion.Euler(0,6*up,0));
+        var drift=root.InverseTransformPoint(bones[spine2].position)-model.joint[spine2];
+        // z runs along the bow and y back to the string. The enemy stands below the wall.
+        var aim=new Vector3(-.05f,-.30f,1).normalized;
+        var rest=Quaternion.LookRotation(new Vector3(-.10f,.86f,.50f),new Vector3(.25f,.35f,-1));
+        var level=Quaternion.LookRotation(new Vector3(.16f,1,.30f),-aim);
+        var place=Vector3.Lerp(new Vector3(-.42f,.98f+.01f*breath,.30f),new Vector3(-.06f,1.50f,.72f),up);
+        place+=new Vector3(-.10f,.86f,.02f)*wave;
+        bow.SetLocalPositionAndRotation(drift+place,Quaternion.Slerp(rest,level,up));
+        line.localPosition=arrow.localPosition=new Vector3(0,Lerp(brace,.66f,pull),0);
+        arrow.localScale=falling||act<.05f?Vector3.zero:Vector3.one;
+        Hold(sides[0],0,Vector3.down,new Vector3(-.9f,-1,-.2f));
+        // The right hand waits at the belt, goes to the string with the arrow and opens past his ear.
+        var r=sides[1];
+        var fist=root.rotation*Quaternion.LookRotation(new Vector3(-.42f,-.35f,.9f),Vector3.up)*Quaternion.Inverse(r.grip);
+        var free=new Vector3(.40f,1.08f,.20f);
+        if(falling)free=Vector3.Lerp(free,new Vector3(.44f,1.52f,-.06f),up);
+        free+=new Vector3(.08f,.72f,.10f)*wave;
+        Reach(r,root.TransformPoint(drift+free),fist,root.rotation*new Vector3(.7f,-1,-.7f));
+        float grab=falling?0:SmoothStep(0,1,act/.35f);
+        if(grab>0){
+            Quaternion a=bones[r.arm].localRotation,b=bones[r.fore].localRotation,c=bones[r.hand].localRotation;
+            Hold(r,line.localPosition,Vector3.down,new Vector3(1,-.25f,-.4f));
+            bones[r.arm].localRotation=Quaternion.Slerp(a,bones[r.arm].localRotation,grab);
+            bones[r.fore].localRotation=Quaternion.Slerp(b,bones[r.fore].localRotation,grab);
+            bones[r.hand].localRotation=Quaternion.Slerp(c,bones[r.hand].localRotation,grab);
+        }
+        Turn(head,Quaternion.Euler(4*up,-blade*.72f,0));
     }
 
     void Shoot(float ready,float back,float step,float breath,float cheer){
@@ -120,9 +189,10 @@ public sealed class ArmsMan : SkinnedRig {
     }
     // A hand round the stock at a distance along it. into is a first guess of the way from the wrist
     // to the wood; the palm then follows the forearm around it, so that the wrist never kinks.
-    void Hold(Side b,float along,Vector3 into,Vector3 pole){
+    void Hold(Side b,float along,Vector3 into,Vector3 pole)=>Hold(b,Vector3.forward*along,into,pole);
+    void Hold(Side b,Vector3 spot,Vector3 into,Vector3 pole){
         float s=root.lossyScale.x;
-        var arm=bones[b.arm].position;var place=weapon.TransformPoint(0,0,along);
+        var arm=bones[b.arm].position;var place=weapon.TransformPoint(spot);
         pole=root.rotation*pole;
         float top=bones[b.fore].localPosition.magnitude*s,low=bones[b.hand].localPosition.magnitude*s;
         for(int i=0;i<4;i++){

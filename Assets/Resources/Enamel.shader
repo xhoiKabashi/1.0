@@ -140,6 +140,13 @@ Shader "Kruje/Enamel"{
         float fog=smoothstep(11,39,p.z)*.49;
         rgb=lerp(rgb,float3(.62,.758,.83),fog);
     }
+    // The two torches light the ground before the gate, where the wall takes the sun away. The attackers
+    // crowd there, dark against it as they are on the road.
+    if(_Surface<=1){
+        float2 pool=(p.xz-float2(.83,-2.3))*float2(.21,.50);
+        float lit=exp(-dot(pool,pool))*saturate(n.y*2-1)*(1-smoothstep(.35,.8,p.y))*(1-shadow*ndl);
+        rgb+=albedo*float3(.62,.47,.29)*lit*(.97+.03*sin(_Time.y*7));
+    }
     // Torchlight at the arched entrance
     float distToLantern=length(float3(abs(p.x-.833)-3.014,p.y-2.946,p.z+.89));
     rgb+=float3(1,.482,.096)*exp(-distToLantern*2.526)*(.85+.13*sin(_Time.y*11));

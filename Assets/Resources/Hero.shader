@@ -87,7 +87,10 @@ Shader "Kruje/Hero"{
     // Light passing through the nap of the wool
     rgb+=albedo*(1-metal)*.20*pow(1-ndv,3)*ambient;
     // The same light edge as the rest of the cast.
-    rgb+=_CastRim.rgb*_Edge.x*pow(1-ndv,_Edge.y)*saturate(.55+.6*n.y);
+    // Soldiers who crowd at the foot of the gate stand in its shade: there the edge is brighter.
+    float3 foot=p-float3(.83,1.4,-3);
+    float crowd=1+1.6*(_Soldier>.5)*exp(-dot(foot*foot,float3(.03,.12,.05)));
+    rgb+=crowd*_CastRim.rgb*_Edge.x*pow(1-ndv,_Edge.y)*saturate(.55+.6*n.y);
     float fog=smoothstep(11,39,p.z)*.49;
     rgb=lerp(rgb,float3(.62,.758,.83),fog);
     float lantern=length(float3(abs(p.x-.833)-3.014,p.y-2.946,p.z+.89));

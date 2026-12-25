@@ -86,7 +86,7 @@ eagle standards, the torches and the hero's blade — all small and local.
 | Scene ambient (trilight) | Sky `#363A42`, Equator `#1D2022`, Ground `#0C0B09`, intensity 1. RenderSettings fog is off; depth is shader haze, ridge colour and mist. |
 | Shader sun / spec | Direct sun `(.71, .58, .40)` ≈ `#B59466`; spec `(1, .862, .66)` ≈ `#FFDCA8`, strength 0.038 ordinary enamel, 0.34 on hero metal (`_Surface==5`, plus 0.13 rim). `Scan.shader` repeats the same sun, ambient and haze constants for the lit scan overlays. |
 | Shader ambient / AO | Ambient `(.43, .38, .42)` facing down → `(.62, .70, .83)` facing up, by `n.y·.5+.5`; fill weight `.78+.22·ao` and albedo occlusion `.58+.42·ao` on `Enamel`, `.78+.22·ndl` on `Scan`. |
-| Haze and torchlight | Haze `(.62, .758, .83)` ≈ `#9EC1D4`, `smoothstep(11, 39, z) × .49` on non-ridge surfaces. Torchlight `#FF7B18`, `exp(−d·2.526) × (.85+.13·sin(11t))`, gate centre ±3.014 m, 2.946 m high. |
+| Haze and torchlight | Haze `(.62, .758, .83)` ≈ `#9EC1D4`, `smoothstep(11, 39, z) × .49` on non-ridge surfaces. Torchlight `#FF7B18`, `exp(−d·2.526) × (.85+.13·sin(11t))`, gate centre ±3.014 m, 2.946 m high. A warm pool `(.62, .47, .29)` lights only the shaded ground before the gate, so that the crowd there stands out. |
 | Skybox (`Kruje/Horizon`) | Zenith `#0B4B90` → warm horizon `#FFEAC6`, sun glow `#FFEEB9`, clouds `#F6E7D2`–`#FFFCF0` ([Atmosphere.hlsl](../Assets/Resources/Atmosphere.hlsl)). |
 | Photographic sky | `sky.jpg` 2048×1024 (tone-mapped `Art/clouds.hdr`, Poly Haven) on a far-plane quad; UV crop u .361–.704, v .036–.753; tinted in `Finish("sky")`; drifts `yaw·.0013 + .00049·t`; fitted to the far plane each frame. |
 
@@ -233,7 +233,10 @@ its colour resolves.
   The bow stave is part of the body mesh; the "Musket" replaces it visually only for the `Pushkë`
   tier and the `Skuadra e Lirisë` squad. The player's leader carries the eagle crest beside their
   name and a small gold gem overhead. Names cross the owner's shins, clear of the heads below.
-- **Rules.** No plumes, no bright gold armour, no large capes, no blue on defenders. Keep red above
+- **Models.** `Archer` (kettle hat), `Highlander` (white felt cap, linen sleeves) and `Veteran` (gilded helmet) from
+  `Art/Hero/Defenders.py`, about 9,000 triangles each, black eagle on crimson. The front towers carry the four
+  best supporters, with a star and gold name. A gift name is gold, a new viewer's crimson.
+- **Rules.** No plumes but the veteran's small red one, no bright gold armour, no large capes, no blue on defenders. Keep red above
   the waist and dark steel below so the ranks read as stacked red lines against limestone; the
   leader may carry the eagle crest but no unique bright colour.
 

@@ -24,9 +24,12 @@ public partial class Siege:MonoBehaviour {
         public Vector3 crown=>position+Vector3.up*(air?1.45f:boss?5.75f:3.72f);
     }
     class Archer{
-        public Actor a;public string name,given;public int row;
+        public Actor a;public string name,given;public int row,place;
         public int credit,first=int.MaxValue;
         public float draw=-3,cool;
+        // The big name: from when, until when (on the clock of the HUD), how big, and for what.
+        public float litAt=-9,litEnd=-9,litSize=1;public Lit lit;
+        public bool star; // one of the four best, on a tower
     }
     class Arrow{
         public Fighter f;public Archer archer;
@@ -192,8 +195,9 @@ public partial class Siege:MonoBehaviour {
     }
     void ResetMatch(bool preview=false){
         Clear();ClearCharge();serial=points=tier=wave=orders=0;used=dronesSeen=false;maxHp=hp=limits[0];
+        scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=-5;noticeUntil=clock=oil=autoFire=0;
-        foreach(var p in posts){p.credit=0;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
+        foreach(var p in posts){p.credit=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
         posts[0].name=user;
         for(int i=1;i<posts.Count;i++)posts[i].name=string.Equals(posts[i].given,user,StringComparison.OrdinalIgnoreCase)?posts[i].given+" II":posts[i].given;
         tagsReady=false;
@@ -267,7 +271,7 @@ public partial class Siege:MonoBehaviour {
         return first;
     }
     void Fire(Archer p,bool manual){
-        p.draw=clock;p.cool=clock+.8f;
+        p.draw=clock;p.cool=clock+.8f;Light(p,Lit.Shot);
         if(manual){
             lastOrder=clock;
             if(mode==Mode.Stand){
@@ -343,6 +347,7 @@ public partial class Siege:MonoBehaviour {
     void Tick(){
         clock+=dt;
         if(mode==Mode.Ready)return;
+        Wear();
         if(mode!=Mode.Result){UpdateCharge();UpdateBombs();}
         pops.RemoveAll(p=>clock-p.at>.58f);
         if(mode==Mode.Interval){Duel(true);MarksmanTick(true);UpdateQeni();}
@@ -395,7 +400,7 @@ public partial class Siege:MonoBehaviour {
             int k=1+(int)(clock*5.3f)%(posts.Count-1);
             Fire(posts[k],false);autoFire=clock+(rain>clock?.09f:.48f);
         }
-        Duel();MarksmanTick();
+        Duel();MarksmanTick();Climb();
         UpdateQeni();
         if(squad.Count>0&&clock>squadEnd)RetireSquad();
         if(squad.Count>0&&clock>=squadNext&&Target()!=null){
@@ -444,6 +449,8 @@ public partial class Siege:MonoBehaviour {
             if(!paused&&Input.GetKeyDown(KeyCode.F4)&&mode==Mode.March){Clear();reserve=0;}
             if(!paused&&Input.GetKeyDown(KeyCode.I)&&mode==Mode.March)CallMarksman(false);
             if(!paused&&Input.GetKeyDown(KeyCode.J)&&mode==Mode.March)CallMarksman(true);
+            if(!paused&&Input.GetKeyDown(KeyCode.N)&&mode==Mode.March)Join(names[posts.Count%names.Length]+"_"+posts.Count);
+            if(!paused&&Input.GetKeyDown(KeyCode.G)&&mode==Mode.March)Gift(posts[1+(int)(clock*7)%(posts.Count-1)].name,500);
             if(!paused&&Input.GetKeyDown(KeyCode.F8)&&mode==Mode.March)Summon();
             if(!paused&&Input.GetKeyDown(KeyCode.F9)&&(eagle!=null||shooter!=null||qeni!=null)){
                 // During an entrance F9 skips straight to the fight.
@@ -504,9 +511,15 @@ public partial class Siege:MonoBehaviour {
                 e.a.flag.gameObject.SetActive(!(CastHolds||portraitView)||(eagle==null&&shooter==null&&qeni==null)||inspecting);
             }
         }
-        foreach(var p in posts)p.a.Pose(0,0,Clamp01(1-Abs(clock-p.draw-.22f)*4.3f),0,alive+3*p.a.root.position.x);
+        for(int i=0;i<posts.Count;i++){
+            // Fifty people: whoever only waits moves on every second frame.
+            var p=posts[i];
+            if(Time.captureFramerate==0&&(i+Time.frameCount&1)!=0&&clock-p.draw>.6f)continue;
+            p.a.Pose(0,0,Clamp01(1-Abs(clock-p.draw-.22f)*4.3f),0,alive+i*1.7f);
+        }
         for(int i=0;i<squad.Count;i++)squad[i].Pose(0,0,Clamp01(1-Abs(clock-squadNext+1.62f-i*.09f)*5),0,clock);
         world.crack.gameObject.SetActive(world.opening<.01f&&hp<=maxHp*.6f);
+        ShowWear();
         world.hole.gameObject.SetActive(world.opening<.01f&&hp<=maxHp*.25f);
         world.door.localPosition=Frame.At(570+Sin(clock*98)*Max(0,.2f-clock+lastGate)*18,1221);
         if(qeni!=null&&!CastHolds)qeni.Pose(qeniMotion,clock,dt);

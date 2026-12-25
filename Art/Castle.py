@@ -163,9 +163,11 @@ for s in (-1,1):
 # The bridge over the moat is as wide as the troops: they fight right up to the gate.
 BRIDGE=4.5
 block(gate,-.66,-.32,2*BRIDGE+.3,.62,.66,tint(footing),.02)
+# Bleached and dusty from the road, so that the men who crowd on it stand out.
+deckboards=['d9b482','d0a975','e0bd8e']
 y=-.98;k=0
 while y>-3.92:
-    d=hand.uniform(.27,.35);block(gate+hand.uniform(-.05,.05),y-d/2,-.085,2*BRIDGE+hand.uniform(-.12,.12),d-.02,.19,tint(planks,.07));y-=d;k+=1
+    d=hand.uniform(.27,.35);block(gate+hand.uniform(-.05,.05),y-d/2,-.085,2*BRIDGE+hand.uniform(-.12,.12),d-.02,.19,tint(deckboards,.05));y-=d;k+=1
 for s in (-1,1):
     for x in (1.3,BRIDGE-.35):
         block(gate+s*x,-2.45,-.30,.30,3.0,.26,tint(oldwood),.03)
