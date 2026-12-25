@@ -26,7 +26,7 @@ cues, four adaptive music stems, 20 voices, soft limiter on the listener) wired 
 `Kastrioti`, `Cavalry` and `Hud`; the HUD hooks (`HudGateHit`, `HudWaveBanner`, `HudNotice`,
 `HudReward`) and `Actor.Cheer`/`Flinch`; lit `Scan.shader` overlays with derived normal maps; SSAO
 on the PC renderer (`PC_Renderer.asset`); Neutral tonemapping plus portrait-only Bokeh DoF;
-`Stage.CloseupSetDressing()` for the F9/F7 follow cameras; `Ambience.cs` gate embers and drifting
+`Ambience.cs` gate embers and drifting
 pollen; the `-benchmark` stress probe (`Review/benchmark.txt`: 2150 frames, avg 6.98 ms, p95
 7.81 ms, p99 8.86 ms, 143.2 fps, 39 gen-0 GCs, 720×1280). The legacy `sound`/`Cue` audio path
 is gone from the scripts. Review stills (`Citadel`, `Gatehouse`, `Bend`, `Battle`, `Masks`, `Pause`,
@@ -128,9 +128,10 @@ feature (§2.4); motion blur is not in the tree.
   float values here are display-referred. Do not "correct" the palette for linear space unless the
   project switches colour space in the same change.
 - **Backdrop seam:** tight hero and cavalry follow cameras can expose the sky-quad edge and the
-  backs of the upper town/keep. The pass mitigates this with `Stage.CloseupSetDressing()` (parks
-  the `Town`/`Keep` meshes while the F9 hero follow or F7 cavalry follow is active) plus the
-  runtime highlands, re-enabled mist and extended sky; validate with fresh `-kastrioti` and `-ride`
+  backs of the upper town/keep. The hills beside the castle now run on past those cameras
+  (`flanks()` in `Art/Castle.py`), so the keep and town stay in
+  the picture. The runtime highlands, re-enabled mist and extended sky close the rest; validate with
+  fresh `-kastrioti` and `-ride`
   frames. Fix the backdrop/camera bounds; do not mask the seam with bloom or blur.
 - **SSAO is part of the shadows:** it grounds wall courses, figures and the gate under the warm
   sun. Tune it on the PC renderer feature (§2.4), not by painting darker pigments or raising
@@ -558,7 +559,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 | Battle camera | Orthographic 26.667, pitch 30°, slow yaw orbit `sin(0.20·t)·3.8 − 9`°. |
 | Inspect (F5) | Perspective; yaw turn −19..+38°, pitch 10.5°+tilt (−7..+23°), distance 31+zoom (−16..+9), blended projection; HUD hidden. |
 | Lobby→battle | `transition` moves at 0.71/s; `viewBlend = SmoothStep(0,1,transition)`; combat HUD returns at ≤.006. |
-| Close-up cut | `CloseupSetDressing(!inspecting && !study && ((portraitView && eagle != null) || (follow && charging && lead >= 2 && lead <= route.length + 3)))` parks the `Town`/`Keep` meshes only while the F9 hero or F7 cavalry follow camera is actually running; the wide shot keeps the town for the first frames after F7, and inspection/portrait restore it. Direct toggle: those cameras cut, never pan. |
+| Close-up cut | The hero and cavalry follow cameras cut, never pan. The `Town` and `Keep` meshes stay visible in every camera. |
 | March | 4.85→5.8 u/s; lane spacing 3.24 m (4.4 m boss); 3 spawns/2.2 s; 48 cap; leg swing ±30°; step phase 2.73 rad/m; bob `=.068·abs(sin)+.014·sin(3t)`; hit recoil 26° (bow roles) / 22° (melee) over 0.23 s; attack swing 0.32 s then 1.28 s reset. |
 | Archers | Manual volley every 0.8 s, 3 arrows at 0.035 s spacing; auto fire 0.48 s (0.09 s during `Breshëri Shigjetash`); draw peaks 0.22 s after the order; arrow flight `.31+.007·distance` (0.12 s at tier ≥11), +11·t(1−t) world-units arc. |
 | Hero | 20 s; 4-step chain: 0 cut 0.405 s (contact .476), 1 backhand 0.361 s (.471), 2 double spin 0.54 s (.400 and .690), 3 winged landing 0.856 s (.602); windup 0–.235, cut .235–.715; approach fractions .414/.34/.57; landing apex 2.85 m. |
@@ -779,9 +780,8 @@ and 9:20 cases are checked by layout math and build checks, not by a native tall
 **Known gaps — do not paper over them** (detail in [Modernization-Plan.md](Modernization-Plan.md)
 and [Audio-Mix.md](Audio-Mix.md)):
 
-1. **Backdrop:** fixed by `Stage.CloseupSetDressing()` (hides `Town`/`Keep` only while the hero or
-   cavalry follow camera is actually running); final close-ups and re-encoded clips show clean sky,
-   trees and wall. The town stays in the wide shot.
+1. **Backdrop:** the keep and town stay in every shot; the hills beside the castle run on behind
+   them, so no close camera looks past the edge of the scenery.
 2. **Motion:** still procedural, no Animator. The three `Actor` styles and `Cheer`/`Flinch` add
    variation, but there are still no authored hit/death variants and massed units share broad
    timing.

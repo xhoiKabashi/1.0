@@ -476,14 +476,8 @@ public partial class Siege:MonoBehaviour {
             tilt=MoveTowards(tilt,0,Time.unscaledDeltaTime*35);
             zoom=MoveTowards(zoom,0,Time.unscaledDeltaTime*24);
         }
-        // Match the exact camera predicates: the follow camera only starts at
-        // lead>=2 and stops at the end of the road. Keep the town visible
-        // until the hero or cavalry camera actually takes over.
         if(followUntil>0&&viewTime>=followUntil){followUntil=0;portraitView=false;}
         ClearLens(Vector3.zero,0);
-        world.CloseupSetDressing(!inspecting&&!study&&
-            ((portraitView&&(eagle!=null||shooter!=null||qeni!=null))||CastHolds||
-             ((follow||cast==Cast.Riders)&&charging&&lead>=-5f&&lead<=route.length+3f)));
         world.View(viewBlend,viewTime,turn,tilt,zoom);
         if(inspecting&&bearer!=null&&bearer.flag)bearer.flag.gameObject.SetActive(true);
         if(!inspecting&&!portraitView&&paused)FollowCharge(0);

@@ -218,12 +218,15 @@ public sealed partial class Valley {
         go.AddComponent<MeshRenderer>().sharedMaterial=mat;
         return go.transform;
     }
-    Material matte;
+    Material matte,own;
     public Transform Part(string name,Transform parent){
         var (mesh,pivot)=shapes[name];
         bool soft=((name.StartsWith("Isa")||name.StartsWith("Adem"))&&!name.EndsWith("Gun"))||name=="KastriotiHead"||name=="KastriotiWhiskers"||name=="KastriotiBeard"||name=="KastriotiCloak"||name=="KastriotiMantle";
         if(soft&&!matte){matte=new Material(enamel);matte.SetFloat("_Surface",6);}
-        var t=Model(mesh,soft?matte:enamel,parent);t.localPosition=pivot;Worn(t,mesh,name);return t;
+        // The people of the castle are a little brighter than everyone else, to stand out from its walls.
+        bool ours=name.StartsWith("Bow")||name.StartsWith("Hood")||name.StartsWith("Veteran");
+        if(ours&&!own){own=new Material(enamel);own.SetColor("_Tint",new Color(1.16f,1.12f,1.10f));}
+        var t=Model(mesh,soft?matte:ours?own:enamel,parent);t.localPosition=pivot;Worn(t,mesh,name);return t;
     }
     public Transform Shadow(Transform parent,float width,float depth){
         var t=Model(disc,shade,parent);t.localScale=new Vector3(width,1,depth);t.localPosition=new Vector3(0,.019f,0);return t;

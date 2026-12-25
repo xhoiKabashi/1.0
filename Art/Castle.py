@@ -78,7 +78,7 @@ def drum(x,y,r,base,top,teeth=9,slits=True,cut=()):
     # Boards on the platform, in the round.
     for k in range(-4,5):
         u=k*r*2/9;half=sqrt(max(0,(r*.99)**2-(abs(u)+r/9)**2))
-        if half>.1:block(x+u,y,top-.03,r*2/9-.02,half*2,.06,tint(planks,.05))
+        if half>.1:block(x+u,y,top-.03,r*2/9-.02,half*2,.06,tint(paleboards,.04))
     for k in range(teeth):
         a=(k+.5)*2*pi/teeth-pi/2;w=2*pi*R/teeth*.60
         block(x+cos(a)*R,y+sin(a)*R,top+.42,w,.42,.64,tint('d5b994',.03),.05,a+pi/2)
@@ -90,12 +90,13 @@ def drum(x,y,r,base,top,teeth=9,slits=True,cut=()):
             block(x+cos(a)*q,y+sin(a)*q,z,.17,.18,.95,dark,0,a+pi/2)
             block(x+cos(a)*q,y+sin(a)*q,z-.56,.5,.24,.13,coping_,.02,a+pi/2)
             block(x+cos(a)*q,y+sin(a)*q,z+.56,.5,.24,.13,coping_,.02,a+pi/2)
-def boards(lo,hi,y0,y1,z,run=.42):
+paleboards=['ead2ac','e2c89f','efd9b6']  # scrubbed, because people stand in front of them
+def boards(lo,hi,y0,y1,z,run=.42,c=planks):
     """A floor of planks that run front to back."""
     n=max(1,round((hi-lo)/run))
     for k in range(n):
         a=lo+(hi-lo)*k/n;b=lo+(hi-lo)*(k+1)/n
-        block((a+b)/2,(y0+y1)/2,z-.05,b-a-.025,y1-y0+hand.uniform(-.05,.05),.10,tint(planks,.07))
+        block((a+b)/2,(y0+y1)/2,z-.05,b-a-.025,y1-y0+hand.uniform(-.05,.05),.10,tint(c,.05))
 def hoarding(lo,hi,z):
     """The timber fighting gallery outside the front wall, open to the sky."""
     out=-1.12
@@ -148,12 +149,11 @@ for k in range(6):
 # Machicolation over the arch.
 for k in range(9):block(gate+(k-4)*.66,-.32,4.93,.22,.55,.30,tint('b89d79'),.04)
 crenel(gate-G+1.35,gate+G-1.35,-.42,WALK-.06,1.0,.60,[across(v) for v in PLACES[5]])
-# The portcullis is drawn up: only its teeth hang under the arch, clear of whoever rides out.
-for k in range(-3,4):
-    u=k*.44;top=2.49+sqrt(1.95**2-u*u)
-    if top<4.02:continue
-    beam((gate+u,-.33,3.98),(gate+u,-.33,top),.055,iron,n=4);beam((gate+u,-.33,3.98),(gate+u,-.33,3.80),.055,iron,.008,4)
-block(gate,-.33,4.12,2.1,.09,.10,iron)
+# The portcullis is drawn up. Isa and Adem come through 4.3 tall and the arch is 4.4 high, so the
+# middle stays open and only the side teeth show, short enough for riders with their lances.
+for k in (-4,-3,-2,2,3,4):
+    u=k*.33;top=2.49+sqrt(1.95**2-u*u)
+    beam((gate+u,-.33,top-.18),(gate+u,-.33,top),.055,iron,n=4);beam((gate+u,-.33,top-.18),(gate+u,-.33,top-.32),.055,iron,.008,4)
 for s in (-1,1):
     x=gate+3.014*s
     beam((x,-.12,1.7),(x,-.884,2.62),.091,oldwood)
@@ -206,13 +206,13 @@ while y<13.1:
     d=hand.uniform(.80,1.02);x=-11.85-hand.uniform(0,.9);j+=1
     while x<11.8:
         w=hand.uniform(.9,1.7);a=max(x,-11.8);b=min(x+w,11.8);x+=w
-        if b-a>.12:block((a+b)/2,y+d/2,YARD-.06-hand.uniform(0,.018),b-a-.035,d-.035,.12,tint(['cbb287','c3a97f','d2ba91','bfa67e'],.04),.02)
+        if b-a>.12:block((a+b)/2,y+d/2,YARD-.06-hand.uniform(0,.018),b-a-.035,d-.035,.12,tint(['e9d2aa','e4cca2','eed8b2','e0c79d'],.025),.02)
     y+=d
 group('Ramparts / Terrace 04')
 # The terrace before the keep, and two flights of steps up to it.
 edge=13.05
 block(0,15.2,3.4,23.6,4.1,4.36,'8c7a62')
-ashlar(-11.8,11.8,edge+.18,YARD-.05,TERRACE-.14,.36,1.5,.63)
+ashlar(-11.8,11.8,edge+.18,YARD-.05,TERRACE-.14,.36,1.5,.63,stones=['fdeccb','f8e5c2','fff0d2'])
 for k in range(17):
     w=23.6/17;block((k-8)*w,edge+.62,TERRACE-.07,w-.03,1.3,.15,tint(coping_,.03),.03)
 flights=[across((PLACES[2][k]+PLACES[2][k+1])/2) for k in (2,5)]
@@ -239,35 +239,28 @@ def well(x,y,z):
         for k in range(10):
             a=(k+.5*j)*2*pi/10;block(x+cos(a)*.62,y+sin(a)*.62,z+.17+j*.31,.40,.24,.30,tint(wallstone),.03,a+pi/2)
     beam((x,y,z),(x,y,z+.40),.55,'2f4148',n=12)
-def rack(x,y,z):
-    for h in (.35,.85):block(x,y,z+h,1.25,.10,.09,tint(oldwood))
-    for s in (-1,1):beam((x+s*.6,y,z),(x+s*.6,y,z+1.0),.05,tint(oldwood),n=5)
-    for k in range(5):
-        u=x-.44+k*.22;beam((u,y-.16,z),(u,y+.05,z+1.45),.026,'8a6b48',n=4);beam((u,y+.05,z+1.45),(u,y+.08,z+1.72),.055,'9aa3ab',.006,4)
 between=lambda row,k:across((PLACES[row][k]+PLACES[row][k+1])/2)
 well(between(3,4),deep(3,YARD)+.3,YARD)
 butt(between(3,1),deep(3,YARD)+.5,YARD);butt(between(3,6),deep(3,YARD)+.5,YARD)
-rack(between(2,1),12.75,YARD);rack(between(2,6),12.75,YARD)
 for x,y,q in ((-11.2,3.6,.34),(-11.3,4.4,.30),(11.3,7.2,.34),(11.2,3.4,.30),(-11.2,10.8,.33)):cask(x,y,YARD,q)
 crate(-11.15,7.4,YARD,.62,.2);crate(11.2,10.9,YARD,.62,-.15);crate(11.25,11.7,YARD,.5,.3)
 
 # ---- The covered gallery along the back ----
 group('Ramparts / Terrace 03')
 front,back=14.42,17.0
-block(0,(front+back)/2+.25,GALLERY-.75,23.4,back-front-.3,1.3,'4a3a30')
-boards(-11.75,11.75,front,back,GALLERY,.46)
-block(0,front+.02,GALLERY-.17,23.6,.2,.30,tint(oldwood),.02)
+block(0,(front+back)/2+.25,GALLERY-.75,23.4,back-front-.3,1.3,'d8c19c') # light, behind the heads of the terrace
+boards(-11.75,11.75,front,back,GALLERY,.46,paleboards)
+ashlar(-11.7,11.7,front+.16,TERRACE,GALLERY-.12,.24,1.5,.5,stones=['fdeccb','f8e5c2','fff0d2'])
+block(0,front+.0,GALLERY-.10,23.6,.2,.16,tint(paleboards),.02)
 stands=[across(v) for v in PLACES[0][1:-1]]
 posts=[-11.6]+[(a+b)/2 for a,b in zip(stands,stands[1:])]+[11.6]
 posts=[posts[0]]+[(-11.6+stands[0]-.3)/2-.9]+posts[1:-1]+[(stands[-1]+11.6)/2]+[posts[-1]]
 eave=9.98
 for x in posts:
-    beam((x,front+.18,TERRACE),(x,front+.18,GALLERY-.1),.13,tint(oldwood),n=6)
     block(x,front+.18,(GALLERY+eave)/2,.20,.20,eave-GALLERY,tint(oldwood),.02)
 for a,b in zip(posts,posts[1:]):
     n=5;arc=[Vector((a+(b-a)*k/n,front+.18,eave-.06-.42*abs(2*k/n-1)**2.2)) for k in range(n+1)]
     for p,q in zip(arc,arc[1:]):beam(p,q,.075,tint(oldwood),n=4)
-    block((a+b)/2,front+.14,GALLERY+.20,b-a,.09,.10,tint(planks))
 block(0,front+.18,eave,23.7,.24,.22,tint(oldwood),.02)
 rise=(1.62,3.05) # the roof goes up this much over this depth
 n=52
@@ -283,7 +276,7 @@ panel([(-11.9,front-.40,eave+.10),(-11.9,front-.42+rise[1],eave+.1+rise[0]),(11.
 block(0,front-.42+rise[1],eave+rise[0]+.16,24,.26,.22,tint(oldwood),.03)
 group('Ramparts / Terrace 02')
 block(0,17.75,5.2,24,1.3,11.4,'8c7a62')
-ashlar(-11.8,11.8,17.06,GALLERY,10.9,.24,1.5,.62,stones=['b49c7b','ad9574','bba384'])
+ashlar(-11.8,11.8,17.06,GALLERY,10.9,.24,1.5,.62,stones=['fff6e4','fbf0dc','fff8ea'])
 for a,b in zip(posts[1:],posts[2:-1]):slit((a+b)/2+.75,16.94,GALLERY+1.75,.17,.8)
 for s in (-1,1):drum(s*12.75,18.7,2.0,4.4,9.5,11)
 
@@ -332,20 +325,25 @@ orient(-10.965,18.2,0,0);beam((0,0,9.4),(0,0,14.0),.071,oldwood);lump(0,0,14.0,.
 group('Pennant / -10.965');orient(-10.965,18.2,0,0);pennon(13.85)
 orient()
 def flanks(out):
-    """The grassy hill outside the side walls, up to the town."""
+    """The grassy hill outside the side walls. The close cameras look past the castle, so it runs on
+    beyond what they see. Behind the town it falls away under the battle camera's skyline."""
+    wide=[13.2+1.4*i for i in range(11)]+[31,37,46,60,80]
+    far=[.9+.9*j for j in range(24)]+[24,27,30,33,37,42,48,56];n=len(far)
     def rise_(x,y):
-        t=ease(1.0,21,y);return 8.2*t*(.75+.25*y/21)-.05+.35*noise.noise(Vector((x*.4,y*.4,2)))*ease(1.4,4,y)
+        t=ease(1.0,21,y);return min(8.0*t*(.75+.25*min(1,y/21)),25.6-.577*y)-.05+.35*noise.noise(Vector((x*.4,y*.4,2)))*ease(1.4,4,y)
     for s in (-1,1):
-        n=0;grid=[]
-        for i in range(14):
-            for j in range(24):
-                x=s*(13.2+1.4*i);y=.9+j*.9;grid.append(Vector((x,y,rise_(x,y))))
+        grid=[]
+        for u in wide:
+            for y in far:
+                x=s*u;grid.append(Vector((x,y,rise_(x,y))))
         faces=[];tones=[]
-        for i in range(13):
-            for j in range(23):
-                a=i*24+j;q=(a,a+24,a+25,a+1);faces.append(q if s>0 else q[::-1])
+        for i in range(len(wide)-1):
+            for j in range(n-1):
+                a=i*n+j;q=(a,a+n,a+n+1,a+1);faces.append(q if s>0 else q[::-1])
                 p=grid[a];tones.append(tone('4d6538','7d8e54',.5+.5*noise.noise(Vector((p.x*.35,p.y*.35,7)))+hand.uniform(-.08,.08)))
         add(grid,faces,tones,[(0,-.35,1)]*len(grid),out)
         for x,y,h in ((14.9,4.4,3.1),(15.6,8.6,4.2),(14.8,12.6,3.6),(16.6,2.6,4.6),(17.6,12,6),(19.5,6,6),(15.4,17,4.4)):
             spruce(out,s*x,y,rise_(s*x,y)-.1,h,10,8)
+        for x,y,h in ((21,11,6.4),(23.5,4,7),(24,16,6),(20.5,18,5),(27,9,7.4),(29,18,6.6),(31,3,7.8),(33,12,7),(36,20,7.6),(38,7,8),(42,14,8),(35,27,7),(41,30,8),(47,22,8.4)):
+            x*=hand.uniform(.97,1.03);spruce(out,s*x,y,rise_(s*x,y)-.2,h,9,7)
         for x,y in ((14.3,2.2),(14.5,6.4),(14.4,10.4),(14.6,14.8)):bush(out,s*x,y,rise_(s*x,y),.55,.7,'35502b','8fa855',110)

@@ -126,10 +126,6 @@ public sealed partial class Valley {
         if(town) foreach(var m in town.GetComponentsInChildren<MeshFilter>()){
             string id=m.name;
             if(id.Contains("Ridge")){m.gameObject.SetActive(false);continue;}
-            // The upper town and keep towers sit outside the follow-camera
-            // composition; their backs read as free-floating walls in tight
-            // hero/cavalry shots, so they are parked while those cameras run.
-            if(id.Contains("Town")||id.Contains("Keep"))closeupHidden.Add(m.gameObject);
             if(id.Contains("Hillside")){
                 if(!m.sharedMesh.isReadable)continue;
                 var mesh=m.mesh;
@@ -165,6 +161,8 @@ public sealed partial class Valley {
             // Sculpted and coloured in Art/Nature.py and Art/Landscape.py.
             if(id.Contains("Pines")||id.Contains("Cypress"))continue;
             if(id.Contains("outcrops")){Scans(m);continue;}
+            // The roof of the gallery throws no shadow: the row of people under it would be lost in it.
+            if(id.Contains("Terrace 03"))m.GetComponent<Renderer>().shadowCastingMode=ShadowCastingMode.Off;
             var geo=m.mesh;var pigment=geo.colors32;var v=geo.vertices;
             bool walls=id.Contains("Gate")||id.Contains("Rampart");
             for(int j=0;j<pigment.Length;j++){
