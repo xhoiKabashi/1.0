@@ -63,7 +63,10 @@ public sealed class HeroModel {
         }
         Texture2D Map(string file,bool linear){
             var tex=new Texture2D(2,2,TextureFormat.RGBA32,true,linear){name=id+" "+file,anisoLevel=8,wrapMode=TextureWrapMode.Clamp};
-            tex.LoadImage(File.ReadAllBytes(Path.Combine(folder,id+file+".png")),true);
+            // Five different men stand on the hill: their colours and masks are packed, so that they take a quarter of the memory.
+            var pack=id.StartsWith("Uck")&&file!="Normal";
+            tex.LoadImage(File.ReadAllBytes(Path.Combine(folder,id+file+".png")),!pack);
+            if(pack){tex.Compress(true);tex.Apply(false,true);}
             return tex;
         }
         material=new Material(Resources.Load<Shader>("Hero")){name=id};

@@ -15,7 +15,8 @@ VIEWS = {'Nazi': (672, 213, 1104), 'Ottoman': (672, 219, 1097)}
 # The left arm from the shoulder to the wrist: x, row, z, radius. The second to last is the edge of the cuff.
 ARMS = {'Nazi': [(104, 248, -22, 43), (134, 293, -25, 40), (185, 349, -24, 38), (235, 401, -2, 32), (277, 447, 19, 26), (287, 457, 24, 20)],
         'Ottoman': [(102, 252, -19, 43), (134, 296, -20, 42), (190, 358, -18, 36), (225, 395, 0, 29), (264, 437, 20, 22), (274, 448, 25, 19)]}
-ARMS['Uck'] = ARMS['Nazi']      # the squad has the German's build
+# The squad: shoulders that slope, and sleeves that follow the arm
+ARMS['Uck'] = [(100, 251, -20, 35), (131, 294, -24, 37), (184, 350, -24, 34), (233, 401, -2, 29), (277, 447, 19, 25), (287, 457, 24, 19)]
 ELBOW = 2
 PAGE = 719          # the row of the ground on the page
 SCALE = 1.6
@@ -43,6 +44,13 @@ class Limb:
         n = np.array([-self.d[1], self.d[0]]) / np.hypot(*self.d[:2])     # up and outwards in the front view
         across = (ax - cx) * n[0] + (y - cy) * n[1]
         return s, across, z - cz, np.interp(rel, self.t, self.r), cx, cy, n
+
+
+def folds(s, around, bend, cuff):
+    """The folds of a rolled out sleeve: in the crook of the elbow, above the cuff and below the shoulder."""
+    f = np.sin(s * .30 + 1.5 * np.cos(around + .4)) * box(s, bend - 30, bend + 34, 10) * (.6 + 1.2 * ease(-.3, .9, np.cos(around - .5)))
+    f = f + .9 * np.sin(s * .27 + 2.1 * np.sin(around)) * box(s, cuff - 58, cuff - 28, 8)
+    return f + .9 * np.sin(s * .13 + around * 2) * box(s, 18, 60, 12)
 
 
 class Warp:
@@ -109,24 +117,40 @@ def foot(g, s, x, z, turn, long=1., curl=0.):
     return shoe, smax(smax(welt, np.abs(u - 37) - 79, 5), -smax(np.abs(u + 2) - 6, y - 4, 1), 1)
 
 
-def grip(name, R, trigger):
-    """A hand closed around a bar of radius R (see AdemSculpt.py)."""
-    f = Grid((-40, -46, -46), (40, 70, 40), 1.)
+def grip(name, R, trigger, fine=1., count=900):
+    """A hand closed around a bar of radius R (see AdemSculpt.py).
+
+    A fine one has slimmer fingers, and its 'stuff' tells the painter where the nails (above .5) and the joints (below 0) are."""
+    slim = 1. if fine == 1 else .93
+    nails, joints = [], []
+    f = Grid((-40, -46, -46), (40, 70, 40), fine)
     o = R - 7
     fist = ball(f, (9, -5, -14 - o), (14 + o * .3, 21, 24))
     for i, y in enumerate((13, -1, -14.5, -27)):
-        r, dz = 7.6 - .35 * i, y * .13
+        r, dz = (7.6 - .35 * i) * slim, y * .13
         if i == 0 and trigger:
             pts = [((17, y, -4 + dz), r), ((16, y + 1, 13 + dz), r), ((9, y + 1, 25 + dz), r - .8), ((-3, y, 29 + dz), r - 1.6)]
         else:
             pts = [((17 + o, y, -6 + dz), r), ((17 + o, y, 10 + o * .5 + dz), r), ((5 + o * .3, y - 1, 20 + o + dz), r - .3),
                    ((-9 - o * .5, y - 1, 16 + o * .6 + dz), r - .7), ((-14 - o, y - 1, 3 + dz), r - 1.4)]
-        fist = smin(fist, chain(f, pts, 1.5), 1.6)
+        fist = smin(fist, chain(f, pts, 1.5), 1.6 if fine == 1 else .9)
+        joints += [p for p, _ in pts[:-1]]
+        if len(pts) == 5:
+            nails.append((pts[-1][0], (-1, 0, 0), pts[-1][1]))
     thumb = chain(f, [((8, 2, -26 - o), 9.5), ((-6 - o * .3, 15, -19 - o), 8.6), ((-14 - o, 20, -3), 7.4), ((-14 - o, 21, 9), 5.8)], 3)
     fist = smin(fist, thumb, 2.5)
     fist = smin(fist, chain(f, [((6, -4, -22 - o), 18), ((2, -2, -44), 17), ((0, 0, -62), 18)], 4, (.86, 1.1, 1)), 8)
     fist = smax(fist, -rod(f, (0, -60, 0), (0, 60, 0), R), 2)
-    return f.mesh(fist, name, 1, 900, (3, 7))
+    ob = f.mesh(fist, name, 1, count, (3, 7) if fine == 1 else (1.6, 5))
+    if fine < 1:
+        nails.append(((-14 - o, 21, 9), (-1, 0, 0), 5.8))
+        co = np.array([(v.co.x, v.co.z, -v.co.y) for v in ob.data.vertices])
+        value = -np.max([np.clip(1.2 - np.linalg.norm(co - p, axis=1) / 11, 0, 1) for p in np.array(joints, float)], 0)
+        for p, n, r in nails:
+            d = (co - np.array(p) - np.array(n) * r * .9) / (3.4, 3.5, 4.6)
+            value = np.maximum(value, np.clip(1.5 - np.linalg.norm(d, axis=1), -1, 1))
+        ob.data.attributes.new('stuff', 'FLOAT', 'POINT').data.foreach_set('value', value.astype(np.float32))
+    return ob
 
 
 def slab(q, r):
@@ -200,7 +224,7 @@ class Texels:
         self.x, self.y, self.z = q[:, 0], q[:, 2], -q[:, 1]
         self.N = N = q[:, 3:6] / np.linalg.norm(q[:, 3:6], axis=1, keepdims=True)
         self.T, self.BS, self.AO = q[:, 6:9], np.sign(q[:, 9:10]), q[:, 10]
-        self.part, self.stuff = np.round(q[:, 11]), np.round(q[:, 12])
+        self.part, self.stuff, self.raw = np.round(q[:, 11]), np.round(q[:, 12]), q[:, 12]
         self.nx, self.nz, self.nu = N[:, 0], -N[:, 1], N[:, 2]
         self.row, self.ax = FLOOR - self.y, np.abs(self.x)
         self.P = P = q[:, :3]

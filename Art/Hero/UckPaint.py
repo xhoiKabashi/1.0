@@ -14,18 +14,21 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path += [str(Path.cwd() / 'Art/Hero'), str(Path.cwd() / 'Art')]
 import Sheet
-Sheet.SIZE = 1024
+Sheet.SIZE = 2048
 from Soldier import *
-import Soldier
 from Flag import eagle
-
-Soldier.SOFT = 512              # they stand far away
 
 who = next(n for n in ('Leader', 'Rifleman', 'Veteran', 'Scout', 'Recon') if n in sys.argv)
 name = 'Uck' + who
 fighter = who != 'Rifleman'
-SKIN = {'Leader': (.70, .49, .38), 'Rifleman': (.79, .58, .47), 'Veteran': (.72, .50, .40), 'Scout': (.76, .55, .44), 'Recon': (.68, .48, .36)}[who]
+SKIN = {'Leader': (.69, .515, .415), 'Rifleman': (.77, .60, .505), 'Veteran': (.70, .52, .43), 'Scout': (.73, .56, .465), 'Recon': (.66, .495, .39)}[who]
 HAIR = {'Leader': (.13, .095, .075), 'Rifleman': (.25, .15, .09), 'Veteran': (.40, .385, .37), 'Scout': (.14, .10, .08), 'Recon': (.09, .07, .06)}[who]
+
+
+def rise(height, d=.25):
+    """How a height, a function of (x, row, z), slopes along the surface: relief for finish()."""
+    h = height(x, row, z)
+    return np.stack([height(x + d, row, z) - h, h - height(x, row, z + d), height(x, row - d, z) - h], 1).astype(np.float32) / d
 
 
 def bird(u, v):
@@ -53,7 +56,9 @@ arm = cloth & (row < 480) & (ax > np.interp(row, [200, 230, 318, 350, 400, 430],
 trunk = cloth & ~arm & (row < 556)
 leg = cloth & ~arm & ~trunk
 boot = leg & (row > 859)
-along, across, ahead, *_ = Limb('Uck').at(ax, y, z)
+limb = Limb('Uck')
+along, across, ahead, rad, *_ = limb.at(ax, y, z)
+bend, cuff, around = limb.s[ELBOW], limb.s[-2], np.arctan2(ahead, across)
 
 # ----------------------------------------------------------------------- cloth
 P = t.P + 9 * np.stack([noise(t.P + d, .035) for d in (0., 40., 80.)], 1)
@@ -80,6 +85,16 @@ u = ax - 68 - (row - 480) * .10
 col = seam(trunk & front & ((np.abs(np.abs(u) - 31) < 1.1) & (row > 439) & (row < 527) | (np.abs(row - 462 + u * .16) < 1.2) & (np.abs(u) < 32)))
 col = seam(leg & (ax > 84) & (np.abs(nx) > .4) & ((np.abs(row - 655) < 1.3) | (np.abs(row - 707) < 1.2)) & (z > -34) & (z < 28))
 col = seam((trunk & (np.abs(row - 543) < .9)) | leg & (np.abs(row - 845) < 1.3))
+# The sleeves: light on the folds, the seam below the shoulder and behind the arm, two stitches and a button on the cuff
+fold = folds(along, around, bend, cuff) * arm
+col = col * (1 + .085 * fold)[:, None]
+wide_ = np.hypot(across, ahead)
+sleeve = arm & (along > 14)
+col = seam(sleeve & (np.abs(along - 22 + 5 * np.cos(around)) < .8), .68)
+col = seam(sleeve & (np.abs(np.arctan2(np.sin(around - 2.75), np.cos(around - 2.75))) * wide_ < .7) & (along < cuff - 24), .70)
+col = seam(sleeve & (np.abs(along - cuff + 23.5) < 1.1), .50)
+col = seam(sleeve & ((np.abs(along - cuff + 20) < .45) | (np.abs(along - cuff + 3) < .45)) & (np.sin(around * wide_ * 1.6) > -.3), .72)
+col = seam(sleeve & (np.hypot(along - cuff + 11, (np.arctan2(np.sin(around - 1.9), np.cos(around - 1.9))) * wide_) < 2.6), .42)
 web = t.tone(.115, .118, .115, .35) * (.88 + .18 * (np.sin(row * 2.2) > 0))[:, None]
 black = t.tone(.105, .108, .108, .4)
 olive = t.tone(.345, .335, .215, .35)
@@ -119,13 +134,23 @@ col = put(col, webbing, vest | belt | holster)
 if who == 'Veteran':
     col = put(col, t.tone(.22, .23, .23) * .8, vest & (np.abs(x) < 3) & (nz > .3) & (row < 388))
 gloved = hand & (who in ('Scout', 'Recon'))
-fist, bare = fists(t, hand, 'Uck', shirt * .55)
-fist = np.where(bare[:, None], fist * np.array(SKIN) / np.array([.76, .53, .42]), fist)
-col = put(col, fist, hand)
+_, bare = fists(t, hand, 'Uck', shirt * .55)
+wrist = np.array([W[0], Y(W[1]), W[2]], float)
+d = wrist - np.array([E[0], Y(E[1]), E[2]])
+far = (np.stack([ax, y, z], 1) - wrist) @ (d / np.linalg.norm(d))
+# Skin: darker between the fingers, redder on the knuckles and the tips, veins and spots on the back
+pits = 1 - ease(.35, .9, t.AO)
+flush = ease(.45, .75, noise(t.P, .13))
+fist = t.tone(*SKIN, .20) * (1 - pits[:, None] * np.array([.42, .56, .60]))
+fist = mix(fist, fist * np.array([1.02, .92, .90]), .7 * flush)
+fist = mix(fist, fist * np.array([.90, .93, .95]), .8 * ease(.55, .62, noise(t.P * np.array([1, 1, .5]) + 70, .16)) * (far < 40))
+fist = mix(fist, fist * np.array([1., .84, .80]), .8 * np.clip(-t.raw, 0, 1) * hand)
+fist = mix(fist, fist * .66, .55 * ease(.35, .9, -t.raw) * ease(.75, .95, np.sin(far * 2.1 + 2 * noise(t.P, .2))) * hand)
+fist = mix(fist, fist * .92, .5 * ease(.60, .75, noise(t.P * np.array([1, 1, 1.]) + 31, .55)))
+rim, nail = hand & (t.raw > .36), hand & (t.raw > .52)
+fist = put(put(fist, fist * .66, rim), t.tone(*(np.array(SKIN) * (1.10, 1.12, 1.12)), .08), nail)
+col = put(col, np.where(bare[:, None], fist, shirt * .45), hand)
 if gloved.any():
-    wrist = np.array([W[0], Y(W[1]), W[2]], float)
-    d = wrist - np.array([E[0], Y(E[1]), E[2]])
-    far = (np.stack([ax, y, z], 1) - wrist) @ (d / np.linalg.norm(d))
     glove = bare & ((far < 58) | (who == 'Scout'))          # the other one has cut off the fingers
     col = put(col, t.tone(.12, .125, .12, .5) * (.55 + .45 * t.AO)[:, None], glove)
     bare &= ~glove
@@ -136,35 +161,85 @@ for kind, c in {0: mix(t.tone(.15, .155, .165), t.tone(.38, .38, .39), wear * .5
 # ------------------------------------------------------------------------ face
 tilt = row + .16 * z
 oval = lambda a, b, c=0: ((ax / a) ** 2.1 + (np.abs(z - c) / b) ** 2.1) ** (1 / 2.1)
-face = head & (nz > -.2) & (z > 8)
-soft = lambda px, r, w, h: np.exp(-((ax - px) / w) ** 2 - ((row - r) / h) ** 2)
-c = skin * (1 - .12 * soft(19, 113, 13, 8) * face)[:, None]
-c = c * (1 + .10 * soft(26, 131, 10, 9) * face)[:, None]                                    # cheekbones
-c = mix(c, t.tone(.72, .36, .29), .28 * (soft(27, 136, 12, 11) + soft(0, 133, 7, 7)) * face)
-stubble = {'Leader': 0, 'Rifleman': .05, 'Veteran': .22, 'Scout': .26, 'Recon': .16}[who]
-jaw = ease(140, 150, row + .25 * (z < 40) * (40 - z) * .3) * (1 - ease(180, 192, row)) * (z > 6)
-c = mix(c, t.tone(.30, .25, .22), stubble * jaw * head)
-hair_ = np.array(HAIR, np.float32) * (.62 + .76 * noise(t.P * np.array([1, 1, .3]), .95))[:, None]
-line = np.interp(z, [-6, 10, 36, 52, 66], [196, 118, 142, 143, 142])
-lips = face & (ax < 14.5 - 1.1 * np.abs(row - 153)) & (np.abs(row - 153) < 5)
+face = head & (nz > -.35) & (z > 4)
+age = {'Leader': .7, 'Rifleman': .1, 'Veteran': 1.25, 'Scout': .35, 'Recon': .5}[who]
+soft = lambda px, r, w, h: np.exp(-((ax - px) / w) ** 2 - ((row - r) / h) ** 2) * face
+rough = lambda f, a=0.: noise(t.P + a, f)
+
+
+def strands(at, lie, f=1.):
+    """Hair: fine lines that wave a little, across the direction they lie in, between 0 and 1."""
+    return np.clip(.5 + .20 * np.sin(at * 3.1 * f + 11 * rough(.10) + lie * .1) + .20 * np.sin(at * 7.3 * f + 15 * rough(.16, 9.) + lie * .25) + 1.1 * (rough(.45, 5.) - .5) + .5 * (rough(1.2, 25.) - .5), 0, 1)
+
+
+# Skin: blood in cheeks, nose and ears, shade in the hollows, sun on the forehead
+c = skin * (1 - pits[:, None] * np.array([.22, .34, .38]) * .8)
+c = c * (1 + .05 * soft(0, 88, 24, 10) + .07 * soft(28, 126, 9, 6) + .07 * soft(0, 126, 3.5, 12) - .10 * soft(18, 120.5, 11, 3.5) - .13 * soft(8, 112, 4, 6) - .06 * soft(30, 147, 9, 10))[:, None]
+c = mix(c, c * np.array([1.02, .89, .86]), .8 * np.clip(.55 * soft(25, 134, 12, 10) + .7 * soft(0, 135, 9, 6) + .5 * (head & (ax > 41) & (np.abs(z + 3) < 12)), 0, 1))
+c = mix(c, c * .91, .4 * ease(.60, .74, rough(.42, 60.)) * face)
+crease = lambda v, w: np.exp(-(v / w) ** 2)
+lines = crease(ax - np.interp(row, [136, 142, 150, 160], [13.4, 16.8, 21, 23]), .9) * band(row, 138, 157, 3) * (.25 + .5 * age)
+lines = lines + age * .38 * crease((np.sin((row - .006 * ax ** 2) * .85 + 1.3 * rough(.06))) - 1, .10) * band(row, 78, 96, 2) * (ax < 27)
+lines = lines + age * .5 * crease(ax - 3.4 - .06 * (row - 103), .6) * band(row, 98, 107, 2)
+for up in (-3.2, 0, 3.2):
+    lines = lines + age * .35 * crease(row - 114.5 - up - (ax - 29) * up * .13, .5) * band(ax, 30.5, 36.5, 1)
+lines = lines + (.18 + .25 * age) * crease(row - 121.5 - .02 * (ax - 18) ** 2 * -1, .9) * band(ax, 9, 27, 2)
+lines = np.clip(lines, 0, 1) * face
+c = c * (1 - lines[:, None] * np.array([.30, .42, .46]))
+stubble = {'Leader': .1, 'Rifleman': .07, 'Veteran': .34, 'Scout': .42, 'Recon': .30}[who]
+jaw = np.clip(ease(138, 150, row + .30 * np.maximum(26 - z, 0)) * (1 - ease(182, 198, row)) * ease(-6, 6, z) + 0., 0, 1) * (1 - .8 * soft(0, 154, 13, 5)) * (1 - .45 * soft(25, 150, 10, 9))
+c = mix(c, np.array(HAIR, np.float32) * 1.25, head * jaw * stubble * (.55 + .9 * ease(.45, .7, rough(1.1))))
+shade_ = np.array(HAIR, np.float32) * (1.15 if who != 'Veteran' else 1.05)
+tuft = lambda k: shade_ * (.50 + 1.0 * k)[:, None]
+# The mouth: the upper lip in shade, the lower one lighter, a dark line between them
+lips = face * (1 - ease(11.5, 14.5, ax)) * ease(147.8, 149.4, row + .10 * ax - .9 * crease(ax, 2)) * (1 - ease(157.4, 159.6, row + .012 * ax ** 2))
+c = mix(c, t.tone(*(np.array(SKIN) * (.88, .70, .68)), .15) * np.where(row < 152.6, .88, 1.04)[:, None], .72 * lips)
+c = c * (1 - .62 * crease(row - 152.5 - .001 * ax ** 2, .75) * (1 - ease(12.5, 15.5, ax)) * face)[:, None]
+c = c * (1 - .70 * np.exp(-((ax - 6.6) / 2.9) ** 4 - ((row - 141.3) / 1.7) ** 4) * face * (nu < .1))[:, None]        # nostrils
+hairs = np.zeros(len(x))                    # where hair lies, and how it rises
 if who == 'Leader':
-    c = mix(c, hair_, ease(-3, 4, row - line + 4 * (noise(t.P, .5) - .5)) * (1 - ease(184, 194, row)) * ease(-8, 2, z) * ~lips)
+    line = np.interp(z, [-10, 4, 20, 40, 56, 66], [190, 124, 139, 144, 144, 145])
+    k = strands(np.arctan2(x, z - 5) * 40, row)
+    grown = ease(-3.5, 4.5, row - line + 7 * (rough(.6) - .5)) * (1 - ease(184, 194, row)) * ease(-10, -1, z) * (1 - lips) * head
+    c = mix(c, tuft(k) * (1 - .25 * soft(0, 166, 12, 4))[:, None], .95 * grown)
+    hairs = np.maximum(hairs, grown * k)
 if who in ('Leader', 'Veteran'):
-    c = mix(c, hair_, face & (np.abs(row - 146 - .012 * ax ** 2) < 4.8) & (ax < 22) & (z > 50))
-c = mix(c, t.tone(.60, .31, .27), lips * .75)
-c = np.where((face & (ax < 12) & (np.abs(row - 153) < .8))[:, None], c * .45, c)
-c = np.where((face & (np.hypot((ax - 5) / 3.2, (row - 138) / 1.9) < 1) & (nu < .2))[:, None], c * .35, c)
-# Brows, then the eyes: white, iris, pupil and a dark upper lid
-c = mix(c, hair_, .75 * (face & (z > 30) & (np.abs(row - 102.5 + .03 * (ax - 14) - .010 * (ax - 20) ** 2) < 2.1 - .05 * np.abs(ax - 17)) & (ax > 6) & (ax < 33)))
-eye = face & (z > 40) & (((ax - 19) / 9.2) ** 2 + ((row - 113.6) / 3.9) ** 2 < 1)
-c = put(c, t.tone(.64, .61, .57, .1), eye)
-iris = eye & (np.hypot(ax - 18.6, row - 113) < 4)
-c = put(c, t.tone(.22, .15, .10, .3), iris)
-c = put(c, t.tone(.03, .03, .03), eye & (np.hypot(ax - 18.6, row - 113) < 1.9))
-c = put(c, t.tone(.13, .09, .08), face & (z > 40) & (np.abs(row - 110 - .045 * (ax - 19) ** 2) < 1.1) & (np.abs(ax - 19) < 10))
-fringe = z < np.interp(row, [90, 118, 132, 150], [44, 36, 4, -14])
-ear = (ax > 40) & (np.abs(z - 8) < 11) & (row > 112)
-c = put(c, hair_, fringe & (row > 78) & (row < 149) & ~ear)
+    k = strands(ax * .55 + row * .8, ax)
+    middle = np.interp(ax, [0, 9, 17, 22], [145.4, 146.8, 150.5, 157])
+    grown = face * (z > 46) * (1 - ease(2.6, 4.8, np.abs(row - middle) + 2.6 * (rough(.8) - .5))) * (1 - ease(20.5, 23.5, ax))
+    c = mix(c, tuft(k) * (1.15 if who == 'Veteran' else 1.), .95 * grown)
+    hairs = np.maximum(hairs, grown * k)
+# Brows: short hairs, dense in the middle and thin at both ends
+k = strands(ax * .9 + row * .75, ax, .8)
+brow = np.interp(ax, [5, 12, 21, 28, 34], [104.6, 102.6, 100.4, 101.2, 104.8])
+grown = face * (z > 26) * (1 - ease(1.1, 3.0, np.abs(row - brow) + 1.7 * (rough(.9) - .5) + .05 * np.abs(ax - 15))) * band(ax, 6.5, 31.5, 2.2)
+c = mix(c, tuft(k) * (.8 if who == 'Veteran' else .9), .86 * grown)
+hairs = np.maximum(hairs, grown * k)
+# The eyes: the sculpt leaves the ball open between the lids
+EX, ER, EZ, R = 18.2, 114., 48.6, 10.6
+out = np.sqrt((ax - EX) ** 2 + (row - ER) ** 2 + (z - EZ) ** 2)
+eye = head & (out < R + .55) & (z > EZ + 3) & (np.abs(ax - EX) < 10.2) & (np.abs(row - ER) < 5)
+white = t.tone(.66, .62, .58, .08) * (1 - .30 * ease(5, 10, np.abs(ax - EX)) - .34 * ease(112.6, 109.8, row))[:, None]
+look = np.hypot(ax - EX + .2, row - ER + .4)
+iris = {'Leader': (.20, .125, .075), 'Rifleman': (.27, .33, .34), 'Veteran': (.25, .29, .30), 'Scout': (.23, .15, .085), 'Recon': (.17, .11, .07)}[who]
+ball_ = mix(white, np.array(iris, np.float32) * (.75 + .5 * ease(1.5, 3.6, look))[:, None], 1 - ease(3.4, 4.0, look))
+ball_ = mix(ball_, np.array([.10, .07, .06], np.float32) * np.ones((len(x), 1), np.float32), .65 * band(look, 3.2, 3.9, .3))
+ball_ = mix(ball_, np.array([.02, .02, .02], np.float32) * np.ones((len(x), 1), np.float32), 1 - ease(1.5, 2.0, look))
+ball_ = np.where((np.hypot(x - np.sign(x) * EX - 1.3, row - ER + 1.8) < .75)[:, None], .92, ball_)
+c = put(c, ball_, eye)
+g_ = np.clip(1 - ((ax - EX) / 10.2) ** 2, 0, 1)
+open_ = {'Leader': .92, 'Rifleman': 1.06, 'Veteran': .86, 'Scout': .98, 'Recon': .95}[who]
+upper, lower = ER + .4 - .08 * (ax - EX) - 3.3 * g_ ** .8 * open_, ER + .4 + 2.2 * g_ * open_
+lid = face & ~eye & (z > EZ - 4) & (np.abs(ax - EX) < 11)
+c = c * (1 - .72 * crease(row - upper + .5, .85) * lid - .28 * crease(row - lower - .4, .7) * lid - .22 * crease(row - upper + 3.6, .8) * lid)[:, None]
+c = mix(c, c * np.array([1., .76, .72]), .6 * crease(row - lower - .9, 1.) * lid)
+# The hair ends in an uneven line, thin at its edge
+edge = np.interp(row, [90, 104, 118, 130, 150], [33, 28, 9, -10, -18])
+ear = (ax > 39.5) & (np.abs(z + 3) < 10.5) & (np.abs(row - 121) < 17) & (ax > 41.5)
+k = strands(z * .9 + row * .25, row)
+grown = head * ease(-1.5, 3.2, edge - z + 6 * (rough(.7) - .5)) * (row > 70) * (1 - ease(143, 150, row + 5 * (rough(.6) - .5))) * ~ear
+c = mix(c, tuft(k), .96 * grown)
+hairs = np.maximum(hairs, grown * k)
 
 # ---------------------------------------------------------------------- headgear
 if who in ('Leader', 'Veteran'):
@@ -199,11 +274,34 @@ print('painted', clock())
 
 # --------------------------------------------------------------------- materials
 flesh = bare | (throat & ~undershirt) | (head & ~hat)
-gloss = np.where(boot, .42, np.where(vest | belt | holster, .20, .10)) + .15 * flesh
+hairy = ease(.05, .3, hairs) * (head & ~hat)
+gloss = np.where(boot, .42, np.where(vest | belt | holster, .20, .10)) + flesh * (.17 + .10 * soft(0, 134, 9, 8) + .06 * soft(0, 88, 24, 10) - .10 * hairy + .12 * lips)
 if fighter:
     gloss = np.where(pads, .42, gloss)
-gloss = np.where(eye & head, .75, np.where(gun, np.where(t.stuff == 1, .46, .60), gloss))
+gloss = np.where(eye & head, .78, np.where(gun, np.where(t.stuff == 1, .46, .60), gloss))
 metal = np.where(gun & ((t.stuff == 0) | (t.stuff == 3)), .8, 0.)
 gain = np.where(flesh, 1.10, np.where(gun & (t.stuff == 0), 2.2, 1.0))
-fine = np.where(gun, .05, np.where(boot, .15, np.where(flesh, .10, .34)))
-finish(name, t, col, np.zeros((len(x), 3)), metal, gloss, gain, fine)
+fine = np.where(gun, .05, np.where(boot, .15, np.where(flesh, .16, .34)))
+fine = np.where(eye & head, 0, fine)
+
+
+# Relief of what the mesh is too coarse for: hairs, wrinkles, pores, and the folds of thin cloth
+def slope(value, d=.35):
+    """A painted value has no formula: compare each texel with its neighbours on the picture."""
+    img = np.zeros(t.hit.shape, np.float32)
+    img[t.hit] = value
+    at = np.zeros(t.hit.shape + (3,), np.float32)
+    at[t.hit] = t.P
+    out = np.zeros((len(value), 3), np.float32)
+    for a in (0, 1):
+        dv, dp = np.roll(img, -1, a) - np.roll(img, 1, a), np.roll(at, -1, a) - np.roll(at, 1, a)
+        both = np.roll(t.hit, -1, a) & np.roll(t.hit, 1, a) & (np.abs(dp).sum(-1) < 6)
+        out += ((dv * both)[..., None] * dp / np.maximum((dp ** 2).sum(-1), 1e-3)[..., None])[t.hit]
+    return out
+
+
+skin_ = head & ~hat & ~eye
+tilt_ = slope(.55 * hairs * skin_ - .55 * lines * skin_ - .22 * ease(.55, .8, rough(1.5, 13.)) * (skin_ | bare))
+tilt_ += rise(lambda x, r, z: .55 * noise(np.stack([x, -z, FLOOR - r], 1) * np.array([1, 1, .6]) + 17, .085) * 3) * ((cloth & ~boot & ~throat) * .35)[:, None]
+tilt_ += slope(.45 * fold)
+finish(name, t, col, np.clip(tilt_, -.8, .8), metal, gloss, gain, fine)
