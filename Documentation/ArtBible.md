@@ -224,15 +224,10 @@ its colour resolves.
   `Frame.Columns`; the castle round them is `Art/Castle.py`). Roles cycle `Bow` / `Hood` (i%3==2) /
   `Veteran` (i%5==1); scale 0.776–0.860. They face out over the road (yaw 180° + (x−540)·0.048 +
   12·sin(i·2.87)); the player is `posts[0]`.
-- **Colour.** `#A1262A` wool (authored `#621221`; Veteran plum `#512335` maps to the same dye),
-  `#BA3B34` silk (from `#901E22`/`#7B1721`), `#A12D30` chest band 1.42<y<1.93, `#8E2228` below
-  y 1.10, `#34485C` above y 2.18; dark steel `#3F4D5D`; trim `#D5A45F`, glint `#FFE0A0`, skin
-  `#C28C66`, blade `#D2DFE8`. Lift `1.04+0.08·max(0, ny)` (+6% on dyed body above y 1.53).
-- **Silhouette.** `Art/Soldiers.py` sculpts them with the heroes' proportions: Bow has a brimmed
-  steel war hat, Hood a deep cloth cowl, Veteran a grey beard, mail and a gilt helm. No plume.
-  The bow stave is part of the body mesh; the "Musket" replaces it visually only for the `Pushkë`
-  tier and the `Skuadra e Lirisë` squad. The player's leader carries the eagle crest beside their
-  name and a small gold gem overhead. Names cross the owner's shins, clear of the heads below.
+- **Colour and silhouette.** Crimson surcoat with a gold hem over steel; the painted textures carry the
+  colour, not the runtime dyes. The bow, string and arrow are separate parts that `ArmsMan.cs` draws; the
+  musket replaces them for the `Pushkë` tier. The player's leader carries the eagle crest beside their name.
+  Names cross the owner's shins, clear of the heads below.
 - **Models.** `Archer` (kettle hat), `Highlander` (white felt cap, linen sleeves) and `Veteran` (gilded helmet) from
   `Art/Hero/Defenders.py`, about 9,000 triangles each, black eagle on crimson. The front towers carry the four
   best supporters, with a star and gold name. A gift name is gold, a new viewer's crimson.
