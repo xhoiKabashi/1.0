@@ -198,7 +198,7 @@ public sealed partial class Valley {
     public Valley(){
         LoadParts("Foundry");
         LoadParts("Lancers");LoadParts("Legends");LoadParts("Armies");LoadParts("Landing");
-        camera=Camera.main;
+        camera=SkinnedRig.lens=Camera.main;
         camera.gameObject.AddComponent<AudioListener>();
         camera.orthographic=true;camera.orthographicSize=1920/72f;
         camera.transform.rotation=Quaternion.Euler(30,0,0);

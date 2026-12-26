@@ -83,6 +83,7 @@ public sealed partial class ArmsMan : SkinnedRig {
 
     // way: how far he has come, in his own size. act rises to 1 at the shot or blow and falls again.
     public void Pose(float time,float dt,float way,float act,bool falling,float jolt,float cheer,float fear,float side){
+        Detail();
         if(bow&&way==0&&pace<.05f){Stand(time,dt,act,falling,jolt,cheer,side);return;}
         way/=growth;
         pace=Lerp(pace,dt>0?Abs(way)/dt:0,1-Exp(-dt*9));
