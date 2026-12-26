@@ -22,7 +22,7 @@ public partial class Siege {
     float squadEnd,squadNext;
     void RetireSquad(){foreach(var s in squad)Destroy(s.a.root.gameObject);squad.Clear();}
     void Deploy(){
-        RetireSquad();squadEnd=clock+12.2f;squadNext=clock+1.05f; // time for seven salvos
+        RetireSquad();squadDue=false;squadEnd=clock+12.2f;squadNext=clock+1.05f; // time for seven salvos
         for(int i=0;i<fighters.Length;i++){
             var s=new Rifle{a=new Actor(world,fighters[i],1.12f),place=stands[i],born=clock+i*.08f};
             s.a.root.rotation=Quaternion.Euler(0,180,0);squad.Add(s);Land(s);
@@ -47,7 +47,7 @@ public partial class Siege {
                 var s=squad[i];var f=Target(i%3);s.shot=clock+i*.09f;
                 Face(s,f,1);
                 // One hit for the whole burst; the other rounds are only seen and heard.
-                arrows.Add(new Arrow{f=f,rifle=s,origin=s.a.root.position+Vector3.up*1.6f,start=s.shot,time=.19f,dmg=RoundToInt(110*mult[tier]*Ward(f))});
+                Loose(new Arrow{f=f,rifle=s,origin=s.a.root.position+Vector3.up*1.6f,start=s.shot,time=.19f,dmg=RoundToInt(110*mult[tier]*Ward(f))});
             }
         }
         for(int i=0;i<squad.Count;i++){
@@ -70,7 +70,7 @@ public partial class Siege {
         for(int k=0;k<perBurst;k++){
             float at=a.start+k*round;
             if(clock<at||clock-dt>=at)continue;
-            var from=a.rifle.a.Muzzle;var to=a.f.At(1.5f+.25f*(k-1));
+            var from=a.rifle.a.Muzzle;var to=a.to+Vector3.up*(.25f*(k-1)-.44f);
             wake??=new EagleEffects();wake.Shot(from,to,clock,false,ReducedMotion);
             Play(AudioCue.Burst,.26f);
             if(k==0)Puff(from,(to-from).normalized*1.2f+Vector3.up*.9f,.6f);

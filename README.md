@@ -104,13 +104,21 @@ Press **F5** on the opening screen or during a match. Drag to orbit or pitch the
 
 ## Play
 
-Choose one of four crests, edit your name, then select **Fillo mbrojtjen** or press Enter. Hold Space or hold the wall to fire a volley every 0.8 seconds. Escape pauses. M toggles sound and the adaptive score. The pause panel has three controls inside the same battle panel: **Vazhdo**, **Fik zërin / Aktivizo zërin**, and **LËVIZJA** (`Normale` / `E reduktuar`). Reduced motion softens screen shake, hit-stop, flashes and HUD animation and is remembered between sessions. At zero gate health, order ten volleys within 45 seconds to recover once. A second collapse ends the match. Results last five seconds.
+Choose one of four crests, edit your name, then select **Fillo mbrojtjen** or press Enter. Hold Space or hold the wall to fire a volley every 0.8 seconds. Escape pauses; clicking another window does not, so a live stream goes on. M toggles sound and the adaptive score. The pause panel has three controls inside the same battle panel: **Vazhdo**, **Fik zërin / Aktivizo zërin**, and **LËVIZJA** (`Normale` / `E reduktuar`). Reduced motion softens screen shake, hit-stop, flashes and HUD animation and is remembered between sessions. At zero gate health, order ten volleys within 45 seconds to recover once. A second collapse ends the match. Results last five seconds.
 
 The HUD is in Albanian. Jeta e portës shows gate health, Sulmi the wave, Armiq the remaining enemies including queued units, Rekordi the best wave, Mbrojtësit the leaders by effective damage, and Pikë progress toward the next team reward. Rewards, wave starts and boss warnings now enter through one clipped notice strip; a red ghost segment shows recent gate damage.
 
 The combat panel occupies x 20–704 and y 190–480 in the 1080 × 1920 design. The temporary notice ends at y 540. The top strip, right panel, side gutters and lower action areas remain clear of essential HUD controls. F1 shows these boundaries. The production pass keeps these safe areas unchanged; the three pause controls sit at x 48–672 and y 354–442 inside the combat panel, and the notice slides are clipped by `GUI.BeginGroup`. The build checks the layout on 360 × 640, 1080 × 1920, 1080 × 2340 (9:19.5), 1080 × 2400 (9:20) and an inset 1040 × 2120 safe area at (20, 94).
 
 The solo preview occupies 42 of the 50 places with one local player and 41 simulated allies. Manual orders contribute 10 points times the scene's Credit Scale, currently 10 for testing. Set it to 1 for the reference rate. Every third wave includes a boss.
+
+Heroes and the hound come one after another, six seconds apart, so a big gift shows every one of them. A second call for somebody who is already waiting gives him four more seconds, eight at most. From 110,000 points on, Isa, Skënderbeu and Adem take turns every 15,000 points. An arrow whose target has already fallen drops to the ground there and stands for a moment.
+
+The difficulty curve is `Toughness`, `Fury` and `Pause` in **Assets/Scripts/Army.cs**. It was set by running the scripts outside Unity with fire held and Credit Scale 10: about 6 minutes without gifts, 10 with 500 points every ten seconds, 15 with 500 every five seconds and 17 with 500 every two seconds.
+
+### Test keys
+
+F1, F2, F3, F4, F6, F8, I, J, U, N and G work in the editor and in development builds. In the finished player they are off, so that no key press can spoil a stream. Start it with `-test` to turn them on.
 
 ## Work in Unity
 
@@ -148,7 +156,7 @@ A full editor build (`Forge.Windows`) delivers scripts, shaders, `Scan.shader`, 
 
 ## Review, performance and current limits
 
-F1 displays frame masks and sockets. F2 awards 2,500 points, F3 forces a collapse and F4 clears the wave during combat. The build checks 14 road samples, 50 standing places, frame fitting on five sample rectangles, HUD safe areas, damage and two later rewards. The Windows player supports scripted recovery, restart, charge, boss, queue, portrait, pursuit and hero checks with `-smoke`; the latest run passes all of them cleanly.
+With the test keys on, F1 displays frame masks and sockets, F2 awards 2,500 points, F3 forces a collapse and F4 clears the wave during combat. The build checks 14 road samples, 50 standing places, frame fitting on five sample rectangles, HUD safe areas, damage and two later rewards. The Windows player supports scripted recovery, restart, charge, boss, queue, portrait, pursuit and hero checks with `-smoke`; the latest run passes all of them cleanly.
 
 For captures, run the local Windows executable visibly with `-showcase -screen-fullscreen 0 -screen-width 720 -screen-height 1280 -force-d3d11` and let it return to the menu. The review directory receives 450 frames, stills and the mask reference. Install imageio-ffmpeg under `Library/CaptureTools` and run `Review/Encode.ps1`; pass `-Dir <folder>` to encode another folder. Use `-ride` and `-kastrioti` in separate runs for close-up frames, `-qeni` for the 720-frame hound review in `Review/Qeni/` (Encode.ps1 writes `Review/Qeni/Qeni.mp4`), and `-portrait` for the five portrait angles plus the full figure. `-showcase` captures stay silent; normal play uses the live adaptive score. `-qenitest` runs a fixed-tick hound probe with live archery and writes its result to the player log.
 
