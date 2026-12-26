@@ -60,10 +60,12 @@ public static class Forge {
             BattleLayout.Check(screen);
             var fit=Frame.Fit(screen);
             if(!screen.Contains(fit.center)||fit.yMin<screen.yMin-.01f||fit.yMax>screen.yMax+.01f)throw new Exception("Fit");
-            for(int i=0;i<96;i++){
-                Vector2 p=Frame.Project(Frame.Slot(i/16,i%16));
-                if(Mathf.Abs(p.y+Frame.Lift-20-Frame.Rows[i/16])>1||p.x<20||p.x>1060)throw new Exception("Socket "+i);
+            int places=0;
+            for(int row=0;row<Frame.Rows.Length;row++)for(int i=0;i<Frame.Columns[row].Length;i++,places++){
+                Vector2 p=Frame.Project(Frame.Slot(row,i));
+                if(Mathf.Abs(p.y+Frame.Lift-20-Frame.Rows[row])>1||p.x<20||p.x>1060)throw new Exception("Place "+row+"/"+i);
             }
+            if(places!=Frame.Places)throw new Exception("Places "+places);
         }
         Debug.Log("Verified HUD and controls on 5 screens, road, frame fit and sockets");
         AssetDatabase.SaveAssets();

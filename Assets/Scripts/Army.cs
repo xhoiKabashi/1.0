@@ -1,0 +1,197 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+// Who marches on the gate: one army per wave, each with its own way of fighting, and the drones
+// that fly above them from the second wave on. The figures come from Art/Soldiers.py (the first
+// army) and Art/Armies.py.
+public partial class Siege {
+    // Everything is a factor on the strength of the wave, except rest (seconds between two blows)
+    // and height (of the flight; soldiers have none).
+    sealed class Kind {
+        public string role;
+        public float size=1.24f,life=1,pace=1,blow=1,rest=1.28f,height;
+        public float ward=1; // the share of an arrow's damage that gets past the shield
+        public bool rifle;   // shoots at the gate while it waits in the queue
+        public bool crossbow; // the same, with a bolt that can be seen flying
+    }
+    sealed class Legion {
+        public string name,leader,flag;
+        public Kind[] ranks;public Kind officer;
+    }
+    static readonly Kind
+        guard=new(){role="Guard"},pike=new(){role="GuardPike"},raider=new(){role="GuardRaider"},
+        serb=new(){role="Serb",life=.9f,crossbow=true},
+        greek=new(){role="Greek",life=.85f,pace=1.1f,rest=1.1f},
+        italian=new(){role="Italian",life=.8f,pace=1.35f},
+        nazi=new(){role="Nazi",life=1.05f,pace=.9f,rifle=true},
+        roman=new(){role="Roman",life=.95f,pace=.85f,ward=.7f},
+        scout=new(){role="Scout",size=1.55f,life=.12f,pace=1.6f,blow=.6f,height=4.3f},
+        bomber=new(){role="Bomber",size=1.4f,life=.7f,pace=.8f,blow=.4f,rest=2.8f,height=5.6f};
+    static Kind Officer(string role,float pace=1,float rest=1.28f,float ward=1,bool rifle=false)=>
+        new(){role=role,size=1.92f,pace=pace,rest=rest,ward=ward,rifle=rifle};
+    static readonly Legion[] Legions={
+        new(){name="Osmanët",leader="OSMAN",flag="Standard",officer=Officer("Chief"),
+            ranks=new[]{guard,pike,raider,pike,raider,guard,raider,guard,pike,pike}},
+        new(){name="Serbët",leader="SERB",flag="StandardSerb",officer=Officer("SerbChief"),ranks=new[]{serb}},
+        new(){name="Grekët",leader="GREK",flag="StandardGreek",officer=Officer("GreekChief",1.1f,1.1f),ranks=new[]{greek}},
+        new(){name="Italianët",leader="ITALIAN",flag="StandardItalian",officer=Officer("ItalianChief",1.25f),ranks=new[]{italian}},
+        new(){name="Nazistët",leader="NAZIST",flag="StandardNazi",officer=Officer("NaziChief",.9f,rifle:true),ranks=new[]{nazi}},
+        new(){name="Romakët",leader="ROMAK",flag="StandardRoman",officer=Officer("RomanChief",.9f,ward:.8f),ranks=new[]{roman}},
+        // Seven armies and a commander every third wave: each commander gets his turn.
+        new(){name="Të gjithë bashkë",leader="ARMIK",flag="Standard",officer=Officer("Chief"),
+            ranks=new[]{serb,roman,greek,guard,nazi,italian,raider,roman,serb,greek,pike,nazi,italian}}
+    };
+    bool drill,armyReview,dronesSeen;
+    Legion Host=>drill?Legions[0]:Legions[(wave-1)%Legions.Length];
+    Kind Muster(){
+        if(!drill&&wave>=5&&number%13==9)return bomber;
+        if(!drill&&wave>=2&&number%7==5)return scout;
+        return Host.ranks[number%Host.ranks.Length];
+    }
+    float Pace(Fighter e)=>(wave==1?4.85f:Min(5.8f,4.2f+.13f*wave))*e.kind.pace;
+    float Blow(Fighter e)=>((e.boss?6700:1560)+wave*170)*e.kind.blow;
+    void Strike(float amount)=>Strike(RoundToInt(amount));
+    // Shields stop arrows, not musket balls.
+    float Ward(Fighter e)=>tier>=11?1:e.kind.ward;
+    Vector3 GateFront=>Frame.At(570,1221)+Vector3.up*1.35f;
+
+    // The standard goes to the next man on foot; drones carry nothing.
+    void PassFlag(){
+        var next=army.Find(e=>!e.air);
+        if(next==null||!bearer.flag){bearer=null;return;}
+        var flag=bearer.flag;bearer.flag=null;
+        bearer=next.a;bearer.flag=flag;
+        flag.SetParent(bearer.root,false);
+    }
+
+    // Riflemen and crossbowmen stuck in the queue shoot over the men in front of them.
+    void Aim(Fighter e,float stride){
+        if(stride!=0||e.t<route.length-17||mode!=Mode.March){
+            // Everyone starts at his own moment, so that they never fire as one.
+            if(e.shot<=0||e.shot>.64f)e.shot=-Repeat(e.number*.77f,2.2f);
+            else e.shot+=dt;
+            return;
+        }
+        float was=e.shot;e.shot+=dt;
+        if(was<.32f&&e.shot>=.32f){
+            var from=e.a.Muzzle;var to=GateFront+new Vector3(1.9f*Sin(e.number*2.4f),.8f*Sin(e.number*1.7f),0);
+            shotsFired++;
+            if(e.kind.crossbow){
+                bombs.Add(new Bomb{root=world.Part("Bolt",null),from=from,to=to,born=clock,power=Blow(e)*.07f,bolt=true});
+                Play(AudioCue.BowRelease,.45f);return;
+            }
+            wake??=new EagleEffects();wake.Shot(from,to,clock,false,ReducedMotion);
+            Puff(from,(to-from).normalized*1.2f+Vector3.up*.9f,.8f);Puff(to,Vector3.up*.7f+Vector3.back,.9f);
+            Play(e.boss?AudioCue.Burst:AudioCue.Revolver,.3f);
+            Wound(RoundToInt(Blow(e)*.07f));
+        }
+        if(e.shot>3.4f)e.shot=0;
+    }
+
+    // ---- Drones -------------------------------------------------------------------------------
+    // A scout keeps its height until the last stretch and then dives at the doors.
+    float Altitude(Fighter e)=>(e.kind==scout?Lerp(e.kind.height,1.5f,SmoothStep(0,1,InverseLerp(route.length-10,route.length-1,e.t))):e.kind.height)
+        +.16f*Sin(clock*2.1f+e.phase);
+    void Sight(){
+        Play(AudioCue.Drone,.9f);
+        if(!dronesSeen&&mode==Mode.March)HudNotice("Dronë në qiell!",true,2.4f);
+        dronesSeen=true;
+    }
+    // They fly over the queue. A scout blows itself up at the gate; a bomber stops short of it and
+    // drops one bomb after another until it is shot down.
+    void Fly(Fighter e,float speed){
+        float stop=route.length-(e.kind==bomber?5.5f:.9f);
+        float stride=Min(speed*dt,Max(0,stop-e.t));
+        if(e.recoil>0){float push=Min(e.recoil,dt*7);e.recoil-=push;stride=-Min(push,Max(0,e.t-4.9f));}
+        e.t+=stride;e.step=MoveTowards(e.step,stride>0?1:0,dt*3);e.hit=Max(0,e.hit-dt);
+        Locate(e);
+        if(e.t<stop-.01f||mode!=Mode.March)return;
+        if(e.kind==scout){e.spent=true;return;}
+        float was=e.attack;e.attack+=dt;
+        if(was<.32f&&e.attack>=.32f)
+            bombs.Add(new Bomb{root=world.Part("DroneBomb",null),from=e.position+Vector3.down*.7f,to=GateFront,born=clock,power=Blow(e)});
+        if(e.attack>e.kind.rest)e.attack=0;
+    }
+    void CrashDrones(){
+        for(int i=army.Count-1;i>=0;i--){
+            var e=army[i];if(!e.spent)continue;
+            army.RemoveAt(i);e.hp=0; // arrows in flight lose their target
+            Blast(e.position);Destroy(e.a.root.gameObject);
+            dronesCrashed++;Strike(Blow(e));
+        }
+    }
+    void Wreck(Fighter e){
+        var t=e.a.root;t.GetChild(0).gameObject.SetActive(false);
+        var way=route.Forward(e.t);way.y=0;
+        falling.Add(new Fallen{root=t,start=t.position,direction=(way+Vector3.right*(e.number%2==0?.6f:-.6f)).normalized,
+            facing=t.rotation,time=clock,scale=t.localScale.x,wreck=true});
+        Blast(e.position,.6f);
+    }
+    static readonly Color flame=new(1,.55f,.18f),soot=new(.30f,.28f,.28f);
+    void Blast(Vector3 at,float size=1){
+        for(int j=0;j<12;j++){
+            var way=new Vector3(Sin(j*2.4f),.35f+.8f*Abs(Cos(j*1.7f)),Cos(j*2.4f));
+            Puff(at,way*(3.4f*size),(j<6?2.1f:2.7f)*size,j<6?flame:soot);
+        }
+        Scatter(at);
+        wake??=new EagleEffects();wake.Burst(at,clock);
+        Play(AudioCue.ThunderSlam,.4f*size);
+    }
+    // Everything that flies at the gate: the bombs that fall from drones and the bolts of the crossbows.
+    struct Bomb {public Transform root;public Vector3 from,to;public float born,power;public bool bolt;}
+    readonly List<Bomb> bombs=new();
+    const float bombFall=.62f,boltFlight=.30f;
+    void UpdateBombs(){
+        for(int i=bombs.Count-1;i>=0;i--){
+            var b=bombs[i];float u=(clock-b.born)/(b.bolt?boltFlight:bombFall);
+            var to=b.to;
+            if(b.bolt){
+                b.root.position=Vector3.Lerp(b.from,to,u)+Vector3.up*(.5f*Sin(PI*Clamp01(u)));
+                b.root.rotation=Quaternion.LookRotation(to-b.from+Vector3.up*(1.6f*Cos(PI*Clamp01(u))));
+                b.root.localScale=Vector3.one*1.5f;
+                if(u<1)continue;
+                bombs.RemoveAt(i);Destroy(b.root.gameObject);
+                Puff(to,Vector3.up*.7f+Vector3.back,.6f);Wound(RoundToInt(b.power));
+                continue;
+            }
+            b.root.position=new Vector3(Lerp(b.from.x,to.x,u),Lerp(b.from.y,to.y,u*u),Lerp(b.from.z,to.z,u));
+            b.root.rotation=Quaternion.Euler(-65*Clamp01(u),0,0);
+            b.root.localScale=Vector3.one*1.6f;
+            if(u<1)continue;
+            bombs.RemoveAt(i);Destroy(b.root.gameObject);
+            bombsHit++;Blast(to,.8f);Strike(b.power);
+        }
+    }
+    void ClearBombs(){foreach(var b in bombs)Destroy(b.root.gameObject);bombs.Clear();}
+
+    // ---- Review -------------------------------------------------------------------------------
+    // -armies: every army in turn at a defended gate, two pictures each in Review/Armies, and a check
+    // that its kinds, its commander, the rifles and the drones all do their work.
+    int shotsFired,dronesCrashed,bombsHit;
+    IEnumerator ArmyReview(){
+        var folder=Path.Combine(review,"Armies");Directory.CreateDirectory(folder);review=folder;
+        for(int k=0;k<Legions.Length;k++){
+            StartPlay();
+            // The first turn of this army that brings its commander and both drones.
+            wave=k+8;while(wave%3!=0)wave+=7;
+            wave--;Begin();tier=6;hp=maxHp=limits[tier]*4;
+            var seen=new HashSet<string>();int start=hp;
+            for(int i=0;i<21;i++)Spawn(30-3.3f*(i/3));
+            for(frame=0;frame<420;frame++){
+                foreach(var e in army)seen.Add(e.kind.role);
+                if(frame==40||frame==200){yield return new WaitForEndOfFrame();Shot(Legions[k].flag+(k==6?"Mixed":"")+(frame==40?"March":"Gate"));}
+                else yield return null;
+            }
+            bool whole=seen.Contains(Host.officer.role)&&seen.Contains("Scout")&&seen.Contains("Bomber")&&Array.TrueForAll(Host.ranks,r=>seen.Contains(r.role));
+            Debug.Log($"Army {Host.name}: wave {wave}, {string.Join(" ",seen)}, gate lost {start-hp}");
+            if(!whole||hp>=start)Debug.LogError("Army regression "+Host.name);
+        }
+        Debug.Log($"Army review complete: {shotsFired} shots, {dronesCrashed} drones crashed, {bombsHit} bombs");
+        if(shotsFired==0||dronesCrashed==0||bombsHit==0)Debug.LogError("Army weapons regression");
+        Application.Quit();
+    }
+}

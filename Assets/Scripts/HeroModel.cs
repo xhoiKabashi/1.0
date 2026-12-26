@@ -63,13 +63,25 @@ public sealed class HeroModel {
         }
         Texture2D Map(string file,bool linear){
             var tex=new Texture2D(2,2,TextureFormat.RGBA32,true,linear){name=id+" "+file,anisoLevel=8,wrapMode=TextureWrapMode.Clamp};
-            tex.LoadImage(File.ReadAllBytes(Path.Combine(folder,id+file+".png")),true);
+            // Five different men stand on the hill: their colours and masks are packed, so that they take a quarter of the memory.
+            var pack=id.StartsWith("Uck")&&file!="Normal";
+            tex.LoadImage(File.ReadAllBytes(Path.Combine(folder,id+file+".png")),!pack);
+            if(pack){tex.Compress(true);tex.Apply(false,true);}
             return tex;
         }
         material=new Material(Resources.Load<Shader>("Hero")){name=id};
         material.SetTexture("_Albedo",Map("Albedo",false));
         material.SetTexture("_Normal",Map("Normal",true));
         material.SetTexture("_Mask",Map("Mask",true));
+        // A soldier dissolves when he stands between a close camera and its hero.
+        material.SetFloat("_Soldier",ArmsMan.Has(id)?1:0);
+        if(ArmsMan.Has(id)){
+            // They stand on pale stone and a pale road, so brighter cloth would hide them: it gets more colour
+            // instead, and a thin, crisp light edge. The attackers' duller dyes need more of it.
+            bool castle=id=="Archer"||id=="Highlander"||id=="Veteran"||id.StartsWith("Uck");
+            material.SetVector("_Cloth",castle?new Vector4(0,.2f):new Vector4(.12f,.7f));
+            material.SetVector("_Edge",castle?new Vector4(1.3f,4):new Vector4(1.5f,4.5f));
+        }
         if(id=="Adem"){
             // The camouflage stays dark and green; a slight lift and a thin edge part it from the lawn.
             material.SetVector("_Leaf",new Vector4(1.09f,1.07f,1.02f));
@@ -109,7 +121,8 @@ public sealed class HeroCape {
     readonly Quaternion[] frame=new Quaternion[columns*rows];
     readonly (Transform a,Transform b,float r)[] solid;
     bool settled;
-    public HeroCape(HeroModel model,Transform[] bones,Transform root){
+    // bulk: how much further his clothes stand off than Kastrioti's armour.
+    public HeroCape(HeroModel model,Transform[] bones,Transform root,float bulk=0){
         body=root;chest=bones[model.Bone("Spine2")];
         int first=model.Bone("Cape00");
         for(int i=0;i<link.Length;i++){
@@ -126,8 +139,8 @@ public sealed class HeroCape {
         }
         for(int i=0;i<link.Length;i++)frame[i]=Quaternion.Inverse(Frame(rest,i));
         Transform B(string s)=>bones[model.Bone(s)];
-        solid=new[]{(B("Hips"),B("Spine1"),.285f),(B("Spine1"),B("Spine2"),.255f),
-            (B("LeftUpLeg"),B("LeftLeg"),.185f),(B("RightUpLeg"),B("RightLeg"),.185f),
+        solid=new[]{(B("Hips"),B("Spine1"),.285f+bulk),(B("Spine1"),B("Spine2"),.255f+bulk),
+            (B("LeftUpLeg"),B("LeftLeg"),.185f+bulk),(B("RightUpLeg"),B("RightLeg"),.185f+bulk),
             (B("LeftLeg"),B("LeftFoot"),.125f),(B("RightLeg"),B("RightFoot"),.125f)};
     }
     static Quaternion Frame(Vector3[] p,int i){

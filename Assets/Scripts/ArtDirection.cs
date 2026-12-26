@@ -11,12 +11,15 @@ public sealed partial class Valley {
         daylight.profile=enabled?portraitGrade:battleGrade;
     }
 
+    // Everything in Armies.bytes is painted in its final colours.
+    static readonly string[] levies={"Greek","Italian","Roman","Scout","Bomber","DroneBomb","Bolt"};
     // Map the kit's original cloth/plate swatches before the game lighting.
     // The same pigments stay attached to the mesh as the camera changes.
     static bool Company(string id,List<Color32> paint,List<Vector3> vertices,
                          Vector3 pivot,List<Vector3> normals){
         bool red=id.StartsWith("Bow")||id.StartsWith("Hood")||id.StartsWith("Veteran")||id.StartsWith("Lord");
-        bool blue=id.StartsWith("Guard")||id.StartsWith("Chief")||id=="Standard";
+        bool blue=id.StartsWith("Guard")||id.StartsWith("Chief")||id.StartsWith("Standard");
+        if(System.Array.Exists(levies,id.StartsWith))blue=true;
         if(!red&&!blue)return false;
         bool body=id.EndsWith("Body");
         for(int i=0;i<paint.Count;i++){
@@ -123,10 +126,6 @@ public sealed partial class Valley {
         if(town) foreach(var m in town.GetComponentsInChildren<MeshFilter>()){
             string id=m.name;
             if(id.Contains("Ridge")){m.gameObject.SetActive(false);continue;}
-            // The upper town and keep towers sit outside the follow-camera
-            // composition; their backs read as free-floating walls in tight
-            // hero/cavalry shots, so they are parked while those cameras run.
-            if(id.Contains("Town")||id.Contains("Keep"))closeupHidden.Add(m.gameObject);
             if(id.Contains("Hillside")){
                 if(!m.sharedMesh.isReadable)continue;
                 var mesh=m.mesh;
@@ -140,10 +139,10 @@ public sealed partial class Valley {
                     if(Abs(verts[i].x)>31f)verts[i].x+=30f*Sign(verts[i].x);
                     var p=verts[i];float x=p.x,z=p.z;
                     float wide=PerlinNoise(x*.13f+3,z*.13f),fine=PerlinNoise(x*3,z*3);
-                    float traffic=Exp(-Pow((uv[i].x-1.69f)*3.8f,2));
-                    float verge=SmoothStep(0,1,InverseLerp(3.4f,4.6f,uv[i].x));
+                    float traffic=Exp(-Pow((uv[i].x-1.74f)*3.8f,2));
+                    float verge=SmoothStep(0,1,InverseLerp(4.7f,5.9f,uv[i].x));
                     // The lawn sinks into shade away from the road, which leaves the road as the stage.
-                    float away=SmoothStep(0,1,InverseLerp(4.5f,12,uv[i].x));
+                    float away=SmoothStep(0,1,InverseLerp(5.8f,13,uv[i].x));
                     float value=.80f+.36f*wide+.04f*fine-.05f*traffic+.03f*verge-.11f*away;
                     var c=colors[i];c.a=(byte)Clamp(c.a*value,40,255);colors[i]=c;
                 }
@@ -159,10 +158,12 @@ public sealed partial class Valley {
             if(id.Contains("Meadow")){
                 continue;
             }
-            // Sculpted and coloured in Art/Nature.py.
+            // Sculpted and coloured in Art/Nature.py and Art/Landscape.py.
             if(id.Contains("Pines")||id.Contains("Cypress"))continue;
             if(id.Contains("outcrops")){Scans(m);continue;}
-            var geo=m.mesh;var pigment=geo.colors32;var v=geo.vertices;
+            // The roof of the gallery throws no shadow: the row of people under it would be lost in it.
+            if(id.Contains("Terrace 03"))m.GetComponent<Renderer>().shadowCastingMode=ShadowCastingMode.Off;
+            var geo=m.mesh;var pigment=geo.colors32;var v=geo.vertices;var facing=geo.normals;
             bool walls=id.Contains("Gate")||id.Contains("Rampart");
             for(int j=0;j<pigment.Length;j++){
                 Color c=pigment[j];var p=v[j];
@@ -174,11 +175,10 @@ public sealed partial class Valley {
                 if(walls && c.r<c.g*1.5f && c.b>.29f*c.r){
                     float l=c.grayscale;
                     float terrace=SmoothStep(0,1,InverseLerp(4.15f,5.15f,p.y));
-                    c=Color.Lerp(c,new Color(1.02f*l,1.005f*l,.985f*l,c.a),.74f);
-                    c=Color.Lerp(c,new Color(.819f,.789f,.76f,c.a),.18f*terrace);
+                    c=Color.Lerp(c,new Color(1.02f*l,1.005f*l,.985f*l,c.a),.5f);
                     f*=1.04f+.072f*terrace;
                     f*=.82f+.18f*SmoothStep(0,1,InverseLerp(0,2.38f,p.y));
-                }else if(c.r>c.g*1.42f && c.g>.16f && c.b<.33f){
+                }else if(!walls && c.r>c.g*1.42f && c.g>.16f && c.b<.33f){
                     // Sun-baked clay rather than signal orange.
                     c=Color.Lerp(c,new Color(.68f,.35f,.26f,c.a),.45f);
                 }
@@ -195,7 +195,8 @@ public sealed partial class Valley {
                     float l=c.grayscale;
                     c=Color.Lerp(c,new Color(l*1.015f,l,l*.97f,c.a),.08f);
                 }
-                pigment[j]=new Color(c.r*f,c.g*f,c.b*f,c.a);
+                c=new Color(c.r*f,c.g*f,c.b*f,c.a);
+                pigment[j]=walls&&Underfoot(id,p,facing[j])?Paving(c):c;
             }
             geo.colors32=pigment;Scans(m);
         }
@@ -204,18 +205,6 @@ public sealed partial class Valley {
             var t=Part(name,null);t.GetComponent<MeshRenderer>().sharedMaterial=rock;return t;
         }
         Detail("Masonry");
-        int seed=0;
-        void Oak(float x,float z,float bottom,float h){
-            var tree=Detail("OakTree"+seed++%2);
-            tree.position=new Vector3(x,bottom,z);tree.rotation=Quaternion.Euler(0,seed*71,0);
-            tree.localScale=new Vector3(.81f,1,.81f)*(h/3.8f);
-        }
-        Oak(-12.4f,-2.3f,.49f,5.3f);Oak(11.74f,-2.79f,.3f,5.23f);
-        Oak(-15.4f,-4.6f,.88f,6.82f);Oak(15.2f,-8.2f,1,7.9f);
-        Oak(-11.9f,-26.8f,.44f,4.15f);Oak(13.8f,-36.3f,.9f,7.33f);
-        Oak(-6.4f,17.7f,8.2f,5.34f);Oak(4.42f,17.7f,8.2f,6);
-        Oak(-13.96f,18.4f,8.2f,5.1f);Oak(14.3f,18,8.2f,5.33f);
-        Oak(-3.1f,22.3f,8,6.33f);Oak(5.81f,22.5f,8,7.45f);
         var data=camera.GetUniversalAdditionalCameraData();
         data.renderPostProcessing=true;
         data.antialiasing=AntialiasingMode.FastApproximateAntialiasing;
@@ -224,6 +213,23 @@ public sealed partial class Valley {
         battleGrade=volume.profile;
         portraitGrade=ScriptableObject.CreateInstance<VolumeProfile>();
         Grade(battleGrade,false);Grade(portraitGrade,true);
+    }
+    // The stone and boards that the people of the castle stand on or in front of, by the heights in Art/Castle.py.
+    static bool Underfoot(string id,Vector3 p,Vector3 n){
+        if(id.Contains("Terrace 01")||id.Contains("Terrace 03")||id.Contains("Terrace 04"))return p.y<6.85f&&p.z>1.8f;
+        if(n.y<=.7f)return false;
+        if(id.Contains("Forward bastion"))return Abs(p.y-6.84f)<.06f;
+        if(id.Contains("Terrace 05"))return Abs(p.y-6.4f)<.09f;
+        return (id.Contains("Terrace 06")||id.Contains("Coursed"))&&Abs(p.y-5.12f)<.09f;
+    }
+    // Quiet grey stone: no glare in the sun, less difference between the slabs and softer joints.
+    static Color Paving(Color c){
+        float l=c.grayscale,even=(.80f-l)*.5f;
+        if(c.r>=c.b*2||l<.42f)return c; // timber, and the water in the well
+        c.r+=even;c.g+=even;c.b+=even;l+=even;
+        var stone=Color.Lerp(c,new Color(l*1.02f,l,l*.95f),.6f)*.9f;
+        stone.a=Lerp(c.a,1,.9f); // the occlusion painted into the joints
+        return stone;
     }
     static void Grade(VolumeProfile profile,bool portrait){
         // Soft afternoon light: Neutral keeps midtone colour clean where ACES

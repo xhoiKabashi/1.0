@@ -9,14 +9,12 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version=0
 random.seed(82)
 parts=[]
+furs={} # part name: one shading normal per point, for coats of fur
+shades={} # and how light it is from root to tip
+skins={} # and how many of its faces are skin under the coat
 palette={}
 iron='425068'; edge='b8ced8'; gold='eca53e'; sun='ffe698'; boot='39202a'; leather='824328'; dark='211622'; red='bb1721'; plum='67102a'; jade='08706b'; teal='123a48'; skin='e69c61'
-def start(name,p=(0,0,0)):
-    global verts,faces,colors,piv
-    verts=[]; faces=[]; colors=[]; piv=Vector(p)
-    parts.append((name,piv,verts,faces,colors))
-def face(indices,c):
-    faces.append(indices); colors.append(c)
+exec((root/'Art/Library.py').read_text(encoding='utf-8'))
 def rings(levels,c,n=12):
     j=len(verts)
     for h,(x,y,z,rx,ry) in enumerate(levels):
@@ -347,7 +345,8 @@ def soldier(role):
                     a=j/10;b=a+.1
                     cloth(blade(a,u),blade(a,u+1),blade(b,u+1),blade(b,u),silver if u else 'e6eef3')
                     line([blade(a,u),blade(b,u)],.009,light if u==0 and hero else 'c6d2df')
-for r in ['Kastrioti','Guard','Chief','Bow','Veteran','Hood','Lord']:soldier(r)
+for r in ['Kastrioti','Lord']:soldier(r)
+exec((root/'Art/Soldiers.py').read_text(encoding='utf-8'))
 
 # Hammered bronze standard and a stitched, wind-swept split pennon.
 start('Standard')
@@ -474,170 +473,16 @@ for treeID in range(2):
                 c=random.choice(['687638','364a27','59652c','394d29','7d802b'] if q.z>2.62 else ['2f4028','3a4b23','283b22','4f5d2e'])
                 patch([q,h+d,q+2*l*w,h],c);patch([q,h,q+2*l*w,h-d],c)
 
-# Qeni i Sharrit — a huge, dark, brindled mountain dog. He is a dog: broad
-# shepherd skull, hanging ears, deep chest, a long tail and a studded leather
-# collar with a broken chain. Menace comes from scale, scars, bared teeth and
-# posture, not horns or armour. Local +Y is forward.
-q_fur=random.Random(1907)
-q_black='141214'; q_dark='292421'; q_umber='3a322c'; q_brindle='4d4037'; q_tan='9c7751'; q_rust='7e5a39'
-q_ash='b3a089'; q_pale='cdbb9f'; q_scar='6e4740'; q_gum='6a1b20'; q_tongue='a23239'
-q_nose='120d0f'; q_tooth='e8dbb7'; q_eye='a9651f'; q_glint='ffe1a1'; q_leather='4a2c1c'; q_leatherDark='2f1c14'
-q_brass='b68644'; q_chain='778087'; q_blood='5a1218'
-
-def q_tuft(a,b,r,c):
-    tip(a,b,r,c)
-
-start('QeniTorso',(0,0,1.06))
-haunch([(-.82,1.02,.15,.19),(-.64,1.06,.28,.30),(-.30,1.04,.32,.31),(.02,1.09,.35,.36),
-        (.36,1.19,.43,.44),(.60,1.28,.34,.38),(.76,1.36,.27,.31)],
-       [q_dark,q_umber,q_dark,q_umber,q_dark,q_umber],16)
-# Deep chest with the lighter bib of a mountain dog.
-orb(0,.60,1.08,.29,.10,.32,q_ash,12)
-orb(0,.57,1.04,.22,.08,.22,q_pale,11)
-orb(0,.44,1.32,.30,.26,.23,q_umber,12)
-# A soft throat ruff: short, overlapping locks, not spikes.
-for i in range(14):
-    u=(i+.5)/14
-    x=(u*2-1)*.27
-    z=1.31-.10*q_fur.uniform(0,1)
-    q_tuft((x*.82,.60,z),(x*1.08,.72,z-.12-q_fur.uniform(0,.07)),.062,
-           q_pale if i%4==0 else q_ash if i%2 else q_umber)
-# Heavy studded leather collar, brass buckle and a shortened broken chain.
-def q_collar(a):
-    return Vector((.36*sin(a),.745+.085*cos(a),1.385+.16*cos(a)))
-for i in range(24):
-    a=i*pi/12;b=(i+1)*pi/12
-    bar(q_collar(a),q_collar(b),.052,q_leather,.040,7)
-    if i%3==0:
-        p=q_collar(a)
-        orb(p.x,p.y+.015,p.z,.030,.018,.030,q_brass,7)
-for i in range(6):
-    a=i*pi/3+pi/6
-    p=q_collar(a)
-    orb(p.x,p.y+.01,p.z,.036,.022,.036,q_leatherDark,7)
-box=q_collar(pi*.5)
-block(box.x,box.y+.055,box.z,.105,.035,.12,q_brass)
-block(box.x,box.y+.075,box.z,.052,.018,.066,q_leatherDark)
-link=[(-.24,.78,1.30),(-.285,.84,1.18),(-.27,.86,1.05),(-.31,.83,.93),(-.29,.78,.84)]
-for a,b in zip(link,link[1:]):
-    bar(a,b,.028,q_chain,.023,7)
-for p in link[1:]:
-    orb(p[0],p[1],p[2],.044,.03,.044,q_chain,7)
-
-# Head: broad shepherd skull, long muzzle, brown eyes, tan brows and hanging ears.
-start('QeniHead',(0,.84,1.50))
-haunch([(.82,1.565,.19,.185),(1.00,1.625,.26,.23),(1.18,1.61,.24,.20),
-        (1.33,1.55,.195,.165),(1.49,1.505,.158,.13),(1.64,1.475,.128,.095)],
-       [q_dark,q_umber,q_dark,q_brindle,q_umber],14)
-orb(0,1.06,1.63,.265,.245,.205,q_umber,14)
-orb(0,1.69,1.485,.100,.055,.072,q_nose,10)
-for s in [-1,1]:
-    orb(s*.060,1.731,1.497,.030,.012,.022,q_black,7)
-    # Tan cheek and brow marks sit over the dark mask.
-    orb(s*.160,1.345,1.475,.050,.085,.055,q_tan,9)
-    orb(s*.140,1.300,1.738,.060,.070,.022,q_tan,8)
-    # Deep-set brown eyes under a level, serious brow.
-    orb(s*.135,1.30,1.675,.050,.028,.032,q_eye,9)
-    orb(s*.132,1.324,1.675,.016,.011,.026,q_black,8)
-    orb(s*.127,1.335,1.685,.008,.006,.007,q_glint,6)
-    bar((s*.035,1.30,1.722),(s*.235,1.245,1.752),.040,q_dark,.032,7)
-    # Tan muzzle sides, black lips, modest fangs and a row of small teeth.
-    orb(s*.128,1.46,1.48,.060,.115,.055,q_tan,9)
-    bar((s*.02,1.60,1.435),(s*.155,1.47,1.455),.030,q_black,.020,6)
-    q_tuft((s*.103,1.555,1.44),(s*.112,1.615,1.325),.034,q_tooth)
-    for j in range(4):
-        x=s*(.025+j*.022)
-        q_tuft((x,1.665-j*.008,1.415),(x,1.678-j*.008,1.35+.008*j),.017,q_tooth)
-    # Upright shepherd ears, the right one torn shorter in a fight.
-    q_tuft((s*.17,1.00,1.77),(s*.215,.95,2.00-(.08 if s>0 else 0)),.105,q_dark)
-    q_tuft((s*.19,1.05,1.80),(s*.21,1.01,1.945-(.06 if s>0 else 0)),.048,q_umber)
-    if s<0:
-        q_tuft((s*.225,.95,1.99),(s*.31,.91,1.91),.045,q_dark)
-# Muzzle folds, a healed scar over the right eye and blood from the last meal.
-for i in range(3):
-    bar((-.13+i*.014,1.45+i*.045,1.585-i*.004),(.13-i*.014,1.45+i*.045,1.585-i*.004),.015,q_black,.012,6)
-bar((.185,1.36,1.79),(.150,1.42,1.62),.008,q_scar)
-bar((.200,1.32,1.75),(.180,1.36,1.66),.006,q_scar)
-for i in range(6):
-    orb(.085+q_fur.uniform(0,.085),1.52+q_fur.uniform(0,.10),1.46+q_fur.uniform(0,.06),
-        q_fur.uniform(.016,.032),q_fur.uniform(.016,.032),q_fur.uniform(.016,.032),q_blood,6)
-
-# Lower jaw: tan chin, tongue, modest lower fangs.
-start('QeniJaw',(0,1.10,1.40))
-haunch([(1.08,1.385,.155,.11),(1.26,1.375,.17,.105),(1.44,1.37,.14,.09),(1.60,1.365,.108,.068)],
-       [q_tan,q_dark,q_umber],12)
-bar((0,1.26,1.402),(0,1.585,1.39),.052,q_tongue,.026,7)
-orb(0,1.30,1.30,.14,.20,.055,q_ash,9)
-bar((-.115,1.56,1.388),(.115,1.56,1.388),.032,q_gum,.019,6)
-for s in [-1,1]:
-    q_tuft((s*.098,1.535,1.385),(s*.104,1.58,1.49),.030,q_tooth)
-    for j in range(4):
-        x=s*(.024+j*.022)
-        q_tuft((x,1.63-j*.008,1.392),(x,1.645-j*.008,1.44),.015,q_tooth)
-    for j in range(3):
-        q_tuft((s*(.135-j*.012),1.24+j*.08,1.30),(s*(.165-j*.018),1.17+j*.09,1.18),.04,q_tan if j==0 else q_dark)
-
-# Forelegs and hind legs: solid, muscular, tan lower legs and broad dark paws.
-for s in (-1,1):
-    side='L' if s<0 else 'R'
-    start('QeniFore'+side+'Upper',(s*.31,.36,1.13))
-    orb(s*.315,.34,1.05,.19,.235,.27,q_umber,12)
-    bar((s*.325,.37,1.10),(s*.345,.41,.60),.150,q_dark,.120,10)
-    q_tuft((s*.36,.28,1.04),(s*.405,.22,.78),.055,q_umber)
-    start('QeniFore'+side+'Lower',(s*.345,.41,.60))
-    orb(s*.36,.39,.59,.12,.13,.13,q_umber,9)
-    bar((s*.36,.405,.60),(s*.36,.44,.18),.105,q_umber,.085,9)
-    bar((s*.36,.42,.38),(s*.36,.44,.20),.100,q_tan,.086,9)
-    orb(s*.36,.49,.13,.10,.125,.12,q_tan,9)
-    orb(s*.36,.545,.078,.138,.185,.072,q_black,10)
-    for j in (-1,0,1):
-        q_tuft((s*.36+j*.075,.66,.085),(s*.36+j*.085,.74,.024),.036,q_ash)
-    for j in (-1,0,1):
-        orb(s*.36+j*.062,.48,.055,.038,.045,.035,q_black,6)
-    start('QeniHind'+side+'Upper',(s*.29,-.52,1.10))
-    orb(s*.305,-.50,.99,.205,.265,.32,q_umber,12)
-    bar((s*.315,-.53,1.02),(s*.335,-.70,.60),.170,q_dark,.115,10)
-    q_tuft((s*.37,-.44,1.17),(s*.42,-.33,1.04),.06,q_umber)
-    start('QeniHind'+side+'Lower',(s*.335,-.70,.60))
-    orb(s*.345,-.735,.56,.105,.12,.11,q_umber,9)
-    bar((s*.34,-.70,.59),(s*.34,-.47,.17),.10,q_umber,.08,9)
-    bar((s*.34,-.62,.44),(s*.34,-.50,.22),.095,q_tan,.08,9)
-    orb(s*.34,-.50,.13,.098,.12,.11,q_tan,9)
-    orb(s*.34,-.44,.078,.135,.18,.072,q_black,10)
-    for j in (-1,0,1):
-        q_tuft((s*.34+j*.073,-.315,.082),(s*.34+j*.082,-.235,.02),.036,q_ash)
-    q_tuft((s*.36,-.79,.51),(s*.39,-.88,.36),.055,q_umber)
-
-# Tail: thick, slightly bushy, carried low, with two soft locks instead of spikes.
-start('QeniTail0',(0,-.82,1.09))
-bar((0,-.82,1.09),(0,-1.16,1.02),.110,q_dark,.092,10)
-start('QeniTail1',(0,-1.16,1.02))
-bar((0,-1.16,1.02),(0,-1.51,.93),.095,q_dark,.055,9)
-orb(0,-1.46,.94,.075,.08,.10,q_dark,9)
-orb(0,-1.36,1.0,.085,.12,.085,q_umber,9)
+exec((root/'Art/Hound.py').read_text(encoding='utf-8'))
 exec((root/'Art/Eagle.py').read_text(encoding='utf-8'))
 exec((root/'Art/Marksmen.py').read_text(encoding='utf-8'))
 assert all(len(mesh[2])<65536 for mesh in parts)
-with (root/'Assets/Resources/Legends.bytes').open('wb') as f:
-    def put(fmt,*v):f.write(struct.pack('<'+fmt,*v))
-    def vec(v):put('3f',v.x,v.z,v.y)
-    put('i',len(parts))
-    for name,p,v,faces,cs in parts:
-        mesh=bpy.data.meshes.new(name);mesh.from_pydata(v,[],faces);mesh.update()
-        ob=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(ob)
-        col=next((i for i,key in enumerate(['Kastrioti','Guard','Chief','Bow','Veteran','Hood','Lord','Fir0','Fir1','Fir2','Isa','Adem']) if name.startswith(key)),12)
-        ob.location=p+Vector((col*3,0,0))
-        for c in dict.fromkeys(cs):
-            if c not in palette:
-                m=bpy.data.materials.new(c);m.diffuse_color=tuple((int(c[t:t+2],16)/255)**2.2 for t in (0,2,4))+(1,);palette[c]=m
-            mesh.materials.append(palette[c])
-        put('B',len(name));f.write(name.encode());vec(p)
-        put('ii',len(v),len(faces))
-        for a in v:vec(a)
-        for poly,c in zip(mesh.polygons,cs):
-            poly.material_index=mesh.materials.find(c)
-            f.write(bytes.fromhex(c));vec(poly.normal)
-            put('B',len(poly.vertices))
-            for a in poly.vertices:put('H',a)
+# Soft shading: how much of the sky each point sees with its whole figure round it, and for fur
+# the direction of the coat. It follows the meshes, so an older player simply never reads it.
+for r in ['Guard','GuardPike','GuardRaider','Chief','Bow','Veteran','Hood']:
+    own=[m for m in parts if m[0] in [r+q for q in ('Body','Heel','Toe','Left','Right')]]
+    soft.update(occlusion(tuple(m[0] for m in own),.42))
+soft.update(occlusion('Qeni',.45))
+save(root/'Assets/Resources/Legends.bytes',['Kastrioti','GuardPike','GuardRaider','Guard','Chief','Bow','Veteran','Hood','Lord','Fir0','Fir1','Fir2','Isa','Adem'])
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'Art/Legends.blend'))
 

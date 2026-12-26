@@ -4,26 +4,124 @@ using static UnityEngine.Mathf;
 
 // The people on the wall: who stands where, and the name each of them carries.
 public partial class Siege {
-    public const int WallPlaces=6*16;
-    static readonly int[] wallRows={4,2,0,3,1,5},wallColumns={7,3,11,5,9,1,13,15,0,2,4,6,8,10,12,14};
-    // A name takes at most this much of the design width. Two free places apart, all fit.
-    const float TagWidth=120,TagHeight=25,TagTurn=3.5f;
+    public const int WallPlaces=Frame.Places;
+    // The order in which the places fill, row*10+column. The first is yours, above the gate, and any
+    // number of people is spread over the whole castle.
+    static readonly int[] wallOrder={
+        52,8,0,48,14,40,27,22,34,6,42,46,2,20,54,50,25,11,31,36,17,4,38,44,47,
+        10,30,28,7,15,23,3,5,12,13,16,24,26,32,33,35,41,43,51,53,45,1,21,18,37};
+    // A name takes at most this much of the design width: nine fit in a row, so that all fifty are
+    // read at once. Yours is wider, for the crest.
+    const float TagWidth=110,OwnWidth=130,TagHeight=25,TagTurn=3.5f;
+    // The name crosses the shins of its owner, clear of the heads in the row below. Your own
+    // name leaves room for your crest.
+    const float TagRise=29,CrestRoom=36,StarRoom=18;
     sealed class Tag{
         public Archer owner;public string text;public int size,turn;public float want;public Rect box;
     }
     readonly List<Tag>[] tags=new List<Tag>[6];
     GUIStyle tagStyle;
     bool tagsReady,crowd;
-    // Give a viewer the next free place. The places fill evenly over all six rows.
+    // Give a viewer the next free place.
     bool Enlist(string name){
         int i=posts.Count;if(i>=WallPlaces)return false;
-        int row=wallRows[i%6],col=(wallColumns[i/6]+(i%6)*3)%16;
+        // Whoever moved to a tower left a place behind, so take the first that is really free.
+        int place=System.Array.Find(wallOrder,o=>!posts.Exists(p=>p.place==o));
         var a=new Actor(world,i%5==1?"Veteran":i%3==2?"Hood":"Bow",.776f+.042f*(i%3));
-        a.root.position=Frame.Slot(row,col);
-        a.root.rotation=Quaternion.Euler(0,180+(col-7)*3+12*Sin(i*2.87f),0);
-        var p=new Archer{a=a,name=name,given=name,row=row};
+        var p=new Archer{a=a,name=name,given=name};
+        Post(p,place);
         posts.Add(p);ranking.Add(p);tagsReady=false;return true;
     }
+    void Post(Archer p,int place){
+        int row=place/10,col=place%10;p.place=place;p.row=row;
+        p.a.root.position=Frame.Slot(row,col);
+        p.a.root.rotation=Quaternion.Euler(0,180+(Frame.Columns[row][col]-540)*.048f+12*Sin(place*2.87f),0);
+        tagsReady=false;
+    }
+
+    // ---- The four front towers belong to the top supporters. Yours is the place above the gate. -----
+    static readonly int[] towers={43,46,40,48}; // both sides of the gate, then the corners
+    float nextClimb;
+    // Now and then one of the four best goes up, and whoever stood there takes the free place. One move
+    // at a time, and a narrow lead moves nobody, so that the castle does not swarm.
+    void Climb(){
+        if(clock<nextClimb)return;
+        nextClimb=clock+1;
+        int rank=0;
+        foreach(var p in ranking){
+            if(p==posts[0])continue;
+            if(p.credit==0||rank==towers.Length)return;
+            if(System.Array.IndexOf(towers,p.place)<0){
+                Archer weakest=null;
+                foreach(int place in towers){
+                    var there=posts.Find(o=>o.place==place);
+                    if(there==null){p.star=true;Go(p,place);Light(p,Lit.Tower);return;}
+                    if(weakest==null||there.credit<weakest.credit)weakest=there;
+                }
+                if(p.credit<=weakest.credit*1.15f)return;
+                int up=weakest.place;weakest.star=false;Go(weakest,p.place);Go(p,up);
+                p.star=true;Light(p,Lit.Tower);return;
+            }
+            if(!p.star){p.star=true;tagsReady=false;}
+            rank++;
+        }
+    }
+    void Go(Archer p,int place){
+        for(int end=0;end<2;end++){
+            for(int j=0;j<5;j++)Puff(p.a.root.position+Vector3.up*.5f,new Vector3(Sin(j*2.4f)*1.2f,.7f,Cos(j*2.4f)*1.2f),1.6f);
+            if(end==0)Post(p,place);
+        }
+        nextClimb=clock+3;p.a.Cheer(.8f);
+    }
+
+    // ---- A name that grows for a few seconds ---------------------------------------------------------
+    enum Lit{Shot,Tower,Join,Gift}
+    static readonly (float size,float time)[] shine={(1.35f,1.3f),(1.6f,2.6f),(1.75f,3.2f),(1.95f,4)};
+    const int MostLit=3;
+    // At most three names are big at the same time. A shot waits its turn; the rest push the oldest
+    // or least important one out.
+    void Light(Archer p,Lit why){
+        bool on=hudNow<p.litEnd-.25f;
+        // Whoever keeps shooting makes room for the others; only your own name stays up.
+        if(on&&(p.lit>why||why==Lit.Shot&&p.lit==why&&p!=posts[0]))return;
+        if(on&&why>p.lit)p.litAt=hudNow;
+        if(!on){
+            int big=0;Archer least=null;
+            foreach(var o in posts)if(hudNow<o.litEnd-.25f){
+                big++;if(least==null||o.lit<least.lit||(o.lit==least.lit&&o.litAt<least.litAt))least=o;
+            }
+            if(big>=MostLit){
+                if(why==Lit.Shot&&p!=posts[0]||least.lit>why)return;
+                least.litEnd=hudNow+.25f;
+            }
+            p.litAt=hudNow;
+        }
+        p.lit=why;p.litSize=shine[(int)why].size;p.litEnd=hudNow+shine[(int)why].time;
+    }
+    float Swell(Archer p){
+        if(hudNow>=p.litEnd)return 1;
+        float grow=SmoothStep(0,1,(hudNow-p.litAt)/.16f),fade=SmoothStep(0,1,(p.litEnd-hudNow)/.25f);
+        float pop=ReducedMotion?0:.12f*Sin(PI*Clamp01((hudNow-p.litAt)/.34f));
+        return 1+(p.litSize-1+pop)*Min(grow,fade);
+    }
+    // For whatever reads the live chat: a viewer comes in, or sends a gift worth this many points.
+    // Join returns false when all fifty places are taken.
+    Archer Viewer(string name)=>posts.Find(p=>string.Equals(p.name,name,System.StringComparison.OrdinalIgnoreCase));
+    public bool Join(string name){
+        var p=Viewer(name);
+        if(p==null){
+            if(!Enlist(name)){HudNotice("Kështjella është plot",true,2);return false;}
+            p=posts[^1];p.a.Rifle(tier>=11);p.a.Cheer(1);Sort();
+        }
+        Light(p,Lit.Join);return true;
+    }
+    public void Gift(string name,int worth){
+        if(Viewer(name)==null&&!Join(name)){Award(worth);return;}
+        var p=Viewer(name);
+        p.credit+=worth;if(p.first==int.MaxValue)p.first=serial++;Sort();
+        p.a.Cheer(1);Light(p,Lit.Gift);Award(worth);
+    }
+
     // Fancy letters become plain ones; emoji and signs the font lacks are left out.
     string Plain(string name){
         var clean=new System.Text.StringBuilder();
@@ -41,17 +139,19 @@ public partial class Siege {
         return name.Length>0?name:"Mbrojtës";
     }
     void Fit(Tag tag){
-        float Wide(string s,int size){tagStyle.fontSize=size;return tagStyle.CalcSize(new GUIContent(s)).x+12;}
+        float extra=12+(tag.owner==posts[0]?CrestRoom:tag.owner.star?StarRoom:0);
+        float Wide(string s,int size){tagStyle.fontSize=size;return tagStyle.CalcSize(new GUIContent(s)).x+extra;}
+        float most=tag.owner==posts[0]?OwnWidth:TagWidth;
         string s=Plain(tag.owner.name);tag.size=21;
-        while(tag.size>18&&Wide(s,tag.size)>TagWidth)tag.size--;
-        if(Wide(s,tag.size)>TagWidth){
+        while(tag.size>18&&Wide(s,tag.size)>most)tag.size--;
+        if(Wide(s,tag.size)>most){
             var parts=new System.Globalization.StringInfo(s); // never cut a letter or an emoji in half
             for(int n=parts.LengthInTextElements-1;n>0;n--){
                 s=parts.SubstringByTextElements(0,n).TrimEnd()+"…";
-                if(Wide(s,tag.size)<=TagWidth)break;
+                if(Wide(s,tag.size)<=most)break;
             }
         }
-        tag.text=s;tag.box.width=Min(TagWidth,Wide(s,tag.size));tag.box.height=TagHeight;
+        tag.text=s;tag.box.width=Min(most,Wide(s,tag.size));tag.box.height=TagHeight;
     }
     // Slide neighbours apart. Returns the longest way a name had to move.
     static float Spread(List<Tag> line){
@@ -71,7 +171,7 @@ public partial class Siege {
             var line=tags[row]=new List<Tag>();
             foreach(var p in posts)if(p.row==row){
                 var foot=Frame.Project(p.a.root.position);
-                var tag=new Tag{owner=p,want=foot.x,turn=-1};Fit(tag);tag.box.y=foot.y-3;line.Add(tag);
+                var tag=new Tag{owner=p,want=foot.x,turn=-1};Fit(tag);tag.box.y=foot.y-TagRise;line.Add(tag);
             }
             line.Sort((a,b)=>a.want.CompareTo(b.want));
             if(Spread(line)<=26)continue;
@@ -93,17 +193,47 @@ public partial class Siege {
     void WallNames(){
         if(Event.current.type!=EventType.Repaint)return;
         if(!tagsReady)LayTags();
+        big.Clear();
+        foreach(var row in tags)foreach(var t in row)if(Swell(t.owner)>1.01f)big.Add((t,Swollen(t)));
         for(int row=0;row<6;row++)foreach(var t in tags[row]){
-            float alpha=TagAlpha(t,row,hudNow);if(alpha<=.01f)continue;
-            bool own=t.owner==posts[0];
-            float shot=Clamp01(1-(clock-t.owner.draw)/.7f);
-            Fill(t.box.x,t.box.y,t.box.width,t.box.height,new Color(.07f,.06f,.09f,.66f*alpha));
-            Fill(t.box.x,t.box.yMax-2,t.box.width,2,own?new Color(.96f,.77f,.42f,alpha):new Color(.80f,.22f,.18f,alpha*.85f));
-            tagStyle.fontSize=t.size;
-            Color ink=own?gold:Color.Lerp(paper,Hex("FFE07A"),shot);ink.a=alpha;
-            tagStyle.normal.textColor=ink;
-            GUI.Label(new Rect(t.box.x,t.box.y-1.5f,t.box.width,t.box.height),t.text,tagStyle);
+            float alpha=TagAlpha(t,row,hudNow);
+            // The small ones step back where a big one lies over them.
+            foreach(var (other,box) in big)if(other==t)alpha=0;else if(box.Overlaps(t.box))alpha*=.30f;
+            if(alpha>.01f)DrawTag(t,t.box,t.text,1,alpha);
         }
+        // The most important one lies on top.
+        big.Sort((a,b)=>a.tag.owner.lit.CompareTo(b.tag.owner.lit));
+        foreach(var (t,box) in big)DrawTag(t,box,Plain(t.owner.name),Swell(t.owner),1);
+    }
+    readonly List<(Tag tag,Rect box)> big=new();
+    // A big name is written out in full, and stays inside the area that TikTok leaves clear.
+    Rect Swollen(Tag t){
+        float k=Swell(t.owner);
+        tagStyle.fontSize=RoundToInt(t.size*k);
+        float room=(t.owner==posts[0]?CrestRoom:t.owner.star?StarRoom:0)*k;
+        float w=Min(420,tagStyle.CalcSize(new GUIContent(Plain(t.owner.name))).x+14*k+room),h=TagHeight*k;
+        var clear=BattleLayout.Clear;
+        return new Rect(Clamp(t.box.center.x-w/2,clear.xMin+2,clear.xMax-2-w),t.box.center.y-h/2,w,h);
+    }
+    void DrawTag(Tag t,Rect box,string text,float k,float alpha){
+        bool own=t.owner==posts[0],star=!own&&t.owner.star,loud=k>1.01f&&t.owner.lit>Lit.Shot;
+        float shot=Clamp01(1-(clock-t.owner.draw)/.7f);
+        if(loud){
+            var trim=t.owner.lit==Lit.Join?cream:gold;
+            Fill(box.x-3,box.y-3,box.width+6,box.height+6,new Color(trim.r,trim.g,trim.b,alpha));
+        }
+        // A gift is gold, a new viewer crimson.
+        var plate=!loud?new Color(.07f,.06f,.09f,(k>1.01f?.86f:.66f)*alpha):t.owner.lit==Lit.Gift?new Color(.95f,.74f,.36f,alpha):new Color(.52f,.10f,.11f,alpha);
+        Fill(box.x,box.y,box.width,box.height,plate);
+        Fill(box.x,box.yMax-2*k,box.width,2*k,own||star?new Color(.96f,.77f,.42f,alpha):new Color(.80f,.22f,.18f,alpha*.85f));
+        tagStyle.fontSize=RoundToInt(t.size*k);
+        Color ink=loud?t.owner.lit==Lit.Gift?deep:white:own||star?gold:Color.Lerp(paper,Hex("FFE07A"),shot);ink.a=alpha;
+        tagStyle.normal.textColor=ink;
+        float room=(own?CrestRoom:star?StarRoom:0)*k;
+        GUI.Label(new Rect(box.x+room,box.y-1.5f*k,box.width-room,box.height),text,tagStyle);
+        if(star)Fill(box.x+4*k,box.center.y-8.5f*k,17*k,17*k,new Color(1,1,1,alpha),starBadge);
+        // It swells for a moment with every order you give.
+        if(own&&alpha>.5f)Crest(portrait,box.x+17*k,box.center.y,(20+Max(0,.3f-clock+lastOrder)*16)*k,true);
     }
     // A full wall with the kind of names people have on TikTok.
     void FillWall(){
@@ -122,6 +252,7 @@ public partial class Siege {
                     Debug.LogError("Wall names regression: outside the clear area "+a.text+" "+a.box);
                 foreach(var mask in BattleLayout.Masks)if(mask.Overlaps(a.box))Debug.LogError("Wall names regression: covered "+a.text);
                 bool seen=false;for(float s=0;s<TagTurn*2;s+=.1f)seen|=TagAlpha(a,row,s)>.99f;
+                if(a.turn>=0)Debug.LogError("Wall names regression: not always shown "+a.text);
                 if(!seen)Debug.LogError("Wall names regression: never shown "+a.text);
                 for(int j=0;j<i;j++)if((line[j].turn<0||line[j].turn==a.turn)&&line[j].box.Overlaps(a.box))
                     Debug.LogError("Wall names regression: overlap "+a.text+" / "+line[j].text);

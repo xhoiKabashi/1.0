@@ -26,7 +26,7 @@ cues, four adaptive music stems, 20 voices, soft limiter on the listener) wired 
 `Kastrioti`, `Cavalry` and `Hud`; the HUD hooks (`HudGateHit`, `HudWaveBanner`, `HudNotice`,
 `HudReward`) and `Actor.Cheer`/`Flinch`; lit `Scan.shader` overlays with derived normal maps; SSAO
 on the PC renderer (`PC_Renderer.asset`); Neutral tonemapping plus portrait-only Bokeh DoF;
-`Stage.CloseupSetDressing()` for the F9/F7 follow cameras; `Ambience.cs` gate embers and drifting
+`Ambience.cs` gate embers and drifting
 pollen; the `-benchmark` stress probe (`Review/benchmark.txt`: 2150 frames, avg 6.98 ms, p95
 7.81 ms, p99 8.86 ms, 143.2 fps, 39 gen-0 GCs, 720×1280). The legacy `sound`/`Cue` audio path
 is gone from the scripts. Review stills (`Citadel`, `Gatehouse`, `Bend`, `Battle`, `Masks`, `Pause`,
@@ -86,7 +86,7 @@ eagle standards, the torches and the hero's blade — all small and local.
 | Scene ambient (trilight) | Sky `#363A42`, Equator `#1D2022`, Ground `#0C0B09`, intensity 1. RenderSettings fog is off; depth is shader haze, ridge colour and mist. |
 | Shader sun / spec | Direct sun `(.71, .58, .40)` ≈ `#B59466`; spec `(1, .862, .66)` ≈ `#FFDCA8`, strength 0.038 ordinary enamel, 0.34 on hero metal (`_Surface==5`, plus 0.13 rim). `Scan.shader` repeats the same sun, ambient and haze constants for the lit scan overlays. |
 | Shader ambient / AO | Ambient `(.43, .38, .42)` facing down → `(.62, .70, .83)` facing up, by `n.y·.5+.5`; fill weight `.78+.22·ao` and albedo occlusion `.58+.42·ao` on `Enamel`, `.78+.22·ndl` on `Scan`. |
-| Haze and torchlight | Haze `(.62, .758, .83)` ≈ `#9EC1D4`, `smoothstep(11, 39, z) × .49` on non-ridge surfaces. Torchlight `#FF7B18`, `exp(−d·2.526) × (.85+.13·sin(11t))`, gate centre ±3.014 m, 2.946 m high. |
+| Haze and torchlight | Haze `(.62, .758, .83)` ≈ `#9EC1D4`, `smoothstep(11, 39, z) × .49` on non-ridge surfaces. Torchlight `#FF7B18`, `exp(−d·2.526) × (.85+.13·sin(11t))`, gate centre ±3.014 m, 2.946 m high. A warm pool `(.62, .47, .29)` lights only the shaded ground before the gate, so that the crowd there stands out. |
 | Skybox (`Kruje/Horizon`) | Zenith `#0B4B90` → warm horizon `#FFEAC6`, sun glow `#FFEEB9`, clouds `#F6E7D2`–`#FFFCF0` ([Atmosphere.hlsl](../Assets/Resources/Atmosphere.hlsl)). |
 | Photographic sky | `sky.jpg` 2048×1024 (tone-mapped `Art/clouds.hdr`, Poly Haven) on a far-plane quad; UV crop u .361–.704, v .036–.753; tinted in `Finish("sky")`; drifts `yaw·.0013 + .00049·t`; fitted to the far plane each frame. |
 
@@ -122,15 +122,19 @@ feature (§2.4); motion blur is not in the tree.
   the shadows into orange overall.
 - Keep bright accents small and local: standards, torches, brass trim, blade wake, snow peaks. Let
   the bulk of the picture sit in mid-value stone and olive/cypress green.
+- **Soldiers stand out by colour, not by brightness.** The road and the castle floor are pale, so brighter
+  cloth hides the soldiers. `_Cloth` (depth, richness) and `_Edge` in `HeroModel.cs` give them deeper dyes and
+  a thin light edge; `Paving()` in `ArtDirection.cs` keeps the floor of the castle a quiet grey with soft joints.
 - Sky is a soft blue, not cyan; clouds warm white. Far ridges sit in `#163C57`–`#4F7EA6` with snow
   `#F0E3CB`, not purple. Do not add dense grey fog.
 - The project is Gamma colour space (`ProjectSettings.asset: m_ActiveColorSpace: 0`), so hex and
   float values here are display-referred. Do not "correct" the palette for linear space unless the
   project switches colour space in the same change.
 - **Backdrop seam:** tight hero and cavalry follow cameras can expose the sky-quad edge and the
-  backs of the upper town/keep. The pass mitigates this with `Stage.CloseupSetDressing()` (parks
-  the `Town`/`Keep` meshes while the F9 hero follow or F7 cavalry follow is active) plus the
-  runtime highlands, re-enabled mist and extended sky; validate with fresh `-kastrioti` and `-ride`
+  backs of the upper town/keep. The hills beside the castle now run on past those cameras
+  (`flanks()` in `Art/Castle.py`), so the keep and town stay in
+  the picture. The runtime highlands, re-enabled mist and extended sky close the rest; validate with
+  fresh `-kastrioti` and `-ride`
   frames. Fix the backdrop/camera bounds; do not mask the seam with bloom or blur.
 - **SSAO is part of the shadows:** it grounds wall courses, figures and the gate under the warm
   sun. Tune it on the PC renderer feature (§2.4), not by painting darker pigments or raising
@@ -182,7 +186,7 @@ literal.
 Mounts: Ivory `#E8DFCE`/mane `#B5947D`, Bay `#9B4E2E`/`#261C23`, Onyx `#414056`/`#1F1827`; patina
 ×0.78–1.02 (+0.10 on ivory). VFX (see §8): wake `#F21004`→`#FF9115`→`#FFFBD1`; dust
 `#D49963`→`#FFE0A8`; spark `#FFC445`; arrows shaft `#8F4B16`, core `#FFEA91`, trail `#FFDB75` α.63;
-contact shadow ≈`#180B1E` α.61; flint `#FFAB21`→`#FFF6BC`; torch flames `#FFAF20`/`#FFED7A`/`#FF781A`;
+contact shadow warm brown α.50; flint `#FFAB21`→`#FFF6BC`; torch flames `#FFAF20`/`#FFED7A`/`#FF781A`;
 mist warm `#FFCF92` α.28 / cool `#C9DCED` α.68. HUD ink: gold `#E6BC7E`, cream `#FFF4E2`, dim
 `#E0D2BD`, deep `#19161C`, dark `#2A2126`, paper `#FFF5E6`, quiet `#E2D5C0`, mint `#B8E4C4`, scarlet
 `#F6A58C`, medals `#F3C978`/`#C9D2DC`/`#D49A72`; navy `#253640`→`#172631`; frame `#2B3A44`→`#19252F`,
@@ -219,26 +223,33 @@ its colour resolves.
 
 ### 4.1 Crimson defenders — 42 archers on the wall
 
-- **Current.** 42 of 96 sockets are filled (`Frame.Rows` 658, 734, 807, 883, 958, 1033; 16 columns
-  at 63 px pitch, 15 px row stagger, 0.79 m depth step). Roles cycle `Bow` / `Hood` (i%3==2) /
-  `Veteran` (i%5==1); scale 0.776–0.860. They face out over the road (yaw 180° ± (col−7)·3 +
+- **Current.** 42 of 50 places are filled (`Frame.Rows` 721, 783, 846, 908, 971, 1033; x in
+  `Frame.Columns`; the castle round them is `Art/Castle.py`). Roles cycle `Bow` / `Hood` (i%3==2) /
+  `Veteran` (i%5==1); scale 0.776–0.860. They face out over the road (yaw 180° + (x−540)·0.048 +
   12·sin(i·2.87)); the player is `posts[0]`.
-- **Colour.** `#A1262A` wool (authored `#621221`; Veteran plum `#512335` maps to the same dye),
-  `#BA3B34` silk (from `#901E22`/`#7B1721`), `#A12D30` chest band 1.42<y<1.93, `#8E2228` below
-  y 1.10, `#34485C` above y 2.18; dark steel `#3F4D5D`; trim `#D5A45F`, glint `#FFE0A0`, skin
-  `#C28C66`, blade `#D2DFE8`. Lift `1.04+0.08·max(0, ny)` (+6% on dyed body above y 1.53).
-- **Silhouette.** Dark boots and fauld ground each figure; crimson torso and arms make a continuous
-  red band; steel cap with rim for Bow/Veteran (gilt rim on Veteran), soft cowl for Hood; no plume.
-  The bow stave is part of the body mesh; the "Musket" replaces it visually only for the `Pushkë`
-  tier and the `Skuadra e Lirisë` squad. The player's leader carries the eagle crest badge
-  (r 27–34 px pulse) and name tag (first 4 s).
-- **Rules.** No plumes, no bright gold armour, no large capes, no blue on defenders. Keep red above
+- **Colour and silhouette.** Crimson surcoat with a gold hem over steel; the painted textures carry the
+  colour, not the runtime dyes. The bow, string and arrow are separate parts that `ArmsMan.cs` draws; the
+  musket replaces them for the `Pushkë` tier. The player's leader carries the eagle crest beside their name.
+  Names cross the owner's shins, clear of the heads below.
+- **Models.** `Archer` (kettle hat), `Highlander` (white felt cap, linen sleeves) and `Veteran` (gilded helmet) from
+  `Art/Hero/Defenders.py`, about 9,000 triangles each, black eagle on crimson. The front towers carry the four
+  best supporters, with a star and gold name. A gift name is gold, a new viewer's crimson.
+- **Rules.** No plumes but the veteran's small red one, no bright gold armour, no large capes, no blue on defenders. Keep red above
   the waist and dark steel below so the ranks read as stacked red lines against limestone; the
   leader may carry the eagle crest but no unique bright colour.
 
+### 4.1b Skuadra e Lirisë — five UÇK soldiers
+
+- **Models.** `UckLeader` (black beret, beard), `UckRifleman` (field cap, olive chest rig), `UckVeteran` (red beret, grey moustache), `UckScout`
+  (knitted cap) and `UckRecon` (head cloth, open harness): about 51,000 triangles each, a face of his own (`FACES` in `UckSculpt.py`, laid on from his picture by `drawn_face` in `UckPaint.py`), clothes and gear from the same picture (`drawn_clothes`); every man has a picture of his own, `Art/Source/Uck-<name>.png`, made from the squad's sheet, one body, AK-47. Only five stand there at a time.
+- **Place.** On two landings in the moat, against the stone of the wall. Camouflage vanishes on grass, so never put them back on the meadow.
+- **Rules.** Red only on the badges and the veteran's beret. The badge is the eagle of the flag, without letters: the game is streamed.
+
 ### 4.2 Blue attackers — Guard, Chief, standard
 
-- **Current.** `Guard` at 1.29 scale; `Chief` at 1.92 (×1.49) is the second spawn (`number==1`) of
+- **Current.** Three ranks share the lanes: `Guard` (armour, navy cape), `GuardPike` (tall white
+  cap, long coat, spear) and `GuardRaider` (turban, fur vest, shield on the back), at 1.24–1.34
+  scale. They differ only in looks. `Chief` at 1.92 (about ×1.49) is the second spawn (`number==1`) of
   every third wave and gets the 3 s `KOMANDANTI ARMIK` callout at wave start. The first spawn of
   every wave carries the `Standard` (blue fork-tailed pennon on a 3.73 m pole, bronze finial); on
   the bearer's death it passes to the next unit. Three lanes (`number%3−1`); spacing 3.24 m (4.4 m
@@ -247,18 +258,18 @@ its colour resolves.
   `#85A3B6` mantle trim (from `#28383F`), `#2C425A` plate (from `#344856`), `#3F4D5D`/`#34485C`
   dark steel, `#222A36` night, trim `#C09661`, blade `#D2DFE8`. Standard: navy `#2A4668` cloth
   (authored `#123842`/`#154451`), brass `#C09661` trim, glint `#FFE0A0` eagle roundel.
-- **Silhouette.** Blue plume on the helm, steel/gilt rim (gilt on Chief), deep-blue mantle and
-  skirt, steel shoulders, round shield with brass boss and studs on the left arm, curved sword in
-  the right. The standard is the tallest marker in the column; the Chief's extra 49% height and
-  health bar (74×12 at 5.5 m vs 3.46 m for a guard) identify him before colour.
+- **Silhouette.** Three outlines read from headgear and weapon alone: a pointed helm with cape and
+  curved sword, a tall white cap with a spear, a round turban with a shield on the back. The Chief
+  has gilt armour, a plumed turban helm and a fur-collared cloak. The standard is the tallest
+  marker in the column; the Chief's extra height and wider health bar identify him before colour.
 - **Rules.** Only attackers wear blue; only attackers carry a plume; only the Chief is 1.92; the
   standard is never destroyed, only transferred. Do not turn the column cyan or purple, and do not
   give a guard the Chief's plume/gilt language.
 
 ### 4.3 Commanders
 
-The **Chief** is the only enemy commander: 1.49× a Guard, gilt helm rim, deep-blue mantle and
-plume, base HP 5000 vs 660 for a Guard (both ×1.28^(wave−1)), boss health bar, wave-start callout,
+The **Chief** is the only enemy commander: about 1.49× a Guard, gilt armour, plumed turban helm
+and a fur-collared deep-blue cloak, base HP 5000 vs 660 for a Guard (both ×1.28^(wave−1)), boss health bar, wave-start callout,
 4.4 m lane spacing. One per third wave. The hero's allied **Lord** (1.63 scale) is the only other
 commander-scale figure: crimson company, gilt trim, sword; a reward escort, not a boss.
 **Rules:** do not promote guards to commander scale or add a second boss silhouette to the same
@@ -339,7 +350,7 @@ callout; keep the plume in frame and the feet on the road.
   18 px per metre along road z, 31.18 px per metre of height. The wall runs across mid-screen, the
   town, keep and ridges stack above it, the road sweeps up from bottom-left to the gate, and
   foreground trees and rocks frame the lower corners.
-- **Guide points.** 14-point road guide from `(300, 1916)` to `(570, 1221)`; 96 sockets (6×16);
+- **Guide points.** 14-point road guide from `(300, 1916)` to `(570, 1221)`; 50 places (`Frame.Columns`);
   gate at `(570, 1221)`; the player's leader crest sits over `posts[0]`.
 - **Rules.** Keep the gate near x 570 and the wall band readable; keep the S-curve of the road
   visible; keep the right 360 px column and top 190 px free for HUD; F5 inspection and the follow
@@ -437,7 +448,7 @@ Panel/Notice/Pause/Wall leaves the fitted screen, overlaps any mask, or breaks: 
 `PauseToggle` leaves the Panel. Keep those invariants when touching the rects — the build checks
 them.
 
-**F1** (`Hud.Guide`) draws the five masks, the 14 road-guide gems, the 96 socket gems (cyan), and
+**F1** (`Hud.Guide`) draws the five masks, the 14 road-guide gems, the 50 place gems (cyan), and
 the gold wall bracket at x 498–642, y 1085–1230. Use it as the layout authority.
 
 ### 6.3 Combat panel
@@ -556,7 +567,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 | Battle camera | Orthographic 26.667, pitch 30°, slow yaw orbit `sin(0.20·t)·3.8 − 9`°. |
 | Inspect (F5) | Perspective; yaw turn −19..+38°, pitch 10.5°+tilt (−7..+23°), distance 31+zoom (−16..+9), blended projection; HUD hidden. |
 | Lobby→battle | `transition` moves at 0.71/s; `viewBlend = SmoothStep(0,1,transition)`; combat HUD returns at ≤.006. |
-| Close-up cut | `CloseupSetDressing(!inspecting && !study && ((portraitView && eagle != null) || (follow && charging && lead >= 2 && lead <= route.length + 3)))` parks the `Town`/`Keep` meshes only while the F9 hero or F7 cavalry follow camera is actually running; the wide shot keeps the town for the first frames after F7, and inspection/portrait restore it. Direct toggle: those cameras cut, never pan. |
+| Close-up cut | The hero and cavalry follow cameras cut, never pan. The `Town` and `Keep` meshes stay visible in every camera. |
 | March | 4.85→5.8 u/s; lane spacing 3.24 m (4.4 m boss); 3 spawns/2.2 s; 48 cap; leg swing ±30°; step phase 2.73 rad/m; bob `=.068·abs(sin)+.014·sin(3t)`; hit recoil 26° (bow roles) / 22° (melee) over 0.23 s; attack swing 0.32 s then 1.28 s reset. |
 | Archers | Manual volley every 0.8 s, 3 arrows at 0.035 s spacing; auto fire 0.48 s (0.09 s during `Breshëri Shigjetash`); draw peaks 0.22 s after the order; arrow flight `.31+.007·distance` (0.12 s at tier ≥11), +11·t(1−t) world-units arc. |
 | Hero | 20 s; 4-step chain: 0 cut 0.405 s (contact .476), 1 backhand 0.361 s (.471), 2 double spin 0.54 s (.400 and .690), 3 winged landing 0.856 s (.602); windup 0–.235, cut .235–.715; approach fractions .414/.34/.57; landing apex 2.85 m. |
@@ -598,7 +609,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 | Cavalry sparks | Trample hits | `#FFC445` flash, cream rays | 0.33 s; radius `13+68√u`; 2 rays + 11 shards |
 | Torch haze | Always at the gate | Amber radial texture, alpha `.84(1−u)^4.8`; flames `#FFAF20`/`#FFED7A`/`#FF781A` | 2 camera-facing billboards at ±3.014 m; pulse `2.1+.37·sin(13t)+.19·cos(21t)` |
 | Valley mist | Always (backdrop pass) | Warm `#FFCF92` α.28 front, cool `#C9DCED` α.68 back | 4 planes, z 11–53, widths 39 m / 89 m; shadows off; freezes with the review clock only through capture staging |
-| Contact shadows | Under every unit | ≈`#180B1E` α.61 radial | `Penumbra.shader` quads: 1.1×2.2 horse, .94×.8 troop, 1.01×.79 hero |
+| Contact shadows | Under every unit | Warm brown α.50, soft radial falloff | `Penumbra.shader` quads: 1.1×2.2 horse, .94×.8 troop, 1.01×.79 hero |
 | Gate embers | Always (`Ambience.cs`) | ≈`#FF9433`, α.9 tint `(1,.58,.2,.9)` | 72 max, 11/s, size .045–.115, life 1.7–3.8 s, box around the gate torches (.83, 3.05, −.9), rise −.075, noise .52; `Plume` material (queue 2690), no shadows |
 | Drifting pollen | Always (`Ambience.cs`) | ≈`#EDDB94`, α.56 tint `(.93,.86,.58,.56)` | 44 max, 5.5/s, size .035–.085, life 5.5–9 s, box (0, 5.1, 3) sized (26, 4.2, 20), rise +.035, noise .95; same material |
 
@@ -701,8 +712,11 @@ needs an entry there with a redistribution-compatible licence before merge.
 | Asset | Location | Source / licence |
 |---|---|---|
 | Photographic scans (8×1K + sky 2K) | [Assets/StreamingAssets/Materials](../Assets/StreamingAssets/Materials) | Poly Haven, **CC0**: `castle_wall_slates`, `forest_ground_04`, `rock_face`, `rocky_terrain_02`, `rocky_trail`, `rough_plaster_broken`, `rusty_metal_02`, `weathered_brown_planks`, `kloofendal_48d_partly_cloudy_puresky` (sky). `Art/clouds.hdr` is the 2K panorama; `Art/Sky.py` tone-maps it to `sky.jpg`. |
-| District geometry | [Art/District.py](../Art/District.py), `District.blend`, `ExportDistrict.py` → [Assets/District.fort](../Assets/District.fort) | Project-owned procedural geometry: pass, hillside, terraces, gate, bastions, town, keep, outcrops, fences, supply yard, banners, ridges. |
+| District geometry | [Art/District.py](../Art/District.py), [Road.py](../Art/Road.py), [Landscape.py](../Art/Landscape.py), `District.blend`, `ExportDistrict.py` → [Assets/District.fort](../Assets/District.fort) | Project-owned procedural geometry: pass, hillside, terraces, gate, bastions, town, keep, outcrops, fences, supply yard, banners, ridges. |
 | Army, hero, standard, flora | [Art/Legends.py](../Art/Legends.py), [Art/Eagle.py](../Art/Eagle.py), [Art/Portrait.py](../Art/Portrait.py) → `Legends.blend` → `Assets/Resources/Legends.bytes` | Project-owned procedural geometry. `Legends.py` builds army, standard and flora; before export it execs `Eagle.py`, which execs `Portrait.py` to build Skënderbeu's armour, cape, face, beard, mail and helmet. Neither is a standalone export. Regenerating overwrites hand edits. |
+| The other armies and the drones | [Art/Armies.py](../Art/Armies.py), with [Art/Figure.py](../Art/Figure.py) and [Art/Library.py](../Art/Library.py) → `Armies.blend` → `Assets/Resources/Armies.bytes` | Project-owned procedural geometry, no party symbols or national flags |
+| The Serbian crossbowman and his commander | [SerbSculpt.py](../Art/Hero/SerbSculpt.py), [SerbPaint.py](../Art/Hero/SerbPaint.py) and [SerbRig.py](../Art/Hero/SerbRig.py) → `Assets/StreamingAssets/Hero/Serb*` | Sculpted and textured from three pictures supplied by the project owner |
+| The German and the Ottoman soldier and their commanders | `NaziSculpt.py`, `NaziPaint.py`, `OttomanSculpt.py`, `OttomanPaint.py`, `Soldier.py` and `SoldierRig.py` in [Art/Hero](../Art/Hero) → `Assets/StreamingAssets/Hero/Nazi*`, `Ottoman*` | Sculpted and textured from two model sheets supplied by the project owner, without the German emblems |
 | Cavalry and gate leaves | [Art/Cavalry.py](../Art/Cavalry.py) → `Cavalry.blend` → `Assets/Resources/Lancers.bytes` | Project-owned procedural geometry: ivory/bay/onyx mounts, riders, shields, lances, oak leaves, flint. |
 | Foundry characters and gate parts | [Art/Foundry.py](../Art/Foundry.py) → `Foundry.blend` → `Assets/Resources/Foundry.bytes` | Project-owned procedural geometry: soldiers, gate jamb, `Fracture`, `Breach`, field allies, equipment. |
 | Shaders | [Assets/Resources](../Assets/Resources) | Project-owned: `Enamel.shader`, `Horizon.shader`, `Atmosphere.hlsl`, `Penumbra.shader`, `Plume.shader`, `Scan.shader`. |
@@ -774,9 +788,8 @@ and 9:20 cases are checked by layout math and build checks, not by a native tall
 **Known gaps — do not paper over them** (detail in [Modernization-Plan.md](Modernization-Plan.md)
 and [Audio-Mix.md](Audio-Mix.md)):
 
-1. **Backdrop:** fixed by `Stage.CloseupSetDressing()` (hides `Town`/`Keep` only while the hero or
-   cavalry follow camera is actually running); final close-ups and re-encoded clips show clean sky,
-   trees and wall. The town stays in the wide shot.
+1. **Backdrop:** the keep and town stay in every shot; the hills beside the castle run on behind
+   them, so no close camera looks past the edge of the scenery.
 2. **Motion:** still procedural, no Animator. The three `Actor` styles and `Cheer`/`Flinch` add
    variation, but there are still no authored hit/death variants and massed units share broad
    timing.

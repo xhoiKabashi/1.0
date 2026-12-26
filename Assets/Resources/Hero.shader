@@ -5,15 +5,19 @@ Shader "Kruje/Hero"{
   _Albedo("Albedo",2D)="white"{} _Normal("Normal",2D)="bump"{} _Mask("Metal, smoothness, occlusion",2D)="white"{}
   _Relief("Relief",Float)=1
   _Leaf("Dye of green cloth",Vector)=(1,1,1,0)
+  _Cloth("Cloth: depth, richness of colour",Vector)=(0,0,0,0)
   _Edge("Light edge: strength, falloff",Vector)=(1,3,0,0)
+  _Soldier("Dissolves at the lens",Float)=0
  }
  SubShader{
  Tags{"RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry"}
  HLSLINCLUDE
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  CBUFFER_START(UnityPerMaterial)
- float _Relief;float4 _Leaf,_Edge;
+ float _Relief;float4 _Leaf,_Edge,_Cloth;float _Soldier;
  CBUFFER_END
+ #include "LensVeil.hlsl"
+ float veil(){return _Soldier>.5?soldierVeil():1;}
  float4 _CastRim;
  TEXTURE2D(_Albedo);SAMPLER(sampler_Albedo);
  TEXTURE2D(_Normal);SAMPLER(sampler_Normal);
@@ -31,12 +35,12 @@ Shader "Kruje/Hero"{
  #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
  #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
- struct F{float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 t:TEXCOORD1;float3 ws:TEXCOORD2;float2 uv:TEXCOORD3;};
+ struct F{float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 t:TEXCOORD1;float3 ws:TEXCOORD2;float2 uv:TEXCOORD3;nointerpolation float open:TEXCOORD4;};
  F vert(V i){
     F o;o.ws=TransformObjectToWorld(i.p.xyz);o.p=TransformWorldToHClip(o.ws);
     o.n=TransformObjectToWorldNormal(i.n);
     o.t=float4(TransformObjectToWorldDir(i.t.xyz),i.t.w*GetOddNegativeScale());
-    o.uv=i.uv;return o;
+    o.uv=i.uv;o.open=veil();return o;
  }
  // Warm ground, bright horizon and blue zenith: the valley as the armour sees it.
  float3 valley(float3 r){
@@ -45,6 +49,7 @@ Shader "Kruje/Hero"{
     return lerp(low,high,smoothstep(-.09,.13,r.y));
  }
  half4 frag(F i,FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target{
+    dissolve(i.open,i.p.xy);
     float3 p=i.ws;
     float3 albedo=SAMPLE_TEXTURE2D(_Albedo,sampler_Albedo,i.uv).rgb;
     // Green cloth can be dyed away from the grass; skin, leather, wood and steel keep their colour.
@@ -56,7 +61,17 @@ Shader "Kruje/Hero"{
     float3 n=normalize(bump.x*t0+bump.y*cross(n0,t0)*i.t.w+bump.z*n0);
     n*=IS_FRONT_VFACE(face,1,-1);
     float metal=mask.r,gloss=mask.g,ao=mask.b;
+    // Richer and slightly deeper cloth parts the soldiers from the pale road and floor; steel stays as it is.
+    float grey=dot(albedo,float3(.299,.587,.114));
+    float3 dyed=saturate(grey+(albedo-grey)*(1+_Cloth.y));
+    dyed*=1-_Cloth.x*(1-max(dyed.r,max(dyed.g,dyed.b)));
+    albedo=lerp(albedo,dyed,1-metal);
     float3 v=GetWorldSpaceNormalizeViewDir(p);
+    // Skirts stretched between running legs turn further than their bones: trust the surface there.
+    if(_Soldier>.5){
+        float3 plane=normalize(cross(ddx(p),ddy(p)));plane*=dot(plane,v)<0?-1:1;
+        n=normalize(n+plane*2*saturate(.6-dot(n,plane)));
+    }
     float3 sun=normalize(float3(.77,1,-.47));
     float ndl=saturate(dot(n,sun)),ndv=saturate(dot(n,v));
     float shadow=SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(p),false);
@@ -78,7 +93,10 @@ Shader "Kruje/Hero"{
     // Light passing through the nap of the wool
     rgb+=albedo*(1-metal)*.20*pow(1-ndv,3)*ambient;
     // The same light edge as the rest of the cast.
-    rgb+=_CastRim.rgb*_Edge.x*pow(1-ndv,_Edge.y)*saturate(.55+.6*n.y);
+    // Soldiers who crowd at the foot of the gate stand in its shade: there the edge is brighter.
+    float3 foot=p-float3(.83,1.4,-3);
+    float crowd=1+1.6*(_Soldier>.5)*exp(-dot(foot*foot,float3(.03,.12,.05)));
+    rgb+=crowd*_CastRim.rgb*_Edge.x*pow(1-ndv,_Edge.y)*saturate(.55+.6*n.y);
     float fog=smoothstep(11,39,p.z)*.49;
     rgb=lerp(rgb,float3(.62,.758,.83),fog);
     float lantern=length(float3(abs(p.x-.833)-3.014,p.y-2.946,p.z+.89));
@@ -96,10 +114,13 @@ Shader "Kruje/Hero"{
  #pragma fragment shadowFragment
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
  float3 _LightDirection;
- float4 shadowVertex(V i):SV_POSITION{
-    return TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(i.p.xyz),TransformObjectToWorldNormal(i.n),_LightDirection));
+ struct S{float4 p:SV_POSITION;nointerpolation float open:TEXCOORD0;};
+ S shadowVertex(V i){
+    S o;o.open=veil();
+    o.p=TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(i.p.xyz),TransformObjectToWorldNormal(i.n),_LightDirection));
+    return o;
  }
- half4 shadowFragment():SV_Target{return 0;}
+ half4 shadowFragment(S i):SV_Target{dissolve(i.open,i.p.xy);return 0;}
  ENDHLSL
  }
  }

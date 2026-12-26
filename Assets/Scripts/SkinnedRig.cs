@@ -1,0 +1,77 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+// A skinned body from a HeroModel, and arms that reach for whatever the hands hold.
+public abstract class SkinnedRig {
+    public readonly Transform root;
+    protected readonly HeroModel model;
+    protected readonly Transform[] bones;
+    protected readonly HeroPose pose;
+    protected readonly int hips,spine,spine1,spine2,neck,head;
+    protected readonly HeroModel.Clip idle;
+    protected sealed class Side {
+        public int shoulder,arm,fore,hand,thigh,calf,foot,toe;public float sign;
+        public Quaternion grip;                         // axes of a held bar in the hand
+    }
+    protected readonly Side[] sides=new Side[2];        // 0 left, 1 right
+    protected SkinnedRig(Transform parent,string id){
+        root=parent;model=HeroModel.Load(id);
+        int n=model.names.Length;
+        bones=new Transform[n];
+        for(int i=0;i<n;i++){
+            var b=bones[i]=new GameObject(model.names[i]).transform;
+            int up=model.parent[i];
+            b.SetParent(up<0?root:bones[up],false);
+            b.localPosition=up<0?model.joint[i]:model.joint[i]-model.joint[up];
+        }
+        var skin=new GameObject(id+" body").AddComponent<SkinnedMeshRenderer>();
+        skin.transform.SetParent(root,false);
+        skin.sharedMesh=model.mesh;skin.sharedMaterial=model.material;
+        skin.bones=bones;skin.rootBone=bones[0];skin.quality=SkinQuality.Bone4;
+        skin.localBounds=new Bounds(Vector3.zero,Vector3.one*5);
+        pose=new HeroPose(model.animated);
+        idle=model.clips["Idle"];
+        hips=model.Bone("Hips");spine=model.Bone("Spine");spine1=model.Bone("Spine1");
+        spine2=model.Bone("Spine2");neck=model.Bone("Neck");head=model.Bone("Head");
+        for(int i=0;i<2;i++){
+            string k=i==0?"Left":"Right";
+            var b=sides[i]=new Side{sign=2*i-1,shoulder=model.Bone(k+"Shoulder"),arm=model.Bone(k+"Arm"),
+                fore=model.Bone(k+"ForeArm"),hand=model.Bone(k+"Hand"),
+                thigh=model.Bone(k+"UpLeg"),calf=model.Bone(k+"Leg"),foot=model.Bone(k+"Foot"),toe=model.Bone(k+"ToeBase")};
+            // At rest the arm points sideways with the thumb forward.
+            b.grip=Quaternion.LookRotation(Vector3.right*b.sign,Vector3.forward);
+        }
+    }
+    protected void Turn(int bone,Quaternion q){
+        bones[bone].rotation=root.rotation*q*Quaternion.Inverse(root.rotation)*bones[bone].rotation;
+    }
+    protected static Vector3 Hinge(Vector3 a,Vector3 end,Vector3 pole,float top,float low){
+        Vector3 d=end-a;float m=Clamp(d.magnitude,Abs(top-low)+.01f,(top+low)*.998f);
+        var axis=d.normalized;
+        float along=(top*top-low*low+m*m)/(2*m);
+        return a+axis*along+Vector3.ProjectOnPlane(pole,axis).normalized*Sqrt(Max(0,top*top-along*along));
+    }
+    // Put a hand somewhere: the elbow drops towards the pole, the forearm shares the wrist's twist.
+    protected void Reach(Side b,Vector3 at,Quaternion hand,Vector3 pole){
+        Transform arm=bones[b.arm],fore=bones[b.fore],palm=bones[b.hand];
+        float s=root.lossyScale.x;
+        float top=fore.localPosition.magnitude*s,low=palm.localPosition.magnitude*s;
+        var a=arm.position;
+        var elbow=Hinge(a,at,pole,top,low);
+        Vector3 u=(elbow-a).normalized,f=(at-elbow).normalized;
+        var bend=Vector3.ProjectOnPlane(f,u);
+        if(bend.sqrMagnitude<.0004f)bend=-pole;
+        arm.rotation=Along(u*b.sign,bend);
+        var thumb=hand*Vector3.forward;
+        var flex=Vector3.ProjectOnPlane(-u,f).normalized;
+        var twist=Vector3.ProjectOnPlane(thumb,f).normalized;
+        fore.rotation=Along(f*b.sign,Vector3.Slerp(flex,twist,.25f));
+        palm.rotation=hand;
+    }
+    protected float ArmLength(Side b)=>bones[b.fore].localPosition.magnitude+bones[b.hand].localPosition.magnitude;
+    // The rotation that takes local X to x, with local Z as close to z as possible.
+    static Quaternion Along(Vector3 x,Vector3 z){
+        z=Vector3.ProjectOnPlane(z,x).normalized;
+        return Quaternion.LookRotation(z,Vector3.Cross(z,x));
+    }
+}

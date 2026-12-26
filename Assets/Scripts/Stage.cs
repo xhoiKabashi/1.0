@@ -1,13 +1,7 @@
-using System.Collections.Generic;
 using UnityEngine;
 
-// Camera-aware set dressing. The establishing and battle cameras keep the
-// full town silhouette; the tight hero and cavalry follow cameras hide the
-// upper town/keep walls that would otherwise peek over the ridge as floating
-// rectangles. Toggling is direct because those cameras cut, never pan.
+// What the low cameras need to know about the ground.
 public sealed partial class Valley {
-    readonly List<GameObject> closeupHidden=new();
-    bool closeupCulled;
     // Highest ground in each square metre, from the hillside mesh, for the low cameras.
     float[,] land;
     const int landWest=-30,landSouth=-64,landWide=60,landDeep=72;
@@ -32,10 +26,5 @@ public sealed partial class Valley {
             if(p.y<Ground(p.x,p.z)+.1f)return false;
         }
         return true;
-    }
-    public void CloseupSetDressing(bool closeup){
-        if(closeupCulled==closeup)return;
-        closeupCulled=closeup;
-        foreach(var go in closeupHidden)if(go)go.SetActive(!closeup);
     }
 }

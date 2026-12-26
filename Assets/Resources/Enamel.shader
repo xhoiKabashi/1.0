@@ -54,12 +54,34 @@ Shader "Kruje/Enamel"{
     float3 grass=lerp(_GrassLow.rgb,_GrassHigh.rgb,smoothstep(.23,.79,patch));
     // Scattered dry patches break up the lawn and blend the meadow into the road.
     grass=lerp(grass,_GrassDry.rgb,smoothstep(.54,.8,noise(p*.19+float2(13.7,4.1)))*.35);
+    // Leaning blades between the modelled tufts, some clumps to the left and some to the right. They fade
+    // before they get smaller than a pixel, so the battle view stays quiet.
+    float reach=max(length(ddx(p)),length(ddy(p)));
+    float clump=noise(p*1.7+3.1);
+    float left=noise(float2(p.x+p.y*.35,p.y)*float2(13,4.3)),right=noise(float2(p.x-p.y*.3,p.y)*float2(12,4.7)+7.7);
+    float blades=.7*lerp(left,right,smoothstep(.35,.65,noise(p*.9+11.3)))+.3*noise(p*21);
+    float close=1-smoothstep(.022,.075,reach);
+    grass*=1+(.62*(blades-.5)+.34*(clump-.5))*close;
+    grass=lerp(grass,_GrassDry.rgb*1.08,.42*close*smoothstep(.64,.86,blades));
     float3 dirt=lerp(_RoadLow.rgb,_RoadHigh.rgb,.45*noise(p*.827)+.1*speck+.45*wide);
-    float edge=d+.63*(noise(p*2.56)-.5)+.266*(speck-.5)+.71*(wide-.5);
-    float rut=abs(d-1.75+.19*(wide-.5));
-    dirt*=1-.132*(1-smoothstep(.062,.27,rut))+.014*noise(p*16);
-    dirt=lerp(dirt,dirt*float3(.775,.693,.577),smoothstep(2.64,4.08,edge));
-    return lerp(dirt,grass,smoothstep(3.43,4.08,edge));
+    float edge=d+.45*(noise(p*2.56)-.5)+.22*(speck-.5)+.5*(wide-.5);
+    // Two pairs of wheel ruts, pressed into the mesh by Art/Road.py, and damp earth between the setts.
+    float rut=min(abs(d-1.74),abs(d-2.93)+.05);
+    dirt*=1-.17*(1-smoothstep(.05,.25,rut))+.014*noise(p*16);
+    dirt*=lerp(float3(.89,.87,.85),1,smoothstep(1.05,1.55,edge));
+    // Past the kerb the earth is dark and wet at the bottom of the ditch, and dries up the bank.
+    dirt=lerp(dirt,dirt*float3(.50,.45,.40),smoothstep(3.35,3.85,d)*(1-.55*smoothstep(4.25,4.9,d)));
+    return lerp(dirt,grass,smoothstep(4.62,5.15,edge));
+ }
+ // The stream under the road: slow ripples that drift with it, brown where one looks in and sky where one looks along.
+ float3 stream(float2 p,float3 v,inout float3 n){
+    float2 q=float2(p.x-_Time.y*.55,p.y);
+    float a=noise(q*float2(1.7,4.6)),b=noise(q*float2(4.1,9.7)+float2(_Time.y*.3,5));
+    float across=noise(q*float2(1.7,4.6)+float2(0,.35))-a,along=noise(q*float2(1.7,4.6)+float2(.35,0))-a;
+    n=normalize(float3(-along*.5-.12*(b-.5),1,-across*.7-.12*(b-.5)));
+    float mirror=.25+.75*pow(1-saturate(dot(n,v)),2);
+    float3 rgb=lerp(float3(.25,.30,.24),float3(.62,.76,.82),mirror);
+    return rgb+.22*smoothstep(.60,.84,.55*a+.45*b);
  }
  half4 frag(F i):SV_Target{
     // Surfaces 1 to 3 are the ground, the far hills and the flags.
@@ -68,7 +90,14 @@ Shader "Kruje/Enamel"{
     float3 albedo=i.c.rgb*_Tint.rgb;
     float3 v=GetWorldSpaceNormalizeViewDir(p);
     float2 uv=p.xz+p.y*float2(.36,1.29);
-    if(_Surface==1)albedo=field(p.xz,i.lane);
+    // Art/Road.py marks water with a distance no lawn has.
+    bool water=_Surface==1&&i.lane>50;
+    if(water)albedo=stream(p.xz,v,n);
+    else if(_Surface==1){
+        // Grass does not hold on a steep face: bare earth in level beds.
+        float3 bare=lerp(float3(.44,.36,.27),float3(.60,.51,.40),noise(float2(p.y*7,(p.x+p.z)*.9)));
+        albedo=lerp(bare,field(p.xz,i.lane),smoothstep(.52,.78,n.y+.12*(noise(p.xz*3)-.5)));
+    }
     if(_Surface==0){
         float wear=noise(uv*3.44)*.095+noise(uv*14.05)*.059+noise(uv*.72)*.114;
         albedo*=.884+wear;
@@ -87,7 +116,10 @@ Shader "Kruje/Enamel"{
     float3 light=ambient*(.78+.22*ao)+ndl*float3(.71,.58,.40)*shadow;
     float3 rgb=albedo*light*(.58+.42*ao);
     float spec=pow(saturate(dot(n,normalize(v+sun))),22);
-    rgb+=spec*shadow*(_Surface==5?.34:.038)*float3(1,.862,.66);
+    if(water)rgb+=shadow*.5*pow(saturate(dot(n,normalize(v+sun))),90);
+    // Cloth, skin, fur and wood of the cast carry a 1 in their coordinate; steel and brass a 0.
+    float dull=_Surface==5?saturate(i.lane):0;
+    rgb+=spec*shadow*(_Surface==5?lerp(.34,.022,dull):.038)*float3(1,.862,.66);
     // A light edge lifts the cast off the scenery, strongest where the sky would catch it.
     if(_Surface>=5){
         float edge=1-saturate(abs(dot(n,v)));
@@ -108,6 +140,13 @@ Shader "Kruje/Enamel"{
         float fog=smoothstep(11,39,p.z)*.49;
         rgb=lerp(rgb,float3(.62,.758,.83),fog);
     }
+    // The two torches light the ground before the gate, where the wall takes the sun away. The attackers
+    // crowd there, dark against it as they are on the road.
+    if(_Surface<=1){
+        float2 pool=(p.xz-float2(.83,-2.3))*float2(.21,.50);
+        float lit=exp(-dot(pool,pool))*saturate(n.y*2-1)*(1-smoothstep(.35,.8,p.y))*(1-shadow*ndl);
+        rgb+=albedo*float3(.62,.47,.29)*lit*(.97+.03*sin(_Time.y*7));
+    }
     // Torchlight at the arched entrance
     float distToLantern=length(float3(abs(p.x-.833)-3.014,p.y-2.946,p.z+.89));
     rgb+=float3(1,.482,.096)*exp(-distToLantern*2.526)*(.85+.13*sin(_Time.y*11));
@@ -124,11 +163,17 @@ Shader "Kruje/Enamel"{
  #pragma fragment shadowFragment
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
  float3 _LightDirection;
- float4 shadowVertex(V i):SV_POSITION{
-     float3 n=TransformObjectToWorldNormal(i.n);
-     return TransformWorldToHClip(ApplyShadowBias(worldPos(i.p.xyz),n,_LightDirection));
+ struct S{float4 p:SV_POSITION;float3 ws:TEXCOORD0;nointerpolation float veil:TEXCOORD1;};
+ S shadowVertex(V i){
+     S o;o.ws=worldPos(i.p.xyz);o.veil=_Surface<5?1:soldierVeil();
+     o.p=TransformWorldToHClip(ApplyShadowBias(o.ws,TransformObjectToWorldNormal(i.n),_LightDirection));
+     return o;
  }
- half4 shadowFragment():SV_Target{return 0;}
+ // What the close cameras dissolve casts no shadow either.
+ half4 shadowFragment(S i):SV_Target{
+     dissolve(_Surface<1||_Surface==4?sceneryVeil(i.ws):i.veil,i.p.xy);
+     return 0;
+ }
  ENDHLSL
  }
  }

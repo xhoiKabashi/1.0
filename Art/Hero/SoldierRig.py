@@ -1,0 +1,185 @@
+"""The German, the Ottoman and the UÇK soldiers, stage 3: skeleton, weights and movement.
+
+blender -b -P Art/Hero/SoldierRig.py -- Nazi           (or Ottoman)
+blender -b -P Art/Hero/SoldierRig.py -- Nazi chief
+blender -b -P Art/Hero/SoldierRig.py -- UckLeader      (or UckRifleman, UckVeteran, UckScout, UckRecon)
+
+Reads   Library/Hero/<name>.blend and the clips in Assets/StreamingAssets/Hero/Kastrioti.bytes
+Writes  Assets/StreamingAssets/Hero/<name>.bytes      (see HeroModel.cs)
+
+Each weapon has a bone of its own, moved by ArmsMan.cs. The commander's cape has the same five
+chains as Kastrioti's.
+"""
+import bpy, sys, numpy as np
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.append(str(Path.cwd() / 'Art/Hero'))
+from Soldier import *
+
+base = 'Ottoman' if 'Ottoman' in sys.argv else 'Nazi'
+chief = 'chief' in sys.argv
+squad = next((a for a in sys.argv if a.startswith('Uck')), None)     # built like the German
+name = squad or base + ('Chief' if chief else '')
+german = base == 'Nazi'
+K = .00222 if german else .00226           # sheet pixels to rig units; both men are as tall as the Serb
+bpy.ops.wm.open_mainfile(filepath=str(work / f'{name}.blend'))
+me = bpy.data.objects['Hero'].data
+for piece in (4, 6, 7):
+    crisp(me, piece)
+
+# Joints on the sheet: x towards his left, y up, z forward.
+bones, parent, joint = [], {}, {}
+
+
+def bone(name, p, up=None):
+    bones.append(name)
+    parent[name] = up
+    joint[name] = np.array(p, float)
+
+
+# Rows of the hips, the three joints of the spine, the neck and the head; the knee
+HIPS, S0, S1, S2, NECK, HEAD, KNEE = (455, 505, 570, 655, 790, 830, 252) if german else (452, 500, 565, 648, 778, 816, 238)
+bone('Hips', (0, HIPS, 4))
+bone('Spine', (0, S0, 6), 'Hips')
+bone('Spine1', (0, S1, 4), 'Spine')
+bone('Spine2', (0, S2, 0), 'Spine1')
+bone('Neck', (0, NECK, -4), 'Spine2')
+bone('Head', (0, HEAD, 2), 'Neck')
+at = lambda i: np.array([ARMS[base][i][0], Y(ARMS[base][i][1]), ARMS[base][i][2]], float)
+for s, k in ((1, 'Left'), (-1, 'Right')):
+    flip = np.array([s, 1, 1])
+    bone(k + 'Shoulder', (s * 34, at(0)[1] + 16, -16), 'Spine2')
+    bone(k + 'Arm', at(0) * flip, k + 'Shoulder')
+    bone(k + 'ForeArm', at(ELBOW) * flip, k + 'Arm')
+    bone(k + 'Hand', at(-1) * flip, k + 'ForeArm')
+for s, k in ((1, 'Left'), (-1, 'Right')):
+    bone(k + 'UpLeg', (s * 55, HIPS - 14, 6), 'Hips')
+    bone(k + 'Leg', (s * 67, KNEE, -4), k + 'UpLeg')
+    bone(k + 'Foot', (s * 74, 58, -16), k + 'Leg')
+    bone(k + 'ToeBase', (s * 88, 15, 44), k + 'Foot')
+bone('Weapon', (0, 0, 0))
+if not german and not chief:
+    bone('Spear', (0, 0, 0))
+    bone('Shield', (0, 0, 0))
+rows_, wide_, zr, zs = CAPE[base]
+ROWS = [FLOOR - r for r in np.interp([.035, .25, .44, .65, .90], [0, 1], [rows_[0], rows_[-1]])]
+HALF = lambda y: np.interp(FLOOR - y, rows_, wide_)
+if chief:
+    for c in range(5):
+        for r, y0 in enumerate(ROWS):
+            bone(f'Cape{c}{r}', ((c / 2 - 1) * HALF(y0), y0, np.interp(FLOOR - y0, zr, zs)), f'Cape{c}{r - 1}' if r else 'Spine2')
+index = {b: i for i, b in enumerate(bones)}
+rest = {b: p.copy() for b, p in joint.items()}
+lean = {b: Quaternion((1, 0, 0, 0)) for b in bones}
+for s, k in ((1, 'Left'), (-1, 'Right')):
+    for a, b in (('Arm', 'ForeArm'), ('ForeArm', 'Hand')):
+        v = joint[k + b] - joint[k + a]
+        rest[k + b] = rest[k + a] + np.array([s * np.linalg.norm(v), 0, 0])
+        lean[k + a] = Vector((s, 0, 0)).rotation_difference(Vector(v))
+    lean[k + 'Hand'] = lean[k + 'ForeArm']
+
+# -------------------------------------------------------------------- weights
+nv = len(me.vertices)
+co = np.empty(nv * 3)
+me.vertices.foreach_get('co', co)
+co = co.reshape(-1, 3)
+x, y, z = co[:, 0], co[:, 2], -co[:, 1]
+part = np.empty(nv, np.float32)
+me.attributes['part'].data.foreach_get('value', part)
+part = np.round(part)
+ax, left, row = np.abs(x), x > 0, FLOOR - y
+W = np.zeros((nv, len(bones)))
+
+
+def add(name, w, both=False):
+    if both:
+        W[:, index['Left' + name]] += w * left
+        W[:, index['Right' + name]] += w * ~left
+    else:
+        W[:, index[name]] += w
+
+
+trunk = (part == 0).astype(float)
+limb = Limb(base)
+along = limb.at(ax, y, z)[0]
+bend = limb.s[ELBOW]
+R = [200, 260, 318, 345, 400, 430]
+reach = ease(0, 1, (ax - np.interp(row, R, [84, 92, 102, 106, 112, 160])) / np.interp(row, R, [48, 40, 14, 8, 8, 10])) * trunk * (row < 480)
+elbow = ease(bend - 30, bend + 30, along)
+add('Arm', reach * (1 - elbow), True)
+add('ForeArm', reach * elbow, True)
+core = trunk - reach
+pull = core * ease(46, 100, ax) * ease(at(0)[1] - 45, at(0)[1] + 16, y) * .6
+add('Shoulder', pull, True)
+core = core - pull
+mine = ease(-1, 1, x / np.interp(y, [290, 420], [8, 60]))
+if german:
+    # The coat follows the thighs a little; the legs follow them entirely.
+    inside = (row > 552) | (row > 500) & (np.abs(z - 4) < 60) & (np.abs(ax - 56) < 46)
+    share = np.where(inside, ease(505, 590, row), .55 * ease(470, 552, row))
+else:
+    # The long skirts go with the thighs inside them, least at the back and front where they are open.
+    inside = (row > 776) | (np.hypot((ax - 66) / 53, (z + 3) / 63) < .94) & (row > 560) & (ax > 14)
+    share = np.where(inside, ease(500, 610, row), .92 * ease(480, 640, row))
+    mine = ease(-1, 1, x / np.where(inside, 12, np.interp(row, [500, 640, 775], [90, 60, 46])))
+leg = core * share
+core = core - leg
+
+
+def spine(w):
+    s2, s1, s0 = ease(S2 - 50, S2 + 20, y), ease(S1 - 35, S1 + 25, y), ease(S0 - 20, S0 + 30, y)
+    add('Spine2', w * s2)
+    add('Spine1', w * s1 * (1 - s2))
+    add('Spine', w * s0 * (1 - s1) * (1 - s2))
+    add('Hips', w * (1 - s0) * (1 - s1) * (1 - s2))
+
+
+spine(core)
+knee, ankle, toe = ease(KNEE + 30, KNEE - 30, y), ease(80, 50, y), ease(22, 48, z) * (y < 62)
+if not german:
+    knee = np.where(inside, knee, knee * .35)
+for k, m in (('Left', mine), ('Right', 1 - mine)):
+    add(k + 'UpLeg', leg * m * (1 - knee))
+    add(k + 'Leg', leg * m * knee * (1 - ankle))
+    add(k + 'Foot', leg * m * knee * ankle * (1 - toe))
+    add(k + 'ToeBase', leg * m * knee * ankle * toe)
+head = (part == 1).astype(float)
+if german:
+    lap, nape = head * 0, head * ease(150, 184, row) * (1 - ease(4, 22, z))
+else:
+    # The mail stays on the shoulders and turns with the head above them.
+    lap = ease(196, 224, row) * head * (1 - ease(20, 45, z) * (ax < 40))
+    nape = (head - lap) * ease(168, 200, row) * (1 - ease(10, 36, z))
+add('Spine2', lap)
+add('Neck', nape)
+add('Head', head - lap - nape)
+add('Hand', (part == 2).astype(float), True)
+add('Weapon', (part == 4).astype(float))
+if squad:
+    spine((part == 8).astype(float))                    # the vest bends with his back
+    add('RightUpLeg', (part == 9).astype(float))        # the holster
+# Everything on the belt moves as one with the hips; the disc lies on the chest.
+gear = (part == 5).astype(float)
+disc = gear * (row < 385) * (not german)
+add('Spine2', disc * .5)
+add('Spine1', disc * .5)
+add('Spine', (gear - disc) * .4)
+add('Hips', (gear - disc) * .6)
+if not german and not chief:
+    add('Spear', (part == 6).astype(float))
+    add('Shield', (part == 7).astype(float))
+if chief:
+    cape = part == 3
+    u = np.clip(x / HALF(y), -1, 1) * 2 + 2
+    c0 = np.minimum(np.floor(u).astype(int), 3)
+    cu = u - c0
+    middle = [(a + b) / 2 for a, b in zip(ROWS, ROWS[1:])]
+    r = np.interp(-y, [-m for m in middle], range(4))
+    r0 = np.minimum(np.floor(r).astype(int), 2)
+    ru = r - r0
+    for dc, wc in ((0, 1 - cu), (1, cu)):
+        for dr, wr in ((0, 1 - ru), (1, ru)):
+            W[np.arange(nv), index['Cape00'] + (c0 + dc) * 5 + r0 + dr] += cape * wc * wr
+assert not W[y < 400][:, [index[s + b] for s in ('Left', 'Right') for b in ('Arm', 'ForeArm', 'Hand')]].any(), 'a leg follows an arm'
+assert np.allclose(W.sum(1), 1, atol=1e-6), (W.sum(1).min(), W.sum(1).max())
+export(name, me, bones, parent, joint, rest, lean, W, K, part >= 3)

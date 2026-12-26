@@ -115,7 +115,7 @@ public sealed partial class Valley {
             uv[i]=q/tile;
             if(ground){
                 float d=original[i].x+.76f*(PerlinNoise(p.x*1.72f,p.z*1.72f)-.5f);
-                float wild=SmoothStep(0,1,InverseLerp(3.17f,4.32f,d));
+                float wild=SmoothStep(0,1,InverseLerp(4.45f,5.35f,d));
                 float variation=PerlinNoise(p.x*.44f,p.z*.44f);
                 if(surface==1){
                     c=Color.Lerp(new Color(.80f,.67f,.53f),new Color(1,.90f,.74f),variation);
@@ -124,6 +124,7 @@ public sealed partial class Valley {
                     c=Color.Lerp(new Color(.29f,.39f,.25f),new Color(.46f,.55f,.34f),variation);
                     alpha*=wild;
                 }
+                if(original[i].x>50)alpha=0; // the stream, see Art/Road.py
                 c*=.84f+ao*.25f;
             }else{
                 float sat=Max(c.r,c.b,c.g)-Min(c.r,c.g,c.b);

@@ -87,7 +87,7 @@ public partial class Siege {
     Fighter QeniPick(){
         Fighter front=null,boss=null;float best=-1f;
         foreach(var e in army){
-            if(e.t<=6f||e.hp<=0)continue;
+            if(e.air||e.t<=6f||e.hp<=0)continue;
             if(e.t>best){best=e.t;front=e;}
         }
         if(front==null)return null;
@@ -103,7 +103,7 @@ public partial class Siege {
     void Terrorize(Vector3 center,float radius,float seconds,float push){
         float r2=radius*radius;int count=0;
         foreach(var e in army){
-            if(e.hp<=0)continue;
+            if(e.air||e.hp<=0)continue;
             float dx=e.position.x-center.x,dz=e.position.z-center.z;
             if(dx*dx+dz*dz>r2)continue;
             float resist=e.boss?.34f:1f;
@@ -211,7 +211,7 @@ public partial class Siege {
             QeniFaceNow(dir);
             // Lead the target's stride: normal enemies walk toward the hound, terrified
             // ones scramble away, so the landing must account for both.
-            float speed=wave==1?4.85f:Min(5.8f,4.2f+.13f*wave);
+            float speed=Pace(qeniVictim);
             float lead=(qeniVictim.terror>0f?1.35f:-speed)*qeniPounceTime*.72f;
             Vector3 aim=qeniVictim.position+dir*lead;
             qeniTo=aim-dir*qeniStandoff;
@@ -243,15 +243,11 @@ public partial class Siege {
     }
 
     void QeniPop(Fighter e,int amount,Vector3 at){
-        pops.Add(new Pop{id=e.number,point=Frame.Project(at+Vector3.up*(e.boss?5.5f:3.46f)),at=clock,damage=amount});
+        pops.Add(new Pop{id=e.number,point=Frame.Project(e.crown),at=clock,damage=amount});
     }
     void QeniTake(Fighter e){
         army.Remove(e);
-        if(e.a==bearer){
-            if(army.Count>0){
-                bearer=army[0].a;bearer.flag=e.a.flag;bearer.flag.SetParent(bearer.root,false);
-            }else bearer=null;
-        }
+        if(e.a==bearer)PassFlag();
     }
 
     // The landing. One regular soldier is pinned and becomes the meal: it leaves
@@ -278,7 +274,7 @@ public partial class Siege {
         if(primary==null){
             float nearest=qeniSmashRadius*qeniSmashRadius;
             foreach(var e in army){
-                if(e.hp<=0)continue;
+                if(e.air||e.hp<=0)continue;
                 Vector3 offset=e.position-center;offset.y=0;
                 float d=offset.sqrMagnitude;
                 if(d<nearest){nearest=d;primary=e;}
@@ -313,7 +309,7 @@ public partial class Siege {
         for(int i=army.Count-1;i>=0;i--){
             if(i>=army.Count)continue;
             Fighter e=army[i];
-            if(e==primary||e.hp<=0)continue;
+            if(e==primary||e.air||e.hp<=0)continue;
             Vector3 offset=e.position-center;offset.y=0;
             if(offset.sqrMagnitude>qeniSmashRadius*qeniSmashRadius)continue;
             int amount=RoundToInt(340*mult[tier]+e.total*(e.boss?.018f:.042f));

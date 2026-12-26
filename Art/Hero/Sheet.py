@@ -5,7 +5,9 @@ height above the ground and z points forward. Blender sees (x, -z, y), so a figu
 faces -Y. frame() tells the shapes where those axes lie on the sheet.
 """
 import bpy, bmesh, openvdb, shutil, struct, time, numpy as np
+from math import cos, pi, sin
 from mathutils import Quaternion, Vector
+from mathutils.bvhtree import BVHTree
 from pathlib import Path
 
 root = Path.cwd()
@@ -148,6 +150,74 @@ def clip(f, g, top=None, bottom=None, k=3):
     return f
 
 
+# ---------------------------------------------------------------- machined pieces
+verts, faces, stuff = [], [], []
+STEEL, WOOD, BLACK, BRIGHT = 0, 1, 2, 3
+
+
+def solid(pts, polys, kind, bevel=0., steps=1):
+    bm = bmesh.new()
+    vs = [bm.verts.new(p) for p in pts]
+    for p in polys:
+        bm.faces.new([vs[i] for i in p])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bevel:
+        sharp = [k for k in bm.edges if k.is_manifold and k.calc_face_angle(0) > .5]
+        bmesh.ops.bevel(bm, geom=sharp, offset=bevel, segments=steps, profile=.5, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.verts.index_update()
+    n = len(verts)
+    verts.extend(tuple(v.co) for v in bm.verts)
+    faces.extend(tuple(v.index + n for v in p.verts) for p in bm.faces)
+    stuff.extend([kind] * len(bm.verts))
+    bm.free()
+
+
+def plate(outline, half, kind, bevel=1.2, steps=1, x=0., taper=None):
+    """Side profile (z, y) given a width. taper(z, y) scales the width."""
+    n, t = len(outline), taper or (lambda z, y: 1)
+    pts = [(x + s * half * t(z, y), y, z) for s in (-1, 1) for z, y in outline]
+    solid(pts, [list(range(n)), list(range(n, 2 * n))] + [[i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)], kind, bevel, steps)
+
+
+def bar(a, b, r, kind, r2=None, n=16, flat=1.):
+    a, b = np.array(a, float), np.array(b, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    p = np.cross(d, (1, 0, 0) if abs(d[0]) < .9 else (0, 1, 0))
+    p /= np.linalg.norm(p)
+    q = np.cross(d, p)
+    r2 = r if r2 is None else r2
+    ring = lambda c, k: [tuple(c + k * (p * cos(2 * pi * i / n) + q * sin(2 * pi * i / n)) * (flat, 1, 1)) for i in range(n)]
+    solid(ring(a, r) + ring(b, r2), [list(range(n)), list(range(n, 2 * n))] + [[i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)], kind)
+
+
+def machine(name, hold, mm):
+    """Everything made with solid, plate and bar since the last call, as one object with its origin at hold."""
+    me = bpy.data.meshes.new(name)
+    p = (np.array(verts) - hold) * mm
+    me.from_pydata(np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1).tolist(), [], faces)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.normal_update()
+    tree = BVHTree.FromBMesh(bm)
+    rng = np.random.default_rng(4)
+    rays = rng.normal(size=(40, 3))
+    rays /= np.linalg.norm(rays, axis=1, keepdims=True)
+    dark = []
+    for v in bm.verts:
+        way = [Vector(r) if Vector(r).dot(v.normal) > 0 else -Vector(r) for r in rays]
+        dark.append(sum(tree.ray_cast(v.co + v.normal * .4, w, 26)[0] is not None for w in way) / len(way))
+    bm.free()
+    me.attributes.new('ao', 'FLOAT', 'POINT').data.foreach_set('value', np.clip(1.1 - .95 * np.array(dark), .25, 1).astype(np.float32))
+    me.attributes.new('stuff', 'FLOAT', 'POINT').data.foreach_set('value', np.array(stuff, np.float32))
+    print(name, len(verts), 'verts', len(faces), 'faces', clock())
+    for a in (verts, faces, stuff):
+        a.clear()
+    return ob
+
+
 # --------------------------------------------------------------- hands and unwrap
 def blender(p):
     return Vector((p[0], -p[2], p[1]))
@@ -248,11 +318,16 @@ def load(name, drawn, rows):
     img.pixels.foreach_get(sheet)
     sheet = sheet.reshape(h, w, 4)[::-1, :, :3].copy()      # sRGB values, first row on top
 
-
     figure = drawn(sheet)
     for _ in range(2):
         figure = spread(figure)
     figure[:rows[0]], figure[rows[1]:] = False, False
+    return grown_out(sheet, figure)
+
+
+def grown_out(sheet, figure):
+    """The colours of the figures, continued over the ink outline and the page."""
+    h, w = figure.shape
     small = figure[::2, ::2]
     page = np.zeros_like(small)
     page[0], page[-1], page[:, 0], page[:, -1] = True, True, True, True
@@ -282,6 +357,47 @@ def load(name, drawn, rows):
         known |= k
     print('sheet', clock())
     return flat
+
+
+def views(name, floor, places, scale, retouch=None):
+    """A sheet with three views on one page: cut them out, enlarge them and lay them side by side.
+
+    places: the middle column of the front view, of the side view (which faces right) and of the back view.
+    The result has the layout the shapes are measured in: 1024 columns a view, the middle in column 512
+    (524 for the side view, which now faces left), the ground in row 988. retouch(sheet) works on the page."""
+    img = bpy.data.images.load(str(root / f'Art/Source/{name}-sheet.jpg'))
+    w, h = img.size
+    page = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(page)
+    page = page.reshape(h, w, 4)[::-1, :, :3].copy()
+    # The guide lines are thin: an opening from above to below removes them from the page only.
+    empty = np.median(page[:, :30].reshape(-1, 3), 0)
+    figure = np.abs(page - empty).max(2) > .085
+    solid = figure.copy()
+    for k in range(1, 5):
+        solid &= np.roll(figure, k, 0)
+    core = solid.copy()
+    for k in range(1, 5):
+        solid |= np.roll(core, -k, 0)
+    if retouch:
+        retouch(page)
+    row, col = np.mgrid[0:1024, 0:3072].astype(np.float32)
+    y = floor + (row - 988) / scale
+    x = np.select([col < 1024, col < 2048], [places[0] + (col - 512) / scale, places[1] - (col - 1548) / scale], places[2] + (col - 2560) / scale)
+    sheet = cubic(page, x.ravel(), y.ravel()).reshape(1024, 3072, 3).astype(np.float32)
+    figure = cubic(solid[..., None].astype(np.float32), x.ravel(), y.ravel()).reshape(1024, 3072) > .5
+    # Only the figure that is joined to the middle of each view, without its neighbours and the insets.
+    mine = np.zeros_like(figure)
+    for c in (512, 1548, 2560):
+        mine[300:600, c - 8:c + 8] = figure[300:600, c - 8:c + 8]
+    size = 0
+    while mine.sum() > size:
+        size = mine.sum()
+        for _ in range(8):
+            mine = spread(mine) & figure
+    mine[:, 1020:1028] = mine[:, 2044:2052] = False
+    print('views', clock())
+    return grown_out(sheet, mine), mine
 
 
 def cubic(a, col, row):
@@ -483,7 +599,7 @@ def export(name, me, bones, parent, joint, rest, lean, W, K, rigid=None):
         def put(fmt, *a): f.write(struct.pack('<' + fmt, *a))
         def word(s): put('B', len(s)); f.write(s.encode())
         def raw(a, t): f.write(np.ascontiguousarray(a, t).tobytes())
-        moving = [b for b in bones if b in theirs]          # the others follow the code
+        moving = [b for b in bones if b in theirs and not b.startswith('Cape')]     # the others follow the code
         assert bones[:len(moving)] == moving
         put('ii', len(bones), len(moving))
         for b in bones:
