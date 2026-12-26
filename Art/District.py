@@ -127,6 +127,8 @@ def ivy(x,y,z,r):
             u+=rnd(-.12,.12)
             w=rnd(.066,.189)
             lump(u,y+rnd(-.07,.07),z-k*.18,w,w*.72,w,green,4)
+def ease(a,b,v):
+    t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)
 exec((ROOT/'Art/Nature.py').read_text(encoding='utf8'))
 def roof(w,d,z,h):
     # Overlapping clay tile courses with ridge caps.
@@ -165,6 +167,7 @@ def house(x,y,z,w,d,h,yaw):
     roof(w,d,h,min(w,d)*.364)
     block(w*.3,0,h+1.079,.575,.568,2.276,stone,.055)
     block(w*.3,0,h+2.184,.721,.748,.19,cap,.025)
+    top=xf@Vector((w*.3,0,h+2.3));print('CHIMNEY new(%.1ff,%.1ff,%.1ff)'%(top.x,top.z,top.y),flush=True)
     orient()
 def cypress(x,y,z,h):
     beam((x,y,z),(x,y,z+h*.69),h*.036,timber)
@@ -179,29 +182,33 @@ for x in range(-30,32,5):
         if 2<x<16:continue # the keep stands here
         house(x+rnd(-.81,.7),23.4+j*6,7.507,rnd(3.8,5.35),rnd(3.18,4.53),rnd(2.5,4.665)+1.03*j,rnd(-.38,.38))
 for i in range(36):cypress(rnd(-26,1.5),choice([21.4,25.9,31.5]),8.3,rnd(3.41,6.578))
-# Ridge lines. Each ridge extends behind town and around the sides of the valley.
-for row in range(3):
-    group('Range / Ridge '+str(row))
-    y=33.5+row*4.76
-    for j in range(3):
-        x0=rnd(-6,8);phase=rnd(0,7)
-        dx=1.52
-        strips=[]
-        for i in range(-58,59):
-            x=i*dx
-            peak=(3.8+row*.21+1.67*cos(.243*x+phase)+1.12*cos(.593*x+phase)+.593*cos(x*1.781+2*phase)+rnd(-.79,.79))
-            line=[]
-            for k in range(8):
-                u=k/7
-                line.append((x+rnd(-.69,.69)+u*1.97,y+j*1.52-7*(1-u)+rnd(-.58,.58),-4+(peak+4)*u+rnd(-.62,.62)+.24*j))
-            strips.append(line)
-        for a,b in zip(strips,strips[1:]):
-            for k in range(7):
-                base=['477569','557785','8696a8'][row]
-                if k>=5:base=['718574','7c9292','b2baba'][row]
-                if k>=6 and row>=1 and b[k+1][2]>6.32:base='f8e9ca'
-                for tri in [(a[k],b[k],a[k+1]),(a[k+1],b[k],b[k+1])]:
-                    panel(tri,mul(base,rnd(.9,1.07)))
+# The hills behind the town. The battle camera looks 30 degrees down without perspective, so of everything
+# to the north it sees only what lies on the line 18 y + 31 z = 940 to 1100: these ridges are built along it, each
+# one further away a little higher in the picture. The shader turns them blue with the distance.
+hills=random.Random(611)
+def hill(row,y,low,high,seed,dark,light,crest,bare):
+    """A wooded mountain with spurs that run down towards the viewer. Above the tree line the rock shows."""
+    group('Range / Ridge '+str(row));last=None;rows=26;fold=noise.noise
+    for i in range(401):
+        x=-60+i*.3;q=x*.055+seed
+        top=low+(high-low)*min(1.05,.5+.62*fold(Vector((q,seed,0)))+.34*fold(Vector((q*2.3,seed,4)))+(.13+.11*(row==2))*fold(Vector((q*6.1,seed,8)))+(.05+.05*(row==2))*fold(Vector((q*17,seed,3))))
+        line=[]
+        if row==2:top+=(high-low)*(.55*(.5-abs(fold(Vector((q*4.3,seed,2)))+.2)*2)+.16*(.5-abs(fold(Vector((q*14,seed,6))))*2))
+        for k in range(rows+1):
+            u=k/rows;lean=x+2.6*(1-u);spur=fold(Vector((lean*.17,u*1.1,seed)))+.5*fold(Vector((lean*.52+u*1.5,u*3.1,seed+5)))
+            line.append((x+.14*fold(Vector((x*2.1,u*9,seed))),y-7.5*(1-u)-1.5*spur*(1-u*.7),1.5+(top-1.5)*u**.8+(.95*spur+.30*fold(Vector((x*1.3,u*8,seed+9))))*(1-u**3)))
+        if last:
+            for k in range(rows):
+                a,b,c,d=last[k],line[k],line[k+1],last[k+1]
+                n=(Vector(b)-Vector(a)).cross(Vector(d)-Vector(a)).normalized()
+                sunny=max(0,min(1,.42+.75*(n.x*.62-n.y*.38)));t=sunny*.8+.10*fold(Vector((x*1.1,k*.35,seed+2)))
+                tone_=blend(dark,light,max(0,min(1,t)))
+                rocky=ease(bare-.16,bare+.12,(c[2]-low)/(high-low)+.22*fold(Vector((x*.8,k*.5,seed+7))))
+                panel([a,b,c,d],mul(blend(tone_,blend(mul(crest,.62),crest,sunny),rocky),hills.uniform(.985,1.015)))
+        last=line
+hill(0,36.5,7.7,10.2,2.1,'2f4a35','6d8a4c','8d8a78',1.35)
+hill(1,41.0,6.3,9.2,6.4,'39554a','7c9563','b0a893',.80)
+hill(2,45.5,4.9,8.8,11.7,'566a72','97a5a2','f6f1e6',.34)
 group('Range / Northern Alps')
 for row in range(3):
     last=None
@@ -230,9 +237,9 @@ out=grow('Pass / Meadow')
 patches=noise.noise
 for j in range(13500):
     x=shape.uniform(-21,21);y=shape.uniform(-66,-.6);r,z=lawn(x,y)
-    verge=4.9<r<6.3 or brook.dist(x,y)<2.6
+    verge=4.9<r<6.3 or brook.dist(x,y)<2.6*WIDE
     if abs(y-MOAT)<1.5+shape.uniform(-.1,.2):continue
-    if r<4.95+shape.uniform(-.3,.3) or brook.dist(x,y)<1.45+shape.uniform(-.2,.3):continue
+    if r<4.95+shape.uniform(-.3,.3) or brook.dist(x,y)<1.45*WIDE+shape.uniform(-.2,.3):continue
     if not verge and patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))<.02:continue
     if verge and shape.random()<.45:continue
     tuft(out,x,y,z,shape.uniform(.20,.42) if verge else shape.uniform(.26,.62),shape.randint(5,8),'4d6030',shape.choice(['8b9c4f','96a358','7f9449','a3a55e']))
@@ -241,7 +248,7 @@ for j in range(13500):
 dice,shape=shape,random.Random(2207)
 for j in range(9500):
     x=shape.triangular(-17,17,0);y=shape.uniform(-46,-1);r,z=lawn(x,y)
-    if abs(y-MOAT)<1.55 or r<5.2 or brook.dist(x,y)<1.7 or patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))>.06:continue
+    if abs(y-MOAT)<1.55 or r<5.2 or brook.dist(x,y)<1.7*WIDE or patches(Vector((x*.33,y*.33,3)))+.35*patches(Vector((x*1.3,y*1.3,8)))>.06:continue
     tuft(out,x,y,z,shape.uniform(.13,.30),shape.randint(4,6),'52662f',shape.choice(['7d9148','8a9c52','728a42','96994f']))
 shape=dice
 # A few poppies and daisies in small companies.
@@ -276,6 +283,22 @@ for x,y,a in [(-9.34,-6.02,.235),(-8.79,-7.36,-.082),(11.6,-5.182,.127)]:
         block(.65*s,0,0,.18,1.38,1.249,'b17846')
         beam((s*.661,-.682,-.586),(-s*.661,-.682,.586),.092,'bc7e4b',n=4)
     orient()
+# Torches on posts along the road. They burn at night; Lamps in Daylight.cs has the same places.
+def beacon(y,off):
+    p,_=spot(seen(y),off);z=lawn(p.x,p.y)[1];h=2.55
+    beam((p.x,p.y,z-.3),(p.x+.04,p.y,z+h-.42),.10,'6b4a30',.075,7)
+    for k in range(3):
+        a=k*2*pi/3+.4;beam((p.x+cos(a)*.42,p.y+sin(a)*.42,z-.15),(p.x+.02,p.y,z+.75),.045,'5a3e29',n=5)
+    for r,zz in ((.13,-.44),(.21,-.22),(.25,0)):
+        n=8
+        for k in range(n):
+            a,b=k*2*pi/n,(k+1)*2*pi/n;beam((p.x+cos(a)*r,p.y+sin(a)*r,z+h+zz),(p.x+cos(b)*r,p.y+sin(b)*r,z+h+zz),.025,iron,n=4)
+    for k in range(6):
+        a=k*pi/3;beam((p.x+cos(a)*.12,p.y+sin(a)*.12,z+h-.45),(p.x+cos(a)*.26,p.y+sin(a)*.26,z+h+.05),.022,iron,n=4)
+    for k in range(5):
+        a=k*1.3;beam((p.x+cos(a)*.15,p.y+sin(a)*.15,z+h-.30),(p.x-cos(a)*.13,p.y-sin(a)*.13,z+h+.06),.05,'3a2a20',n=5)
+    print('BEACON new(%.2ff,%.2ff,%.2ff)'%(p.x,z+h+.12,p.y),flush=True)
+for y,off in ((-8.6,-5.5),(-16.6,5.5),(-20.4,-5.5),(-28.0,5.5),(-29.8,-5.5),(-36.4,5.5)):beacon(y,off)
 # The trees of the town are parked together with it while a close camera runs.
 out=grow('Town / Cypress garden')
 for i in range(26):

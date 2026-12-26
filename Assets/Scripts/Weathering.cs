@@ -185,6 +185,7 @@ public sealed partial class Valley {
         }
         RenderDetail(t,copy,"rusty_metal_02");
     }
+    readonly List<(Material mat,Color day)> mists=new();
     void Mist(){
         // Light scattered through the valley between the watchtowers and peaks.
         const int w=512,h=128;
@@ -203,6 +204,7 @@ public sealed partial class Valley {
             var mat=new Material(Shader.Find("Sprites/Default")){mainTexture=field,renderQueue=2740-j};
             mat.color=j>1?new Color(.79f,.862f,.928f,.68f):new Color(1,.811f,.572f,.28f);
             var fog=Model(plane,mat);
+            mists.Add((mat,mat.color));
             fog.position=new Vector3(j%2==0?-6:7,j>1?17:10,11+j*14);
             fog.localScale=new Vector3(j>1?89:39,7+j*1.67f,1);
             fog.GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off;

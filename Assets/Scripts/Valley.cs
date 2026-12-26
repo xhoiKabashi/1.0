@@ -266,7 +266,7 @@ public sealed partial class Valley {
         Model(Quad("Gate passage",new(-3.3f,4.9f,-1.6f),new(3.3f,4.9f,-1.6f),new(-3.3f,0,-1.6f),new(3.3f,0,-1.6f),0,1,1,0),timber,door);
         west=Part("DoorWest",door);east=Part("DoorEast",door);
         crack=Part("Fracture",door);hole=Part("Breach",door);
-        Ambience();Scar();Landings();
+        Ambience();Scar();Landings();Live();
     }
 }
 

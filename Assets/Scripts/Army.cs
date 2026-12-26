@@ -145,7 +145,7 @@ public partial class Siege {
             var way=new Vector3(Sin(j*2.4f),.35f+.8f*Abs(Cos(j*1.7f)),Cos(j*2.4f));
             Puff(at,way*(3.4f*size),(j<6?2.1f:2.7f)*size,j<6?flame:soot);
         }
-        Scatter(at);
+        Scatter(at);world.Scorch(at,1.5f*size);
         wake??=new EagleEffects();wake.Burst(at,clock);
         Play(AudioCue.ThunderSlam,.4f*size);
     }

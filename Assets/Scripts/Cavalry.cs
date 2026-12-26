@@ -99,6 +99,7 @@ public partial class Siege {
         // Struck from behind he goes down over his own feet.
         if(heavy&&Vector3.Dot(e.a.root.forward,direction)>.45f)kind=Fall.Face;
         Lay(e.a,direction,kind,n%2==0,((n*13)%7-3)*7);
+        Litter(e,n);
     }
     void Lay(Actor a,Vector3 direction,Fall kind,bool mirror,float yaw){
         var root=a.root;

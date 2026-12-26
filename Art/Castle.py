@@ -208,7 +208,16 @@ while y<13.1:
     d=hand.uniform(.80,1.02);x=-11.85-hand.uniform(0,.9);j+=1
     while x<11.8:
         w=hand.uniform(.9,1.7);a=max(x,-11.8);b=min(x+w,11.8);x+=w
-        if b-a>.12:block((a+b)/2,y+d/2,YARD-.06-hand.uniform(0,.018),b-a-.035,d-.035,.12,tint(['e9d2aa','e4cca2','eed8b2','e0c79d'],.025),.02)
+        if b-a<=.12:continue
+        mid,far=(a+b)/2,y+d/2
+        # Feet have worn two lanes from the gate to the steps; elsewhere the slabs keep their own colour.
+        lane=min(abs(mid-gate-(across(354)-gate)*far/12),abs(mid-gate-(across(695)-gate)*far/12))
+        t=.90+.10*(1-ease(.6,2.0,lane))+hand.uniform(-.075,.045)+.07*noise.noise(Vector((mid*.35,far*.35,4)))
+        if hand.random()<.045 and lane>1.2: # a slab is gone: trodden earth, a few chips of it left
+            block(mid,far,YARD-.12,b-a,d,.10,tint('8a5a33',.05))
+            for _ in range(4):lump(mid+hand.uniform(-.3,.3)*(b-a),far+hand.uniform(-.3,.3)*d,YARD-.05,.10,.08,.05,tint(wallstone),5)
+            continue
+        block(mid,far,YARD-.06-hand.uniform(0,.022),b-a-.035,d-.035,.12,mul(hand.choice(['e9d2aa','e0c597','eed8b2','d8bd90']),t),.02,hand.uniform(-.012,.012))
     y+=d
 group('Ramparts / Terrace 04')
 # The terrace before the keep, and two flights of steps up to it.
@@ -245,7 +254,61 @@ between=lambda row,k:across((PLACES[row][k]+PLACES[row][k+1])/2)
 well(between(3,4),deep(3,YARD)+.3,YARD)
 butt(between(3,1),deep(3,YARD)+.5,YARD);butt(between(3,6),deep(3,YARD)+.5,YARD)
 for x,y,q in ((-11.2,3.6,.34),(-11.3,4.4,.30),(11.3,7.2,.34),(11.2,3.4,.30),(-11.2,10.8,.33)):cask(x,y,YARD,q)
-crate(-11.15,7.4,YARD,.62,.2);crate(11.2,10.9,YARD,.62,-.15);crate(11.25,11.7,YARD,.5,.3)
+crate(-11.2,6.5,YARD,.55,.2);crate(11.2,10.9,YARD,.62,-.15);crate(11.25,11.7,YARD,.5,.3)
+
+straw=['c89c38','b98c2e','d2a840'] # less blue than a third of the red, or ArtDirection.cs takes it for stone
+def strewn(x,y,r,n):
+    """Trodden straw, thickest in the middle."""
+    for _ in range(n):
+        a=hand.uniform(0,2*pi);q=r*sqrt(hand.random())*hand.uniform(.5,1);u,v=x+cos(a)*q,y+sin(a)*q*.8
+        b=hand.uniform(0,pi);l=hand.uniform(.12,.26);w=.022;z=YARD+hand.uniform(.012,.035);c,s=cos(b),sin(b)
+        panel([(u-c*l-s*w,v-s*l+c*w,z),(u-c*l+s*w,v-s*l-c*w,z),(u+c*l+s*w,v+s*l-c*w,z),(u+c*l-s*w,v+s*l+c*w,z)],tint(straw,.10))
+def bale(x,y,z,a):
+    orient(x,y,z,a)
+    block(0,0,.21,.86,.46,.40,tint(straw),.06)
+    for s in (-.22,.22):block(s,0,.21,.035,.485,.425,'6b4429')
+    orient()
+def rack(x,y):
+    """Spears, two axes and a shield on a trestle."""
+    for s in (-1,1):
+        beam((x+s*.72,y-.22,YARD),(x+s*.72,y+.06,YARD+1.02),.045,tint(oldwood),n=5);beam((x+s*.72,y+.34,YARD),(x+s*.72,y+.06,YARD+1.02),.045,tint(oldwood),n=5)
+    for z in (.36,.98):beam((x-.82,y+.02,YARD+z),(x+.82,y+.02,YARD+z),.042,tint(oldwood),n=5)
+    for k in range(5):
+        u=x-.58+k*.29;h=1.72+hand.uniform(-.1,.1)
+        beam((u,y-.20,YARD+.02),(u+hand.uniform(-.04,.04),y+.10,YARD+h),.028,tint(planks),n=5)
+        beam((u,y+.10,YARD+h),(u,y+.15,YARD+h+.26),.055,'8d949e',.006,4)
+    beam((x+.28,y-.30,YARD+.42),(x+.28,y-.24,YARD+.45),.33,'9a2f2a',n=14);beam((x+.28,y-.36,YARD+.41),(x+.28,y-.29,YARD+.44),.10,'8d949e',n=10)
+def tent(x,y,w,d,h):
+    """A soldier's ridge tent, open to the south."""
+    canvas=['d9cdb6','cfc2a8','e0d5c0'];lo=YARD
+    for v in (y-d/2,y+d/2):beam((x,v,lo),(x,v,lo+h+.12),.04,tint(oldwood),n=5)
+    beam((x,y-d/2-.1,lo+h),(x,y+d/2+.1,lo+h),.035,tint(oldwood),n=5)
+    n=6
+    for s in (-1,1):
+        for k in range(n):
+            a,b=y-d/2+d*k/n,y-d/2+d*(k+1)/n
+            for i in range(4):
+                def at(t,v):return (x+s*w/2*t,v,lo+h*(1-t)+.02-.13*sin(pi*t))
+                panel([at(i/4,a),at((i+1)/4,a),at((i+1)/4,b),at(i/4,b)],mul(tint(canvas,.03) if k not in (0,n-1) else '9a2f2a',.80 if s<0 else 1))
+    panel([(x-w/2,y+d/2-.03,lo),(x+w/2,y+d/2-.03,lo),(x,y+d/2-.03,lo+h)],'4a3c30')
+    for s in (-1,1):panel([(x+s*w/2,y-d/2,lo),(x+s*w*.27,y-d/2-.16,lo+.02),(x,y-d/2,lo+h)],mul('cfc2a8',.92))
+    block(x,y+.1,lo+.05,w*.55,d*.7,.10,'7a2a26',.03)
+def firebasket(x,y):
+    """Lamps in Daylight.cs has the same places."""
+    for k in range(3):
+        a=k*2*pi/3+.5;beam((x+cos(a)*.34,y+sin(a)*.34,YARD),(x+cos(a)*.13,y+sin(a)*.13,YARD+.86),.035,iron,n=5)
+    for r,z in ((.17,.62),(.27,.82),(.32,1.0)):
+        for k in range(9):
+            a,b=k*2*pi/9,(k+1)*2*pi/9;beam((x+cos(a)*r,y+sin(a)*r,YARD+z),(x+cos(b)*r,y+sin(b)*r,YARD+z),.028,iron,n=4)
+    for k in range(6):
+        a=k*1.1;beam((x+cos(a)*.18,y+sin(a)*.18,YARD+.74),(x-cos(a)*.16,y-sin(a)*.16,YARD+1.04),.055,'3a2a20',n=5)
+    print('BEACON new(%.2ff,%.2ff,%.2ff)'%(x,YARD+1.15,y),flush=True)
+rack(between(3,2),deep(3,YARD)+.7);rack(between(3,5),deep(3,YARD)+.7)
+tent(-10.72,9.7,1.55,2.1,1.35);tent(11.2,8.9,1.05,1.7,1.10)
+firebasket(between(2,1),deep(2,YARD)-.25);firebasket(between(2,6),deep(2,YARD)-.25)
+for x,y,r,n in ((-10.7,8.2,1.3,70),(11.0,7.6,1.0,45),(between(4,1),6.9,1.5,90),(between(3,3),deep(3,YARD)+.4,1.1,60),(between(2,3),deep(2,YARD)+.1,1.0,50),(6.6,7.2,1.2,60),(9.0,11.6,1.1,50)):strewn(x,y,r,n)
+bale(between(4,1)-.1,7.35,YARD,.12);bale(between(4,1)+.65,7.75,YARD,-.5);bale(between(4,1)+.05,7.38,YARD+.41,-.16)
+bale(between(2,3),deep(2,YARD)+.25,YARD,.1);bale(9.05,11.9,YARD,.3)
 
 # ---- The covered gallery along the back ----
 group('Ramparts / Terrace 03')
@@ -265,16 +328,33 @@ for a,b in zip(posts,posts[1:]):
     for p,q in zip(arc,arc[1:]):beam(p,q,.075,tint(oldwood),n=4)
 block(0,front+.18,eave,23.7,.24,.22,tint(oldwood),.02)
 rise=(1.62,3.05) # the roof goes up this much over this depth
-n=52
-for k in range(n):
-    x=-11.95+23.9*(k+.5)/n;w=23.9/n
-    for j in range(3): # three overlapping courses of boards
-        u,v=j/3,(j+1.12)/3
-        a=(front-.42+rise[1]*u,eave+.12+rise[0]*u+.07);b=(front-.42+rise[1]*v,eave+.12+rise[0]*v+.02)
-        lift=hand.uniform(-.012,.012);c=tint(['875433','7f4e2e','8d5937','82502f'],.06)
-        q=[(x-w/2+.012,a[0],a[1]+lift),(x+w/2-.012,a[0],a[1]+lift),(x+w/2-.012,b[0],b[1]+lift),(x-w/2+.012,b[0],b[1]+lift)]
-        panel(q,c);panel([(q[0][0],q[0][1],q[0][2]-.08),(q[1][0],q[1][1],q[1][2]-.08),q[1],q[0]],mul(c,.62))
-panel([(-11.9,front-.40,eave+.10),(-11.9,front-.42+rise[1],eave+.1+rise[0]),(11.9,front-.42+rise[1],eave+.1+rise[0]),(11.9,front-.40,eave+.10)],'4b3426')
+# Hand-split shingles that have weathered unevenly, with moss from the ridge down. A storm has torn open the eastern
+# end: there the laths and rafters show. The moss is olive, because the shader takes anything greener for leaves.
+shingles=['875433','7f4e2e','8d5937','744628','9a6440','6b4128']
+def slope(u):return front-.42+rise[1]*u,eave+.12+rise[0]*u
+def torn(x,u):return (x-9.3)/2.5+.55*noise.noise(Vector((x*1.3,u*3,5)))+.45*abs(u-.42)*-1.6>.0 and x<11.55
+courses=7
+for j in range(courses):
+    x=-11.95-hand.uniform(0,.3)
+    while x<11.95:
+        w=hand.uniform(.30,.62);a,b=max(x,-11.95),min(x+w,11.95);x+=w
+        if b-a<.08:continue
+        u=j/courses;mid=(a+b)/2;gone=torn(mid,u+.07)
+        if gone and hand.random()<.86:continue
+        slip=hand.uniform(-.022,.012)-(.05 if hand.random()<.06 else 0);v=(j+1.22)/courses
+        p,q=slope(max(-.02,u+slip)),slope(min(1.01,v+slip));lift=.05+hand.uniform(0,.035);yaw=hand.uniform(-.02,.02)
+        damp=noise.noise(Vector((mid*.42,u*1.6,2)))+.45*noise.noise(Vector((mid*1.7,u*4,9)))+.30*(u-.5)
+        c=tint(shingles,.09)
+        if damp>.10:c=blend(c,'5f571c',min(.62,(damp-.10)*1.7))
+        quad=[(a+.01,p[0],p[1]+lift),(b-.01,p[0]+yaw,p[1]+lift),(b-.01,q[0]+yaw,q[1]+.02),(a+.01,q[0],q[1]+.02)]
+        panel(quad,c);panel([(quad[0][0],quad[0][1],quad[0][2]-.09),(quad[1][0],quad[1][1],quad[1][2]-.09),quad[1],quad[0]],mul(c,.50))
+        if damp>.34 and hand.random()<.35: # a cushion of moss
+            r=hand.uniform(.07,.15);t=slope(hand.uniform(u,min(1,v)));lump(mid,t[0],t[1]+.06,r*1.3,r,r*.5,tint('6e6622',.12),6)
+for k in range(24): # rafters and laths, seen through the hole
+    x=-11.7+23.4*k/23;p,q=slope(0),slope(1);beam((x,p[0],p[1]-.10),(x,q[0],q[1]-.10),.06,tint(oldwood),n=4)
+for k in range(1,7):
+    p=slope(k/7);beam((7.2,p[0],p[1]-.02),(11.5,p[0],p[1]-.02),.032,tint(oldwood),n=4)
+panel([(-11.9,front-.40,eave-.12),(-11.9,front-.42+rise[1],eave-.12+rise[0]),(11.9,front-.42+rise[1],eave-.12+rise[0]),(11.9,front-.40,eave-.12)],'2f211a')
 block(0,front-.42+rise[1],eave+rise[0]+.16,24,.26,.22,tint(oldwood),.03)
 group('Ramparts / Terrace 02')
 block(0,17.75,5.2,24,1.3,11.4,'8c7a62')
