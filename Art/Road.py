@@ -12,6 +12,7 @@ KERB=(3.44,3.80)   # inner and outer face
 DITCH=-.42
 BANK=5.3           # where the lawn begins
 WATER=-.60
+WIDE=1.45          # the breadth of the stream against its first width of three metres
 MOAT=-2.35         # its middle, in front of the castle wall; the bridge is in Castle.py
 mason=random.Random(1405)
 def ease(a,b,v):
@@ -45,7 +46,7 @@ brook=Trail([(-70,-15),(-34,-14),(-22,-13.2),(-15,-10.6),(-9,-11.4),(-4,-12.8),(
 dist=road.dist
 ford=min(range(len(road.line)),key=lambda i:brook.dist(*road.line[i]))
 bridge=road.at[ford]  # metres along the road
-SPAN=2.3              # half the length of the bridge
+SPAN=3.0              # half the length of the bridge
 def height(x,y,d):
     edge=min(1,max(0,(d-3.3)/4.1))*min(1,max(0,(-y-2)*.25))
     h=-.014+edge*(.456+.247*cos(x*.86+y*.5)+.225*sin(y*.744)+.102*cos(x*1.8)+max(0,abs(x)-10)*.231)+swell(x,y,d)
@@ -60,7 +61,7 @@ def height(x,y,d):
             h+=(cut-h)*deep
     if d>KERB[1]:
         s=brook.dist(x,y)
-        if s<2.2:h+=(-1-h)*(1-ease(.6,2.2,s))
+        if s<2.2*WIDE:h+=(-1-h)*(1-ease(.6*WIDE,2.2*WIDE,s))
     # The moat runs under the bridge, so it cuts through the road as well.
     return h+(-1.15-h)*(1-ease(1.1,1.45,abs(y-MOAT)))
 def ground(x,y):return height(x,y,dist(x,y))
@@ -70,13 +71,13 @@ def lawn(x,y):
     r=dist(x,v);return r,height(x,v,r)
 def wet(x,y,r=0):
     """Is a plant or rock of this radius in the way of the ditch or the stream?"""
-    return lawn(x,y)[0]<BANK-.35+r or brook.dist(x,y)<1.75+r or abs(y-MOAT)<1.55+r
+    return lawn(x,y)[0]<BANK-.35+r or brook.dist(x,y)<1.75*WIDE+r or abs(y-MOAT)<1.55+r
 def pigment(x,y,d):
     """The Road attribute: where the shader paints earth or grass. It is the distance to the middle
     of the road, bent so that the stream has bare banks and the lawn meets the kerb at the gate."""
     if d<=KERB[0]:return d
     d+=1.5*(1-ease(-2.8,-5.2,y))
-    return min(d,4.35+1.1*max(0,min(brook.dist(x,y)-.95,abs(y-MOAT)-1.3)))
+    return min(d,4.35+1.1*max(0,min(brook.dist(x,y)-.95*WIDE,abs(y-MOAT)-1.3)))
 def hillside():
     """Coarse lawn, with fine points along the road and the stream. Returns the Road attribute."""
     points=[];taken=set()
@@ -91,7 +92,7 @@ def hillside():
                 p=road.place(s*.3,off*sign)
                 if low<p.y<top and dist(p.x,p.y)>off-.03:put(p.x,p.y,.09)
     for s in range(int(brook.length/.35)):
-        for off in (0,.6,.95,1.3,1.7,2.2,2.8):
+        for off in [v*WIDE for v in (0,.3,.6,.95,1.3,1.7,2.2,2.8)]:
             for sign in (-1,1) if off else (1,):
                 p=brook.place(s*.35,off*sign)
                 if abs(p.x)<32 and dist(p.x,p.y)>5.8 and brook.dist(p.x,p.y)>off-.03:put(p.x,p.y,.09)
@@ -102,7 +103,7 @@ def hillside():
         for i in range(nx):
             x=(i-nx/2)*.28+rnd(-.09,.09);y=1.4-.284*j+rnd(-.09,.09)
             if abs(y-MOAT)<1.75 and abs(x)<31:continue
-            if dist(x,y)>5.85 and (brook.dist(x,y)>2.95 or abs(x)>31.8):points.append(Vector((x,y)))
+            if dist(x,y)>5.85 and (brook.dist(x,y)>2.95*WIDE or abs(x)>31.8):points.append(Vector((x,y)))
     # Outside a bend the fine rows fan out; fill what they leave open.
     near=KDTree(len(points))
     for i,p in enumerate(points):near.insert((p.x,p.y,0),i)
@@ -119,7 +120,7 @@ def hillside():
     # The stream. A tag of 100 tells the shader that this is water.
     last=None
     for s in range(int(brook.length/.5)):
-        a,b=brook.place(s*.5,-1.5),brook.place(s*.5,1.5);mid=(a+b)/2
+        a,b=brook.place(s*.5,-1.5*WIDE),brook.place(s*.5,1.5*WIDE);mid=(a+b)/2
         if abs(mid.x)>31 or dist(mid.x,mid.y)<KERB[0]+.1:last=None;continue
         n=pts([(a.x,a.y,WATER),(b.x,b.y,WATER)]);tags.extend((100,100))
         if last is not None:poly((last,last+1,n+1,n),'5d7d80')
@@ -225,8 +226,8 @@ def paving():
         if mid.y>-4.6 or lawn(mid.x,mid.y)[0]<3.9:continue
         a=mason.uniform(0,pi);w=mason.uniform(.08,.30);z=lawn(mid.x,mid.y)[1]
         boulder(out,slab(mid,Vector((cos(a),sin(a))),w*1.3,w,.2,.3),z-.1,z+w*.34,w*.2,mason.choice(hewn+setts),w*.07)
-    for _ in range(420):
-        x=mason.uniform(-22,22);y=mason.uniform(-17,-9);b=brook.dist(x,y)
+    for _ in range(620):
+        x=mason.uniform(-22,22);y=mason.uniform(-18,-8);b=brook.dist(x,y)/WIDE
         if not .75<b<1.75 or dist(x,y)<4.2:continue
         a=mason.uniform(0,pi);w=mason.uniform(.14,.62)*(1.3-.3*b);z=ground(x,y)
         boulder(out,slab(Vector((x,y)),Vector((cos(a),sin(a))),w*1.3,w,.2,.32),z-.2,z+w*.42,w*.22,mason.choice(hewn),w*.1)
@@ -245,8 +246,8 @@ def crossing(out):
                 long=min(mason.uniform(.62,.95),SPAN-u)
                 wall(u+long/2,face,long-.03,.40,z0-.03,z1,mason.choice(hewn),.03);u+=long
         u=-SPAN-.12
-        for k in range(5):
-            long=(2*SPAN+.24)/5;wall(u+long/2,face,long-.03,.54,.55,.70,coping,.04,.015);u+=long
+        for k in range(6):
+            long=(2*SPAN+.24)/6;wall(u+long/2,face,long-.03,.54,.55,.70,coping,.04,.015);u+=long
         for end in (-1,1):
             wall(end*(SPAN+.22),face,.62,.66,DITCH-.2,.80,mason.choice(hewn),.05)
             wall(end*(SPAN+.22),face,.74,.78,.79,.93,coping,.05,.05)
@@ -255,11 +256,11 @@ def crossing(out):
         def on(u,z,v=0):
             p=base+way*u+side*(outer+sign*v);return Vector((p.x,p.y,z))
         out_way=Vector((side.x*sign,side.y*sign,0))
-        ring=[(1.12*cos(pi*k/11),-.95+.80*sin(pi*k/11)) for k in range(12)]
+        ring=[(1.12*WIDE*cos(pi*k/11),-.95+.80*sin(pi*k/11)) for k in range(12)]
         add([on(0,-1,.02)]+[on(u,z,.02) for u,z in ring],[(0,k,k+1) for k in range(1,12)],[rgb('2a2622')]*11,[out_way]*13,out)
         for k in range(11):
             a,b=(pi*(k+.04)/11,pi*(k+.96)/11);t=mul(mason.choice(hewn),mason.uniform(.9,1.04))
-            corners=[(r*1.0*cos(q),-.95+r*sin(q)*.78) for r,q in ((1.08,a),(1.40,a),(1.40,b),(1.08,b))]
+            corners=[(r*WIDE*cos(q),-.95+r*sin(q)*.78) for r,q in ((1.08,a),(1.40,a),(1.40,b),(1.08,b))]
             near=[on(u,min(z,.02),.16) for u,z in corners];far=[on(u,min(z,.02),-.1) for u,z in corners]
             add(near,[(0,1,2,3)],[t],[out_way]*4,out)
             for i in range(4):
@@ -267,7 +268,7 @@ def crossing(out):
                 if n.dot(near[i]-on(0,-.95,.16))*(1 if i==1 else -1)<0:n=-n
                 add([near[i],near[j],far[j],far[i]],[(0,1,2,3)],[mul(t,.72)],[n]*4,out)
         for end in (-1,1):
-            for k in range(3):wall(end*1.86,outer-sign*.12,.92,.42,-1+k*.34,-.67+k*.34,mason.choice(hewn),.03)
+            for k in range(3):wall(end*1.86*WIDE,outer-sign*.12,.92,.42,-1+k*.34,-.67+k*.34,mason.choice(hewn),.03)
 def milestone(out,s,off,miles):
     """A leaning marker with a rounded head. The strokes count the miles to Krujë."""
     mid,way=spot(s,off);z=lawn(mid.x,mid.y)[1]

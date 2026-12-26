@@ -8,17 +8,25 @@ Shader "Kruje/Enamel"{
  float _Surface;float4 _Tint;
  CBUFFER_END
  #include "LensVeil.hlsl"
+ #include "Daylight.hlsl"
  // The palette of the ground and the light edge of the cast, set by Valley.Palette.
  float4 _GrassLow,_GrassHigh,_GrassDry,_RoadLow,_RoadHigh,_CastRim,_Moss;
  struct V{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;};
- float3 worldPos(float3 p){
+ // The tint tells leaves from wood and stone: they are the only green things on Surface 0.
+ float3 worldPos(float3 p,float3 tint){
     float3 q=TransformObjectToWorld(p);
     if(_Surface==3){
         float k=saturate(abs(q.x-(q.x>0?8.58:-10.965))*.3);
         q.z+=k*.48*sin(q.x*2.8+_Time.y*4);
         q.y+=k*.2*cos(q.x*2.3-_Time.y*4);
     }else if(_Surface==4){
-        q.x+=.041*sin(_Time.y*2.3+q.z*1.2+q.x*.54)*saturate(q.y+.23);
+        q.x+=(.041+.05*_Weather.z)*sin(_Time.y*2.3+q.z*1.2+q.x*.54)*saturate(q.y+.23);
+    }else if(_Surface==0&&_Weather.z>0){
+        float leaf=step(tint.r*1.04,tint.g)*step(tint.b*1.1,tint.g)*saturate(q.y*.4);
+        // A slow gust that crosses the valley, and the flutter of the single leaves in it.
+        float gust=.5+.5*sin(_Time.y*.8-q.x*.16-q.z*.11);
+        float2 sway=float2(sin(_Time.y*1.7+q.x*.5+q.z*.4),cos(_Time.y*1.3+q.x*.4))*.075+float2(sin(_Time.y*5.1+q.y*3+q.x*4),sin(_Time.y*4.3+q.z*4))*.022;
+        q.xz+=sway*leaf*_Weather.z*(.35+gust);
     }
     return q;
  }
@@ -45,7 +53,7 @@ Shader "Kruje/Enamel"{
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  #include "Atmosphere.hlsl"
  struct F {float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 c:COLOR;float3 ws:TEXCOORD1;float lane:TEXCOORD2;nointerpolation float veil:TEXCOORD3;};
- F vert(V i){F o;o.ws=worldPos(i.p.xyz);o.p=TransformWorldToHClip(o.ws);o.n=TransformObjectToWorldNormal(i.n);o.c=i.c;o.lane=i.uv.x;o.veil=_Surface<5?1:soldierVeil();return o;}
+ F vert(V i){F o;o.ws=worldPos(i.p.xyz,i.c.rgb);o.p=TransformWorldToHClip(o.ws);o.n=TransformObjectToWorldNormal(i.n);o.c=i.c;o.lane=i.uv.x;o.veil=_Surface<5?1:soldierVeil();return o;}
  float3 field(float2 p,float d){
     float wide=noise(p*.36);
     float speck=noise(p*6);
@@ -80,8 +88,8 @@ Shader "Kruje/Enamel"{
     float across=noise(q*float2(1.7,4.6)+float2(0,.35))-a,along=noise(q*float2(1.7,4.6)+float2(.35,0))-a;
     n=normalize(float3(-along*.5-.12*(b-.5),1,-across*.7-.12*(b-.5)));
     float mirror=.25+.75*pow(1-saturate(dot(n,v)),2);
-    float3 rgb=lerp(float3(.25,.30,.24),float3(.62,.76,.82),mirror);
-    return rgb+.22*smoothstep(.60,.84,.55*a+.45*b);
+    float3 rgb=lerp(float3(.25,.30,.24),float3(.62,.76,.82)*skyTint(),mirror);
+    return rgb+.22*skyTint()*smoothstep(.60,.84,.55*a+.45*b);
  }
  half4 frag(F i):SV_Target{
     // Surfaces 1 to 3 are the ground, the far hills and the flags.
@@ -107,38 +115,49 @@ Shader "Kruje/Enamel"{
         float damp=noise(uv*.83+5.1)*.62+noise(uv*3.9)*.38+.16*saturate(n.y)-.13*max(p.y,0);
         albedo=lerp(albedo,_Moss.rgb*(.55+.75*tone),_Moss.a*grey*smoothstep(.40,.62,damp)*(1-smoothstep(3,4,p.y)));
     }
-    float3 sun=normalize(float3(.77,1,-.47));
+    // Rain darkens the ground and stands in puddles in the hollows of the road.
+    float puddle=0;
+    if(_Weather.x>0&&_Surface<=1&&!water){
+        float up=saturate(n.y*2-1);
+        albedo*=1-.30*_Weather.x*up;
+        if(_Surface==1){
+            puddle=_Weather.x*up*smoothstep(.58,.68,noise(p.xz*.55+31.7)*.88+noise(p.xz*1.9)*.12)*(1-smoothstep(3.2,3.6,i.lane));
+            float ring=noise(p.xz*9+float2(_Time.y*3.1,-_Time.y*2.3));
+            albedo=lerp(albedo,lerp(float3(.33,.31,.28),float3(.60,.60,.58),.35+.30*ring)*skyTint(),puddle*.8);
+        }
+    }
+    float3 sun=sunWay();
     float ndl=saturate(dot(n,sun));
     float shadow=SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(p),false);
     // A fuller sky fill softens the shadow side while the sun keeps its warmth.
-    float3 ambient=lerp(float3(.43,.38,.42),float3(.62,.70,.83),n.y*.5+.5);
+    float3 ambient=lerp(float3(.43,.38,.42),float3(.62,.70,.83),n.y*.5+.5)*skyTint();
     float ao=i.c.a;
-    float3 light=ambient*(.78+.22*ao)+ndl*float3(.71,.58,.40)*shadow;
+    float3 light=ambient*(.78+.22*ao)+ndl*float3(.71,.58,.40)*sunTint()*shadow+lampLight(p,n);
     float3 rgb=albedo*light*(.58+.42*ao);
     float spec=pow(saturate(dot(n,normalize(v+sun))),22);
-    if(water)rgb+=shadow*.5*pow(saturate(dot(n,normalize(v+sun))),90);
+    if(water||puddle>0)rgb+=(water?1:puddle)*sunTint()*shadow*.5*pow(saturate(dot(n,normalize(v+sun))),90);
     // Cloth, skin, fur and wood of the cast carry a 1 in their coordinate; steel and brass a 0.
     float dull=_Surface==5?saturate(i.lane):0;
-    rgb+=spec*shadow*(_Surface==5?lerp(.34,.022,dull):.038)*float3(1,.862,.66);
+    rgb+=spec*shadow*(_Surface==5?lerp(.34,.022,dull):.038)*float3(1,.862,.66)*sunTint();
     // A light edge lifts the cast off the scenery, strongest where the sky would catch it.
     if(_Surface>=5){
         float edge=1-saturate(abs(dot(n,v)));
         rgb+=albedo*(.13+.16*edge*edge*edge)*step(_Surface,5.5);
         rgb+=_CastRim.rgb*edge*edge*edge*saturate(.55+.6*n.y);
     }
-    if(_Surface==4)rgb=albedo*(.645+.54*shadow)*float3(1,.97,.867);
+    if(_Surface==4)rgb=albedo*((.645*skyTint()+.54*shadow*sunTint())*float3(1,.97,.867)+lampLight(p,float3(0,1,0)));
     if(_Surface==2){
         float t=saturate((p.z-30)*.03);
-        float3 base=albedo*(.711+.44*ndl);
-        rgb=lerp(base,lerp(float3(.272,.49,.62),float3(.65,.781,.839),t),.48+t*.22);
+        float3 base=albedo*(.711*skyTint()+.44*ndl*sunTint());
+        rgb=lerp(base,lerp(float3(.272,.49,.62),float3(.65,.781,.839),t)*skyTint(),.34+t*.36);
         if(p.z>70){
             float farDepth=saturate((p.z-91)/23);
             rgb=lerp(albedo*float3(.812,.936,1)*(.68+.49*ndl),float3(.796,.854,.913),.35+.39*farDepth);
-            rgb=lerp(horizon(i.p.xy).rgb,rgb,smoothstep(4,22,p.y)*(1-smoothstep(.19,.46,abs(UNITY_MATRIX_V[2][1]))));
+            rgb=lerp(horizon(i.p.xy).rgb*skyTint(),rgb*skyTint(),smoothstep(4,22,p.y)*(1-smoothstep(.19,.46,abs(UNITY_MATRIX_V[2][1]))));
         }
     }else{
         float fog=smoothstep(11,39,p.z)*.49;
-        rgb=lerp(rgb,float3(.62,.758,.83),fog);
+        rgb=lerp(rgb,float3(.62,.758,.83)*skyTint(),fog);
     }
     // The two torches light the ground before the gate, where the wall takes the sun away. The attackers
     // crowd there, dark against it as they are on the road.
@@ -165,7 +184,7 @@ Shader "Kruje/Enamel"{
  float3 _LightDirection;
  struct S{float4 p:SV_POSITION;float3 ws:TEXCOORD0;nointerpolation float veil:TEXCOORD1;};
  S shadowVertex(V i){
-     S o;o.ws=worldPos(i.p.xyz);o.veil=_Surface<5?1:soldierVeil();
+     S o;o.ws=worldPos(i.p.xyz,i.c.rgb);o.veil=_Surface<5?1:soldierVeil();
      o.p=TransformWorldToHClip(ApplyShadowBias(o.ws,TransformObjectToWorldNormal(i.n),_LightDirection));
      return o;
  }

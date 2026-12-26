@@ -8,7 +8,7 @@ public sealed partial class Valley {
     Volume daylight;
     VolumeProfile battleGrade,portraitGrade;
     public void PortraitLighting(bool enabled){
-        daylight.profile=enabled?portraitGrade:battleGrade;
+        daylight.profile=enabled?portraitGrade:battleGrade;Relight(enabled);
     }
 
     // Everything in Armies.bytes is painted in its final colours.
@@ -112,10 +112,9 @@ public sealed partial class Valley {
         Shader.SetGlobalVector("_GrassLow",new Vector4(.25f,.335f,.20f));
         Shader.SetGlobalVector("_GrassHigh",new Vector4(.46f,.54f,.315f));
         Shader.SetGlobalVector("_GrassDry",new Vector4(.53f,.53f,.35f));
-        Shader.SetGlobalVector("_RoadLow",new Vector4(.70f,.575f,.455f));
-        Shader.SetGlobalVector("_RoadHigh",new Vector4(.88f,.765f,.61f));
+        Shader.SetGlobalVector("_RoadLow",new Vector4(.60f,.49f,.385f));
+        Shader.SetGlobalVector("_RoadHigh",new Vector4(.775f,.665f,.525f));
         Shader.SetGlobalVector("_Moss",new Vector4(.36f,.43f,.25f,.55f));
-        Shader.SetGlobalVector("_CastRim",new Vector4(.46f,.44f,.38f));
     }
     void Dress(){
         Palette();Weather();
@@ -125,7 +124,7 @@ public sealed partial class Valley {
         if(!town) Debug.LogWarning("District hierarchy unavailable");
         if(town) foreach(var m in town.GetComponentsInChildren<MeshFilter>()){
             string id=m.name;
-            if(id.Contains("Ridge")){m.gameObject.SetActive(false);continue;}
+            if(id.Contains("Ridge"))continue; // wooded hills in their final colours, see hill in Art/District.py
             if(id.Contains("Hillside")){
                 if(!m.sharedMesh.isReadable)continue;
                 var mesh=m.mesh;
@@ -196,7 +195,7 @@ public sealed partial class Valley {
                     c=Color.Lerp(c,new Color(l*1.015f,l,l*.97f,c.a),.08f);
                 }
                 c=new Color(c.r*f,c.g*f,c.b*f,c.a);
-                pigment[j]=walls&&Underfoot(id,p,facing[j])?Paving(c):c;
+                pigment[j]=walls&&Underfoot(id,p,facing[j])?Paving(c,id.Contains("Terrace 01")?.70f:id.Contains("Terrace 04")?.78f:.84f):c;
             }
             geo.colors32=pigment;Scans(m);
         }
@@ -223,11 +222,12 @@ public sealed partial class Valley {
         return (id.Contains("Terrace 06")||id.Contains("Coursed"))&&Abs(p.y-5.12f)<.09f;
     }
     // Quiet grey stone: no glare in the sun, less difference between the slabs and softer joints.
-    static Color Paving(Color c){
-        float l=c.grayscale,even=(.80f-l)*.5f;
+    // The yard is the largest open floor and lies deepest, so it is the darkest; each step up is a little lighter.
+    static Color Paving(Color c,float value){
+        float l=c.grayscale,even=(.80f-l)*.25f;
         if(c.r>=c.b*2||l<.42f)return c; // timber, and the water in the well
         c.r+=even;c.g+=even;c.b+=even;l+=even;
-        var stone=Color.Lerp(c,new Color(l*1.02f,l,l*.95f),.6f)*.9f;
+        var stone=Color.Lerp(c,new Color(l*1.03f,l,l*.93f),.6f)*value;
         stone.a=Lerp(c.a,1,.9f); // the occlusion painted into the joints
         return stone;
     }

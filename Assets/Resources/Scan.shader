@@ -31,6 +31,7 @@ Shader "Kruje/Scan"{
    float4 _MainTex_ST;float4 _Tint;float _BumpScale;float _Smoothness;float _Metal;float _Alpha;float _Veil;float _Wrap;
    CBUFFER_END
    #include "LensVeil.hlsl"
+   #include "Daylight.hlsl"
    struct V{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;};
    struct F{float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 c:TEXCOORD1;float3 ws:TEXCOORD2;float2 uv:TEXCOORD3;nointerpolation float veil:TEXCOORD4;};
    F vert(V i){
@@ -61,18 +62,19 @@ Shader "Kruje/Scan"{
         detail=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).rgb;
     }
     float3 albedo=i.c.rgb*_Tint.rgb*detail;
-    float3 sun=normalize(float3(.77f,1,-.47f));
+    float3 sun=sunWay();
     float ndl=saturate(dot(N,sun));
     float shadow=SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(i.ws),false);
-    float3 ambient=lerp(float3(.43f,.38f,.42f),float3(.62f,.70f,.83f),N.y*.5+.5);
-    float3 light=ambient*(.78+.22*ndl)+ndl*float3(.71f,.58f,.40f)*shadow;
+    float3 ambient=lerp(float3(.43f,.38f,.42f),float3(.62f,.70f,.83f),N.y*.5+.5)*skyTint();
+    albedo*=1-.30*_Weather.x*saturate(n.y*2-1)*(_Metal<.3);
+    float3 light=ambient*(.78+.22*ndl)+ndl*float3(.71f,.58f,.40f)*sunTint()*shadow+lampLight(i.ws,N);
     float3 rgb=albedo*light*1.03f;
     float3 v=GetWorldSpaceNormalizeViewDir(i.ws);
     float spec=pow(saturate(dot(N,normalize(v+sun))),26);
-    rgb+=spec*shadow*_Smoothness*float3(1,.862f,.66f)*2.2f;
+    rgb+=spec*shadow*_Smoothness*float3(1,.862f,.66f)*sunTint()*2.2f;
     rgb+=albedo*_Smoothness*.22f*pow(1-saturate(dot(N,v)),3);
     float fog=smoothstep(11,39,i.ws.z)*.49;
-    rgb=lerp(rgb,float3(.62f,.758f,.83f),fog);
+    rgb=lerp(rgb,float3(.62f,.758f,.83f)*skyTint(),fog);
     float alpha=saturate(i.c.a*_Alpha);
     return half4(rgb,alpha);
    }

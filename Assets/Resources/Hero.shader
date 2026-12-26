@@ -17,6 +17,7 @@ Shader "Kruje/Hero"{
  float _Relief;float4 _Leaf,_Edge,_Cloth;float _Soldier;
  CBUFFER_END
  #include "LensVeil.hlsl"
+ #include "Daylight.hlsl"
  float veil(){return _Soldier>.5?soldierVeil():1;}
  float4 _CastRim;
  TEXTURE2D(_Albedo);SAMPLER(sampler_Albedo);
@@ -46,7 +47,7 @@ Shader "Kruje/Hero"{
  float3 valley(float3 r){
     float3 low=lerp(float3(.40,.35,.28),float3(.13,.12,.10),saturate(-r.y*2.2));
     float3 high=lerp(float3(.74,.71,.64),float3(.17,.27,.42),saturate(r.y*1.35));
-    return lerp(low,high,smoothstep(-.09,.13,r.y));
+    return lerp(low,high,smoothstep(-.09,.13,r.y))*skyTint();
  }
  half4 frag(F i,FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target{
     dissolve(i.open,i.p.xy);
@@ -72,11 +73,11 @@ Shader "Kruje/Hero"{
         float3 plane=normalize(cross(ddx(p),ddy(p)));plane*=dot(plane,v)<0?-1:1;
         n=normalize(n+plane*2*saturate(.6-dot(n,plane)));
     }
-    float3 sun=normalize(float3(.77,1,-.47));
+    float3 sun=sunWay();
     float ndl=saturate(dot(n,sun)),ndv=saturate(dot(n,v));
     float shadow=SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(p),false);
-    float3 ambient=lerp(float3(.43,.38,.42),float3(.62,.70,.83),n.y*.5+.5);
-    float3 light=ambient*ao+ndl*float3(.95,.79,.56)*shadow;
+    float3 ambient=lerp(float3(.43,.38,.42),float3(.62,.70,.83),n.y*.5+.5)*skyTint();
+    float3 light=ambient*ao+ndl*float3(.95,.79,.56)*sunTint()*shadow+lampLight(p,n)*(.4+.6*ao);
     float3 rgb=albedo*light*(1-.86*metal);
     // Reflections: a broad sun highlight and the coloured surroundings.
     float3 h=normalize(v+sun);
@@ -86,7 +87,7 @@ Shader "Kruje/Hero"{
     float edge=pow(1-ndv,5);
     float3 f0=lerp(.04,albedo,metal);
     float3 fres=f0+(max(gloss,f0)-f0)*edge;
-    rgb+=fres*ggx*ndl*shadow*float3(1.35,1.16,.9);
+    rgb+=fres*ggx*ndl*shadow*float3(1.35,1.16,.9)*sunTint();
     float3 r=reflect(-v,n);
     float3 around=lerp(ambient,valley(r),saturate(gloss*1.35));
     rgb+=fres*around*ao*lerp(.5,.95,metal);
@@ -98,7 +99,7 @@ Shader "Kruje/Hero"{
     float crowd=1+1.6*(_Soldier>.5)*exp(-dot(foot*foot,float3(.03,.12,.05)));
     rgb+=crowd*_CastRim.rgb*_Edge.x*pow(1-ndv,_Edge.y)*saturate(.55+.6*n.y);
     float fog=smoothstep(11,39,p.z)*.49;
-    rgb=lerp(rgb,float3(.62,.758,.83),fog);
+    rgb=lerp(rgb,float3(.62,.758,.83)*skyTint(),fog);
     float lantern=length(float3(abs(p.x-.833)-3.014,p.y-2.946,p.z+.89));
     rgb+=float3(1,.482,.096)*exp(-lantern*2.526)*(.85+.13*sin(_Time.y*11));
     return half4(rgb,1);

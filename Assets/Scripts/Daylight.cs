@@ -1,0 +1,202 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using static UnityEngine.Mathf;
+
+public enum Hour{Day,Sunset,Night,Morning,Rain}
+
+// The hours of the day, the weather and what lives in the valley: chimney smoke, torch fires, birds, rain and
+// wind. Daylight.hlsl hands the light to every shader; here one hour slowly turns into the next.
+public sealed partial class Valley {
+    struct Light0 {
+        public Vector3 sun;          // the way to it
+        public Color light,sky,clouds;
+        public float wet,lamps,wind;
+        public static Light0 Between(Light0 a,Light0 b,float u)=>new(){
+            sun=Vector3.Lerp(a.sun,b.sun,u).normalized,light=Color.Lerp(a.light,b.light,u),sky=Color.Lerp(a.sky,b.sky,u),
+            clouds=Color.Lerp(a.clouds,b.clouds,u),wet=Lerp(a.wet,b.wet,u),lamps=Lerp(a.lamps,b.lamps,u),wind=Lerp(a.wind,b.wind,u)};
+    }
+    // A soldier has to stand out on a phone at every hour, so even the night is a bright, blue one.
+    static Light0 Of(Hour hour)=>hour switch{
+        Hour.Sunset=>new(){sun=new Vector3(-.95f,.66f,-.50f).normalized,light=new(1.22f,.80f,.48f),sky=new(.88f,.76f,.80f),clouds=new(1,.73f,.58f),lamps=.35f,wind=.4f},
+        Hour.Night=>new(){sun=new Vector3(-.45f,1,-.62f).normalized,light=new(.30f,.42f,.74f),sky=new(.40f,.49f,.74f),clouds=new(.17f,.22f,.38f),lamps=1,wind=.35f},
+        Hour.Morning=>new(){sun=new Vector3(1,.62f,-.36f).normalized,light=new(1.10f,.92f,.68f),sky=new(.90f,.92f,1.02f),clouds=new(1,.89f,.82f),lamps=.08f,wind=.3f},
+        Hour.Rain=>new(){sun=new Vector3(.77f,1,-.47f).normalized,light=new(.24f,.25f,.26f),sky=new(.84f,.88f,.93f),clouds=new(.56f,.60f,.65f),wet=1,lamps=.3f,wind=1.5f},
+        _=>new(){sun=new Vector3(.77f,1,-.47f).normalized,light=Color.white,sky=Color.white,clouds=Color.white,wind=.6f}
+    };
+    // The two torches at the gate, the two fires in the courtyard and the beacons on the road. The places come
+    // from beacon in Art/District.py and firebasket in Art/Castle.py, which print them.
+    static readonly Vector3[] lamps={
+        new(-2.18f,3.05f,-.95f),new(3.85f,3.05f,-.95f),new(-8.32f,5.35f,12.20f),new(7.44f,5.35f,12.20f),
+        new(1.03f,1.74f,-10.87f),new(10.25f,2.95f,-19.23f),new(-1.52f,2.70f,-17.32f),new(4.87f,2.37f,-24.88f),new(-2.42f,3.05f,-33.34f),new(12.10f,3.12f,-34.83f)
+    };
+    static readonly Vector3[] chimneys={new(-13.7f,14.3f,23.4f),new(-8.4f,12.9f,22.9f),new(-4.3f,12.6f,22.9f),new(.9f,15.3f,29.2f),new(-8.7f,14.3f,28.9f),new(21.3f,14.2f,23.7f)};
+    Light0 now=Of(Hour.Day),before=Of(Hour.Day),after=Of(Hour.Day);
+    float turning=1,turnTime=1;
+    Light sunlight;
+    public Hour hour{get;private set;}
+    public void Daytime(Hour next,float seconds){
+        if(next==hour&&seconds>0)return;
+        hour=next;before=now;after=Of(next);turnTime=Max(.01f,seconds);turning=seconds>0?0:1;
+        if(seconds<=0){now=after;Shine(now);}
+    }
+    // The portrait room has its own light.
+    void Relight(bool plain)=>Shine(plain?Of(Hour.Day):now);
+    void Shine(Light0 k){
+        Vector4 V(Color c)=>new(c.r,c.g,c.b,1);
+        Shader.SetGlobalVector("_SunWay",new Vector4(k.sun.x,k.sun.y,k.sun.z,1));
+        Shader.SetGlobalVector("_SunTint",V(k.light));Shader.SetGlobalVector("_SkyTint",V(k.sky));
+        Shader.SetGlobalVector("_Weather",new Vector4(k.wet,k.lamps,k.wind,0));
+        // The light edge of the cast follows the sky. At night the moon draws it brighter, so grey armies stay clear.
+        float moon=k.lamps*k.lamps;
+        Shader.SetGlobalVector("_CastRim",new Vector4(.46f*Lerp(1,k.sky.r,.55f)+.34f*moon,.44f*Lerp(1,k.sky.g,.55f)+.48f*moon,.38f*Lerp(1,k.sky.b,.35f)+.66f*moon));
+        if(!sunlight)sunlight=RenderSettings.sun;
+        if(sunlight)sunlight.transform.rotation=Quaternion.LookRotation(-k.sun);
+        if(clouds)clouds.GetComponent<Renderer>().sharedMaterial.color=k.clouds;
+        foreach(var (mat,day) in mists)mat.color=new Color(day.r*k.clouds.r,day.g*k.clouds.g,day.b*k.clouds.b,day.a);
+    }
+
+    // Soft round sprites that face the camera, all in one mesh.
+    sealed class Cloudlet {
+        public readonly Mesh mesh;readonly Vector3[] at;readonly Color32[] ink;readonly int room;int used;
+        public Vector3 right,up;
+        public Cloudlet(string name,int count){
+            room=count;at=new Vector3[count*4];ink=new Color32[count*4];
+            var uv=new Vector2[count*4];var tri=new int[count*6];
+            for(int i=0;i<count;i++){
+                uv[i*4]=new(0,0);uv[i*4+1]=new(1,0);uv[i*4+2]=new(0,1);uv[i*4+3]=new(1,1);
+                int k=i*4,j=i*6;tri[j]=k;tri[j+1]=k+2;tri[j+2]=k+1;tri[j+3]=k+1;tri[j+4]=k+2;tri[j+5]=k+3;
+            }
+            mesh=new Mesh{name=name};mesh.MarkDynamic();mesh.vertices=at;mesh.uv=uv;mesh.colors32=ink;mesh.triangles=tri;
+            mesh.bounds=new Bounds(Vector3.zero,Vector3.one*400);
+        }
+        public void Put(Vector3 p,float wide,float high,Color c){
+            if(used>=room)return;
+            var a=right*wide;var b=up*high;int k=used++*4;Color32 q=c;
+            at[k]=p-a-b;at[k+1]=p+a-b;at[k+2]=p-a+b;at[k+3]=p+a+b;ink[k]=ink[k+1]=ink[k+2]=ink[k+3]=q;
+        }
+        public void Send(){
+            for(int k=used*4;k<at.Length;k++){at[k]=Vector3.zero;ink[k]=default;}
+            used=0;mesh.vertices=at;mesh.colors32=ink;
+        }
+    }
+    const int puffs=9;
+    Cloudlet air;
+    Transform showers;Material streaks;
+    const float fallHeight=20,fallSpeed=27;
+    Mesh flock;Vector3[] wings;const int birds=9;
+    Renderer flockView;
+
+    void Live(){
+        var mat=PlumeMaterial();
+        if(mat){
+            air=new Cloudlet("Smoke and fires",chimneys.Length*puffs+(lamps.Length-2)*7);
+            var t=Model(air.mesh,mat);var r=t.GetComponent<MeshRenderer>();r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
+        }
+        Rainfall();Flock();InitMarks();
+        var places=new Vector4[10];
+        for(int i=0;i<10;i++)places[i]=new Vector4(lamps[i].x,lamps[i].y,lamps[i].z,i<2?1.1f:i<4?.75f:1.25f);
+        Shader.SetGlobalVectorArray("_Lamps",places);
+        Shine(now);
+    }
+    // Two layers of streaks fall as one piece and take turns, so rain costs nothing per frame.
+    void Rainfall(){
+        const int n=620;
+        var v=new Vector3[n*4];var c=new Color32[n*4];var uv=new Vector2[n*4];var t=new int[n*6];
+        for(int i=0;i<n;i++){
+            var foot=new Vector3((Hash(i*5+1)-.5f)*52,Hash(i*5+2)*fallHeight,Lerp(-46,34,Hash(i*5+3))+6);
+            float tall=1.0f+1.1f*Hash(i*5+4),thin=.017f+.012f*Hash(i*5);
+            var top=foot+new Vector3(tall*.13f,tall,0);int k=i*4,j=i*6;
+            v[k]=foot-Vector3.right*thin;v[k+1]=foot+Vector3.right*thin;v[k+2]=top-Vector3.right*thin;v[k+3]=top+Vector3.right*thin;
+            c[k]=c[k+1]=new Color32(214,228,240,120);c[k+2]=c[k+3]=new Color32(214,228,240,20);
+            t[j]=k;t[j+1]=k+2;t[j+2]=k+1;t[j+3]=k+1;t[j+4]=k+2;t[j+5]=k+3;
+        }
+        var mesh=new Mesh{name="Rain",vertices=v,colors32=c,uv=uv,triangles=t};mesh.RecalculateBounds();
+        streaks=new Material(Shader.Find("Sprites/Default")){name="Weather rain",renderQueue=2760};
+        showers=new GameObject("Rain").transform;
+        for(int k=0;k<2;k++){
+            var layer=Model(mesh,streaks,showers);layer.localPosition=Vector3.up*(k*fallHeight);
+            var r=layer.GetComponent<MeshRenderer>();r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
+        }
+        showers.gameObject.SetActive(false);
+    }
+    void Flock(){
+        // Beak, tail, left and right side, left and right wing tip, the front and the back of the wings.
+        wings=new Vector3[birds*8];var c=new Color32[birds*8];var up=new Vector3[birds*8];var t=new List<int>();
+        for(int i=0;i<birds;i++){
+            int k=i*8;for(int j=0;j<8;j++){c[k+j]=new Color32(34,32,37,255);up[k+j]=Vector3.up;}
+            foreach(int j in new[]{0,3,2, 2,3,1, 6,2,4, 2,7,4, 6,5,3, 3,5,7})t.Add(k+j);
+        }
+        flock=new Mesh{name="Birds"};flock.MarkDynamic();flock.vertices=wings;flock.colors32=c;flock.normals=up;flock.uv=new Vector2[birds*8];
+        flock.triangles=t.ToArray();flock.bounds=new Bounds(Vector3.zero,Vector3.one*400);
+        var feather=new Material(enamel);feather.SetFloat("_Surface",0);
+        flockView=Model(flock,feather).GetComponent<MeshRenderer>();flockView.shadowCastingMode=ShadowCastingMode.Off;
+    }
+    // Six crows wheel over the town; three more cross the valley now and then.
+    Vector3 Flight(int i,float t){
+        if(i<6){
+            float a=t*(.21f+.012f*i)+i*.62f+(i%2)*.5f,r=1+.13f*Sin(t*.31f+i*2);
+            return new Vector3(-3.5f+10.5f*r*Cos(a),15.2f+1.1f*Sin(t*.37f+i*1.3f)+.5f*(i%3),29+4.2f*r*Sin(a));
+        }
+        float u=Repeat(t+6,46)-6,side=(int)Floor((t+6)/46)%2==0?1:-1;
+        var flight=new Vector3(side*(-24+u*4.6f),9.5f+.4f*Sin(t*.9f+i),-19+u*.7f);
+        return flight+(i-7)*new Vector3(-side*.9f*Abs(i-7),.15f,1.3f);
+    }
+    public void Living(float seconds,float dt,bool calm){
+        if(turning<1){
+            turning=Min(1,turning+dt/turnTime);
+            now=Light0.Between(before,after,SmoothStep(0,1,turning));Shine(now);
+        }
+        if(air!=null){
+            var lens=camera.transform;air.right=lens.right;air.up=lens.up;
+            var grey=new Color(.86f*now.sky.r,.86f*now.sky.g,.88f*now.sky.b);
+            for(int i=0;i<chimneys.Length;i++)for(int k=0;k<puffs;k++){
+                float life=8.5f+1.5f*Hash(i),u=Repeat(seconds/life+(k+.4f*Hash(i*9+k))/puffs+Hash(i+40),1);
+                float lean=(1.6f+2.2f*now.wind)*u*u;
+                var p=chimneys[i]+new Vector3(lean+.28f*u*Sin(seconds*.6f+k*2.1f+i),.1f+5.2f*u*(1-.25f*u),.2f);
+                float size=.26f+1.05f*u;grey.a=.66f*Min(1,u*9)*(1-u)*(1-.5f*now.wet);
+                air.Put(p,size,size*.94f,grey);
+            }
+            float fire=Clamp01(now.lamps*2.6f);
+            if(fire>.02f)for(int i=2;i<lamps.Length;i++){
+                float big=i<4?1.15f:1;
+                air.Put(lamps[i],1.55f*big,1.55f*big,new Color(1,.50f,.16f,.30f*fire*(.92f+.08f*Sin(seconds*11+i))));
+                for(int k=0;k<6;k++){
+                    float u=Repeat(seconds*(1.25f+.2f*Hash(k+i))+k/6f+Hash(i*3),1),s=(1-u*.72f)*.26f*big;
+                    var p=lamps[i]+new Vector3(.10f*Sin(seconds*7+k*2+i)*(1-u),-.05f+.74f*u*big,0);
+                    air.Put(p,s*.8f,s*1.25f,Color.Lerp(new Color(1,.88f,.42f,.95f*fire),new Color(1,.33f,.07f,.15f*fire),u));
+                }
+            }
+            air.Send();
+        }
+        bool pours=now.wet>.02f&&!calm;
+        if(showers.gameObject.activeSelf!=pours)showers.gameObject.SetActive(pours);
+        if(pours){
+            showers.SetPositionAndRotation(Vector3.down*Repeat(seconds*fallSpeed,fallHeight),Quaternion.Euler(0,camera.transform.eulerAngles.y,0));
+            streaks.color=new Color(1,1,1,now.wet);
+        }
+        // Birds sleep at night and hide from the rain.
+        bool flies=now.wet<.3f&&now.lamps<.7f&&!calm;
+        flockView.enabled=flies;
+        if(flies){
+            for(int i=0;i<birds;i++){
+                var p=Flight(i,seconds);var way=(Flight(i,seconds+.1f)-p).normalized;
+                var side=Vector3.Cross(Vector3.up,way).normalized;
+                float beat=Sin(seconds*(8.5f+i*.35f)+i*2),glide=SmoothStep(0,1,.5f+1.2f*Sin(seconds*.7f+i*1.9f));
+                var lift=Vector3.up*(Lerp(.10f,.30f*beat,glide)+.04f);int k=i*8;const float s=.80f;
+                wings[k]=p+way*(.32f*s);wings[k+1]=p-way*(.36f*s);wings[k+2]=p-side*(.07f*s);wings[k+3]=p+side*(.07f*s);
+                wings[k+4]=p-side*(.80f*s)-way*(.16f*s)+lift*s;wings[k+5]=p+side*(.80f*s)-way*(.16f*s)+lift*s;
+                wings[k+6]=p+way*(.15f*s);wings[k+7]=p-way*(.09f*s);
+            }
+            flock.vertices=wings;
+        }
+        Settle(dt);
+    }
+}
+
+public partial class Siege {
+    Hour? hourWanted; // -hour night, for pictures and tests
+    // Two hours for each part of the day, so that even a short match sees the evening and the night.
+    static readonly Hour[] hours={Hour.Day,Hour.Day,Hour.Sunset,Hour.Sunset,Hour.Night,Hour.Night,Hour.Morning,Hour.Day,Hour.Rain,Hour.Rain};
+    Hour HourOf(int number)=>hourWanted??(drill||capture?Hour.Day:hours[(Max(1,number)-1)%hours.Length]);
+}
