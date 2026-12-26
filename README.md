@@ -20,7 +20,7 @@ The battle view is laid out for TikTok LIVE. The wall ends just under the panel,
 
 The castle follows a medieval model sheet: a gatehouse with two round towers and a bridge over a moat, corner towers, curtain walls round a paved courtyard, a covered timber gallery and a great keep. `Art/Castle.py`, which `Art/District.py` runs, builds it around the 50 standing places in `Frame.Columns`, so every place stays clear. Change the numbers in both files together. At 75%, 50% and 25% of the gate's life stone breaks out round the arch and smoke rises (`Damage.cs`); a repair clears it. Viewers watch on a phone, so it keeps one calm stone colour with large blocks; judge changes at 390 pixels wide. The front galleries have no roof, because it would hide the people in the courtyard. The courtyard is worn slabs with straw, hay, weapon racks, two tents and two fire baskets, a tone darker than the walls so that the archers stand out. The long timber roof has uneven shingles, moss and a torn eastern end.
 
-The hour of the day changes with the wave: two waves of day, two of sunset, two of night, a morning, a day and two waves of rain, then again from the start (`hours` in `Daylight.cs`). One hour turns into the next in seven seconds. Each hour is one line in `Of()`: the way to the sun, its colour, the sky, the clouds, wetness, torches and wind. `Daylight.hlsl` passes it to `Enamel`, `Scan` and `Hero`; when nothing is set, they show the plain afternoon light. The night is a bright blue one and gives every figure a stronger light edge, because a soldier has to stand out on a phone at every hour. Start with `-hour night` (or `day`, `sunset`, `morning`, `rain`) to hold one hour for pictures and tests. If a chimney, beacon or fire basket moves, copy the places that `District.py` prints into `lamps` and `chimneys`. The hours, the hills and the new courtyard need a new editor build: `UpdatePlayer.ps1` cannot deliver them.
+The hour of the day changes with the wave: the 21 waves of a match have a list of their own (`hours` in `Daylight.cs`), from day over sunset, night, fog and rain to snow, and the last boss comes at night. One hour turns into the next in seven seconds. Each hour is one line in `Of()`: the way to the sun, its colour, the sky, the clouds, wetness, torches and wind. `Daylight.hlsl` passes it to `Enamel`, `Scan` and `Hero`; when nothing is set, they show the plain afternoon light. The night is a bright blue one and gives every figure a stronger light edge, because a soldier has to stand out on a phone at every hour. Start with `-hour night` (or `day`, `sunset`, `morning`, `rain`, `fog`, `snow`) to hold one hour for pictures and tests. If a chimney, beacon or fire basket moves, copy the places that `District.py` prints into `lamps` and `chimneys`. The hours, the hills and the new courtyard need a new editor build: `UpdatePlayer.ps1` cannot deliver them.
 
 The battle leaves marks (`Marks.cs`): footprints for 16 seconds, scorch marks for two and a half minutes, arrows stuck in the road, and shields, spears and helmets at the kerb. Each kind has a fixed number of places and the oldest goes first, so a long stream does not slow down. A new match clears them.
 
@@ -40,7 +40,7 @@ Press **F9** while a hero is active to follow the fight in slow motion, or durin
 
 ## The enemy armies
 
-Each wave is one army, named in the wave banner. After the seventh the row starts again, and every third wave brings that army's commander.
+Each wave is one army, named in the wave banner. After the seventh the row starts again, and every third wave brings that army's commander. Each army has one cloth colour that a small phone can tell apart: Ottomans green, Serbs amber, Greeks blue, Italians sand, Nazis grey-blue, Romans purple (`liveries` in `HeroModel.cs`, `_Dress` in `Hero.shader`). Red belongs to the defenders alone.
 
 | Wave | Army | How it fights |
 | --- | --- | --- |
@@ -50,7 +50,17 @@ Each wave is one army, named in the wave banner. After the seventh the row start
 | 4, 11, … | Italians, bersaglieri | They run and attack with the bayonet, but fall sooner |
 | 5, 12, … | Nazis, 1943 | Slow riflemen; the commander carries a machine gun |
 | 6, 13, … | Romans | Slow, with gladius or pilum; the tall shields stop part of every arrow until you have muskets |
-| 7, 14, … | All together | Every kind mixed |
+| 7, 14, 21 | All together | Every kind mixed, behind a great enemy |
+
+### The great enemies, the castle and the win
+
+Every seventh wave opens with a great enemy that comes alone, with an entrance of its own and a large health bar under the panel: **Komandanti Gjigant** (wave 7), **Dashi i Hekurt**, an iron ram (wave 14), and **Kulla e Rrethimit**, a siege tower (wave 21). The army waits behind it until it falls. `Bosses.cs` holds their health, blows and timing, `Engine.cs` the two machines. No single hit can take more than a slice of their health, so one large gift does not end the fight.
+
+The castle grows after waves 3, 7, 11, 15 and 19: shields and banners, a new roof and a gilded arch, golden eagles at the bridge, red spires on the keep, and the golden double eagle over the gate (`Splendour.cs`). The menu shows the castle of the best match. Fires start when half the gate is gone and spread as it gets worse. The colour of a hero lights the ground when he arrives.
+
+A match has 21 waves. Whoever beats the last one wins: fireworks, flags, cheering defenders and the three best names for 15 seconds, then a new match (`Victory.cs`).
+
+`python3 Art/Works.py` builds the machines and the castle parts and writes `Assets/Resources/Works.bytes`. It needs neither Blender nor any other file.
 
 Soldiers with a skinned body fall in six ways: on their back, on their knees, on their face, on their side, thrown by a heavy blow, or flung aside. They drop their weapon and shield. Every hit makes a man flinch, and a hard one makes him step back. Defenders walk along the wall to a new post, and a man on the move does not shoot.
 
@@ -112,11 +122,11 @@ Press **F5** on the opening screen or during a match. Drag to orbit or pitch the
 
 Choose one of four crests, edit your name, then select **Fillo mbrojtjen** or press Enter. Hold Space or hold the wall to fire a volley every 0.8 seconds. Escape pauses; clicking another window does not, so a live stream goes on. M toggles sound and the adaptive score. The pause panel has three controls inside the same battle panel: **Vazhdo**, **Fik zërin / Aktivizo zërin**, and **LËVIZJA** (`Normale` / `E reduktuar`). Reduced motion softens screen shake, hit-stop, flashes and HUD animation and is remembered between sessions. At zero gate health, order ten volleys within 45 seconds to recover once. A second collapse ends the match. Results last five seconds.
 
-The HUD is in Albanian. Jeta e portës shows gate health, Sulmi the wave, Armiq the remaining enemies including queued units, Rekordi the best wave, Mbrojtësit the leaders by effective damage, and Pikë progress toward the next team reward. Rewards, wave starts and boss warnings now enter through one clipped notice strip; a red ghost segment shows recent gate damage.
+The HUD is in Albanian. Jeta e portës shows gate health, Sulmi the wave, Armiq the remaining enemies including queued units, Rekordi the best wave, the three rows the leaders by effective damage, and Shpërblimi progress toward the next team reward. Rewards, wave starts and boss warnings now enter through one clipped notice strip; a red ghost segment shows recent gate damage.
 
-The combat panel occupies x 20–704 and y 190–480 in the 1080 × 1920 design. The temporary notice ends at y 540. The top strip, right panel, side gutters and lower action areas remain clear of essential HUD controls. F1 shows these boundaries. The production pass keeps these safe areas unchanged; the three pause controls sit at x 48–672 and y 354–442 inside the combat panel, and the notice slides are clipped by `GUI.BeginGroup`. The build checks the layout on 360 × 640, 1080 × 1920, 1080 × 2340 (9:19.5), 1080 × 2400 (9:20) and an inset 1040 × 2120 safe area at (20, 94).
+The combat panel occupies x 20–704 and y 190–480 in the 1080 × 1920 design. The temporary notice ends at y 540; it shares its place with the health bar of a great enemy. A gift shows the giver's name and points in large letters at y 544–598, and several gifts of one viewer add up on one card. The top strip, right panel, side gutters and lower action areas remain clear of essential HUD controls. F1 shows these boundaries. The production pass keeps these safe areas unchanged; the three pause controls sit at x 48–672 and y 354–442 inside the combat panel, and the notice slides are clipped by `GUI.BeginGroup`. The build checks the layout on 360 × 640, 1080 × 1920, 1080 × 2340 (9:19.5), 1080 × 2400 (9:20) and an inset 1040 × 2120 safe area at (20, 94).
 
-The solo preview occupies 42 of the 50 places with one local player and 41 simulated allies. Manual orders contribute 10 points times the scene's Credit Scale, currently 10 for testing. Set it to 1 for the reference rate. Every third wave includes a boss.
+The solo preview occupies 42 of the 50 places with one local player and 41 simulated allies. Manual orders contribute 10 points times the scene's Credit Scale, currently 10 for testing. Set it to 1 for the reference rate. Every third wave includes a commander.
 
 Heroes and the hound come one after another, six seconds apart, so a big gift shows every one of them. A second call for somebody who is already waiting gives him four more seconds, eight at most. From 110,000 points on, Isa, Skënderbeu and Adem take turns every 15,000 points. An arrow whose target has already fallen drops to the ground there and stands for a moment.
 

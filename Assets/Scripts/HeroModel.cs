@@ -97,6 +97,16 @@ public sealed class HeroModel {
         distant.SetFloat("_Relief",0);
         Dye(distant,id);
     }
+    // One colour for each army, the one its commander's cape has on the model sheet, so that a viewer knows at a
+    // glance who is coming. Red belongs to the castle. The second colour dyes the field grey of the uniforms.
+    static readonly (string army,Vector4 dress,Vector4 leaf)[] liveries={
+        ("Ottoman",new Vector4(.20f,.50f,.34f,1),Vector4.one),
+        ("Serb",new Vector4(.92f,.62f,.24f,1),Vector4.one),
+        ("Greek",new Vector4(.27f,.42f,.72f,1),Vector4.one),
+        ("Italian",Vector4.zero,new Vector4(1.46f,1.28f,1.10f)),
+        ("Nazi",Vector4.zero,new Vector4(.74f,.80f,.98f)),
+        ("Roman",new Vector4(.47f,.30f,.62f,1),Vector4.one)
+    };
     static void Dye(Material material,string id){
         // A soldier dissolves when he stands between a close camera and its hero.
         material.SetFloat("_Soldier",ArmsMan.Has(id)?1:0);
@@ -105,6 +115,9 @@ public sealed class HeroModel {
             // instead, and a thin, crisp light edge. The attackers' duller dyes need more of it.
             bool castle=id=="Archer"||id=="Highlander"||id=="Veteran"||id.StartsWith("Uck");
             material.SetVector("_Cloth",castle?new Vector4(0,.2f):new Vector4(.12f,.7f));
+            if(!castle)foreach(var (army,dress,leaf) in liveries)if(id.StartsWith(army)){
+                material.SetVector("_Dress",dress);material.SetVector("_Leaf",leaf);
+            }
             material.SetVector("_Edge",castle?new Vector4(1.3f,4):new Vector4(1.5f,4.5f));
         }
         if(id=="Adem"){

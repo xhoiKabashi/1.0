@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using static UnityEngine.Mathf;
 
 public partial class Siege:MonoBehaviour {
-    enum Mode{Ready,March,Interval,Stand,Result}
+    enum Mode{Ready,March,Interval,Stand,Result,Victory}
     Mode mode;
     Valley world;
     Route route=new();
@@ -14,14 +14,14 @@ public partial class Siege:MonoBehaviour {
         public Actor a;
         public int lane,hp,total,number;
         public float t,phase,hit,attack,step,recoil;
-        public float terror,shot,riposte=-9,trod;public bool left;
+        public float terror,shot,riposte=-9,trod,trodden;public bool left;
         public bool boss,spent;
         public Kind kind;
         public bool air=>kind.height>0;
         public Vector3 position=>a.root.position;
         // A height above the feet of a soldier; on a drone always the hull.
-        public Vector3 At(float height)=>position+Vector3.up*(air?.12f:height);
-        public Vector3 crown=>position+Vector3.up*(air?1.45f:boss?5.75f:3.72f);
+        public Vector3 At(float height)=>position+Vector3.up*(air?.12f:kind.great?kind.crown*.42f:height);
+        public Vector3 crown=>position+Vector3.up*(air?1.45f:kind.great?kind.crown:boss?5.75f:3.72f);
     }
     class Archer{
         public Actor a;public string name,given;public int row,place;
@@ -191,14 +191,15 @@ public partial class Siege:MonoBehaviour {
     void Clear(){
         EndCast(false);followUntil=0;RetireQeni();
         foreach(var e in army)Destroy(e.a.root.gameObject);
-        calls.Clear();squadDue=false;army.Clear();arrows.Clear();pops.Clear();ClearBombs();RetireSquad();RetireEagle();
+        ClearRuins();calls.Clear();squadDue=false;army.Clear();arrows.Clear();pops.Clear();ClearBombs();RetireSquad();RetireEagle();
         RetireMarksman();
     }
     void ResetMatch(bool preview=false){
         Clear();ClearCharge();serial=points=tier=wave=orders=0;used=dronesSeen=false;maxHp=hp=limits[0];
+        risen=0;risenAt=wonAt=greatFell=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
-        world.ClearMarks();
+        world.ClearMarks();presents.Clear();
         foreach(var p in posts){if(p.walkFor>0)Post(p,p.place);p.credit=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
         posts[0].name=user;
         for(int i=1;i<posts.Count;i++)posts[i].name=string.Equals(posts[i].given,user,StringComparison.OrdinalIgnoreCase)?posts[i].given+" II":posts[i].given;
@@ -213,9 +214,10 @@ public partial class Siege:MonoBehaviour {
         mode=Mode.March;wave++;number=0;nextSpawn=clock;
         world.Daytime(HourOf(wave),wave==1?0:7);
         reserve=Min(128,RoundToInt(8*Pow(1.30f,Min(12,wave-1))));
-        bool boss=wave%3==0;
-        HudWaveBanner(wave,boss?"KOMANDANTI "+Host.leader:Host.name,boss);
-        if(boss){Say("KOMANDANTI ARMIK",3);Play(AudioCue.Horn,.8f);}
+        bool boss=wave%3==0||GreatWave;
+        HudWaveBanner(wave,GreatWave?Great.title:boss?"KOMANDANTI "+Host.leader:Host.name,boss);
+        if(GreatWave)Play(AudioCue.Horn,1);
+        else if(boss){Say("KOMANDANTI ARMIK",3);Play(AudioCue.Horn,.8f);}
     }
     void StartPlay(){
         user=string.IsNullOrWhiteSpace(user)?"Arbër":user.Trim();
@@ -223,13 +225,15 @@ public partial class Siege:MonoBehaviour {
         ResetMatch();HudNotice("Mbaj shtypur murin për të qëlluar",false,6f);
     }
     void Spawn(float t){
-        bool boss=wave%3==0&&number==1;
+        bool first=GreatWave&&number==0,boss=first||wave%3==0&&number==1;
         // The kinds march mixed; no two neighbours are quite the same height.
-        var kind=boss?Host.officer:Muster();
+        var kind=first?Great:boss?Host.officer:Muster();
         var a=new Actor(world,kind.role,kind.size+(boss||kind.height>0?0:.05f*(number*5%3)));
         int health=RoundToInt((boss?5000:660)*kind.life*Pow(1.28f,Min(wave-1,26))*Toughness);
-        var e=new Fighter{a=a,kind=kind,t=t,total=health,hp=health,phase=number*1.87f,lane=number%3-1,boss=boss,number=number};
-        if(number==0){a.flag=world.Part(Host.flag,a.root);bearer=a;}
+        if(first)health=GreatHealth;
+        var e=new Fighter{a=a,kind=kind,t=t,total=health,hp=health,phase=number*1.87f,lane=first?0:number%3-1,boss=boss,number=number};
+        if(first){great=e;greatShown=1;greatSpot=17;}
+        else if(number==(GreatWave?1:0)){a.flag=world.Part(Host.flag,a.root);bearer=a;}
         if(e.air)Sight();
         army.Add(e);reserve--;number++;Locate(e);
     }
@@ -346,7 +350,7 @@ public partial class Siege:MonoBehaviour {
     void Sort()=>ranking.Sort((a,b)=>a.credit!=b.credit?b.credit.CompareTo(a.credit):a.first!=b.first?a.first.CompareTo(b.first):posts.IndexOf(a).CompareTo(posts.IndexOf(b)));
     void Hit(Fighter e,int amount,Archer source,Lancer lancer=null,bool sword=false,bool hush=false){
         if(e.hp<=0)return;
-        amount=Min(amount,e.hp);e.hp-=amount;e.hit=.23f;
+        amount=Min(Slice(e,amount,sword,lancer,hush),e.hp);e.hp-=amount;e.hit=.23f;
         e.a.Flinch(Clamp01(amount/(float)Mathf.Max(1,e.total)*2.4f));
         if(source!=null){source.credit+=amount;if(source.first==int.MaxValue)source.first=serial++;Sort();}
         if(!sword){
@@ -359,7 +363,9 @@ public partial class Siege:MonoBehaviour {
         if(e.hp<=0){
             army.Remove(e);
             if(e.a==bearer)PassFlag();
-            if(e.air)Wreck(e);
+            if(e.kind.great)Topple(e);
+            if(e.a.engine!=null){}
+            else if(e.air)Wreck(e);
             else if(sword){
                 var dir=e.position-mark+Vector3.back*.75f;dir.y=0;
                 Drop(e,dir.normalized,true);
@@ -408,24 +414,32 @@ public partial class Siege:MonoBehaviour {
         Wear();
         if(mode!=Mode.Result){UpdateCharge();UpdateBombs();}
         else Tumble();
+        UpdateRuins();
         pops.RemoveAll(p=>clock-p.at>.58f);
-        if(mode==Mode.Interval){Duel(true);MarksmanTick(true);UpdateQeni();Skirmish();Volley();WalkPosts();}
-        if(mode==Mode.Result||mode==Mode.Interval){
+        if(mode==Mode.Victory)VictoryTick();
+        GrowTick();
+        if(mode==Mode.Interval||mode==Mode.Victory){Duel(true);MarksmanTick(true);UpdateQeni();Skirmish();Volley();WalkPosts();}
+        if(mode==Mode.Result||mode==Mode.Interval||mode==Mode.Victory){
             timer-=dt;
-            if(timer<=0){if(mode==Mode.Result)ResetMatch();else Begin();}
+            if(timer<=0){if(mode!=Mode.Interval)ResetMatch();else Begin();}
             return;
         }
         if(mode==Mode.Stand&&(timer-=dt)<=0){Defeat();return;}
-        if(reserve>0&&clock>=nextSpawn&&army.Count<48){
-            int n=Min(3,Min(reserve,48-army.Count));
-            for(int i=0;i<n;i++)Spawn(4.9f);
+        // A great one comes alone, from further down the road, and the army follows when it has passed.
+        bool alone=GreatWave&&number==0,blocked=great!=null&&great.t<4.9f+great.kind.tail;
+        if(reserve>0&&clock>=nextSpawn&&army.Count<48&&!blocked){
+            int n=alone?1:Min(3,Min(reserve,48-army.Count));
+            for(int i=0;i<n;i++)Spawn(alone?-4.5f:4.9f);
             nextSpawn=clock+Pause;
         }
-        for(int i=0;i<3;i++)tails[i]=route.length-1.09f;
+        // Nobody walks into an engine that is still falling.
+        float open=clock<greatFell+1.7f?greatStood:route.length-1.09f;
+        for(int i=0;i<3;i++)tails[i]=open;
         foreach(var e in army){
             int lane=e.lane+1;
             float speed=Pace(e);
             if(e.air){Fly(e,speed);continue;}
+            if(e.kind.great)GreatTick(e);
             float stride;
             if(e.terror>0f){
                 // Terror: no advance and no gate blows, only a backward scramble.
@@ -436,19 +450,20 @@ public partial class Siege:MonoBehaviour {
                 e.phase+=dt*4.6f;
                 e.step=MoveTowards(e.step,0f,dt*9f);
                 e.hit=Max(0f,e.hit-dt);
-                tails[lane]=e.t-(e.boss?4.4f:3.24f);Locate(e);
+                tails[lane]=Behind(e);Locate(e);
                 continue;
             }
-            stride=Min(speed*dt,Max(0,tails[lane]-e.t));
+            stride=Min(speed*dt,Max(0,tails[lane]-e.kind.girth-e.t));
             if(e.recoil>0){
                 float push=Min(e.recoil,dt*7);
                 e.recoil-=push;stride=-Min(push,e.t-4.9f);
             }
             e.t+=stride;e.phase+=stride*2.73f;e.step=MoveTowards(e.step,stride>0?1:0,dt*8);e.hit=Max(0,e.hit-dt);
-            tails[lane]=e.t-(e.boss?4.4f:3.24f);Locate(e);Tread(e,stride);
-            if(e.t>=route.length-1.11f&&mode==Mode.March){
+            tails[lane]=Behind(e);Locate(e);Tread(e,stride);
+            if(e.kind.great)for(int i=0;i<3;i++)tails[i]=Min(tails[i],tails[lane]);
+            if(e.t>=route.length-1.11f-e.kind.girth&&mode==Mode.March){
                 float was=e.attack;e.attack+=dt;
-                if(was<.32f&&e.attack>=.32f)Strike(Blow(e));
+                if(was<e.kind.wind&&e.attack>=e.kind.wind){if(e.kind.great)GreatBlow(e);else Strike(Blow(e));}
                 if(e.attack>e.kind.rest)e.attack=0;
             }else if(e.kind.rifle||e.kind.crossbow)Aim(e,stride);
         }
@@ -469,6 +484,8 @@ public partial class Siege:MonoBehaviour {
         }
         Volley();
         if(reserve==0&&army.Count==0&&mode==Mode.March){
+            GrowCastle();
+            if(Story&&wave>=lastWave){Win();return;}
             mode=Mode.Interval;timer=5;record=Max(record,wave);bestWave=wave;best=ranking[0].name;Save();
             Play(AudioCue.Bell);Play(AudioCue.CrowdCheer,.8f);
             foreach(var p in posts)p.a.Cheer(1f);
@@ -537,6 +554,8 @@ public partial class Siege:MonoBehaviour {
             zoom=MoveTowards(zoom,0,Time.unscaledDeltaTime*24);
         }
         if(followUntil>0&&viewTime>=followUntil){followUntil=0;portraitView=false;}
+        ShowCastle();Burn(paused&&!inspecting?0:cameraDt);Fireworks();HeroLight(paused&&!inspecting?0:cameraDt);
+        world.Hoist(mode==Mode.Victory?Clamp01((clock-wonAt)/2.4f):0);
         world.Living(viewTime,paused&&!inspecting?0:cameraDt,ReducedMotion);
         ClearLens(Vector3.zero,0);
         world.View(viewBlend,viewTime,turn,tilt,zoom);
@@ -559,7 +578,7 @@ public partial class Siege:MonoBehaviour {
         wake?.Draw(clock,world.camera,stage,stage<0?0:stepTime/duration[stage],
             mark+Vector3.up*(2.61f*heroGrowth+elevation));
         foreach(var e in army){
-            e.a.Pose(e.phase,e.step,Clamp01(1-Min(Abs(e.attack-.32f),Abs(e.shot-.32f),Abs(clock-e.riposte-.32f))*3.15f),e.hit/.23f,alive);
+            e.a.Pose(e.phase,e.step,Act(e),e.hit/.23f,alive);
             if(e.a.flag){
                 // The tall banner can cross the lens even when its bearer is far from the duel.
                 e.a.flag.gameObject.SetActive(!(CastHolds||portraitView)||(eagle==null&&shooter==null&&qeni==null)||inspecting);
@@ -582,6 +601,9 @@ public partial class Siege:MonoBehaviour {
             qeni.Pose(motion,clock,dt);
         }
     }
+    // How far a fighter is into his blow or shot: 1 when it lands.
+    float Act(Fighter e)=>e.kind.great?Clamp01(1-Abs(e.attack-e.kind.wind)/e.kind.wind):
+        Clamp01(1-Min(Abs(e.attack-.32f),Abs(e.shot-.32f),Abs(clock-e.riposte-.32f))*3.15f);
     void FinishDemo(){
         Time.timeScale=1;Time.captureFramerate=0;Application.targetFrameRate=60;
         held=mask=paused=showcase=capture=false;ResetMatch(true);
@@ -589,7 +611,7 @@ public partial class Siege:MonoBehaviour {
     void LateUpdate(){
         float udt=Time.unscaledDeltaTime;
         audio.Tick(udt);
-        bool high=eagle!=null||shooter!=null||qeni!=null||charging||(mode==Mode.March&&wave%3==0&&(army.Count>0||reserve>0));
+        bool high=eagle!=null||shooter!=null||qeni!=null||charging||(mode==Mode.March&&(wave%3==0||GreatWave)&&(army.Count>0||reserve>0));
         audio.SetState(mode==Mode.Ready?AudioState.Menu:high?AudioState.HighIntensity:AudioState.Battle);
         if(impactShake>0f){
             if(!study&&!CastHolds){

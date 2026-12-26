@@ -17,6 +17,10 @@ public partial class Siege {
         public float ward=1; // the share of an arrow's damage that gets past the shield
         public bool rifle;   // shoots at the gate while it waits in the queue
         public bool crossbow; // the same, with a bolt that can be seen flying
+        // The great ones (Bosses.cs): a name for the HUD, how far they reach ahead of and behind their middle,
+        // how high they are, and when in a blow it lands.
+        public bool great;public string title;
+        public float girth,tail,crown,wind=.32f;
     }
     sealed class Legion {
         public string name,leader,flag;
@@ -69,7 +73,7 @@ public partial class Siege {
 
     // The standard goes to the next man on foot; drones carry nothing.
     void PassFlag(){
-        var next=army.Find(e=>!e.air);
+        var next=army.Find(e=>!e.air&&!e.kind.great);
         if(next==null||!bearer.flag){bearer=null;return;}
         var flag=bearer.flag;bearer.flag=null;
         bearer=next.a;bearer.flag=flag;

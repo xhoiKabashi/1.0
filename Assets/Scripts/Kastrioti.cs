@@ -94,7 +94,8 @@ public partial class Siege {
         int power=heavy?6400:stage==2?2600:stage==1?2950:2400;
         for(int i=army.Count-1;i>=0;i--){
             Fighter f=army[i];if(f.t<10)continue;
-            if((f.position-mark).sqrMagnitude>radius*radius)continue;
+            float wide=radius+f.kind.girth;
+            if((f.position-mark).sqrMagnitude>wide*wide)continue;
             // One cut through ordinary ranks. Even maximum-health commanders go
             // down in two contacts, or immediately on the winged landing.
             int floor=heavy?f.total:CeilToInt(f.total*(f.boss?.52f:.63f));
@@ -105,7 +106,7 @@ public partial class Siege {
             Hit(f,amount,null,null,true);
             // A commander who survives a cut strikes back, and Skënderbeu takes it on the shield. Not in the
             // drill, whose checks count on the plain rhythm of his cuts.
-            if(f.hp>0&&f.boss&&!heavy&&!drill&&clock>heroHurt+2.5f){f.riposte=clock-.02f;heroHurt=clock+.30f;waitUntil=heroHurt+staggerTime-.1f;}
+            if(f.hp>0&&f.boss&&f.a.engine==null&&!heavy&&!drill&&clock>heroHurt+2.5f){f.riposte=clock-.02f;heroHurt=clock+.30f;waitUntil=heroHurt+staggerTime-.1f;}
             if(f.hp>0){f.attack=0;f.recoil=f.boss?.76f:1.15f;f.a.Flinch(heavy?1f:.72f);}
         }
         wake.Pulse(mark,radius,heavy,clock);
@@ -132,7 +133,7 @@ public partial class Siege {
         var before=mark;
         float u=0;elevation=0;
         float front=0;
-        if(!rest)foreach(var f in army)front=Max(front,f.t);
+        if(!rest)foreach(var f in army)front=Max(front,f.t+f.kind.girth);
         alert=MoveTowards(alert,front>0||stage>=0?1:0,dt*(front>0?9:3));
         if(clock-dt<heroHurt&&clock>=heroHurt){
             var shield=mark+look*1.3f+Vector3.up*3.1f;

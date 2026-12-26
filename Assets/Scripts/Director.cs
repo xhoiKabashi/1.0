@@ -96,15 +96,15 @@ public partial class Siege {
     // the drama is in the angle and the movement, not in the size. The battle holds its
     // breath meanwhile, so the gate is never hit unseen. The riders are the exception:
     // their entrance is the charge itself.
-    enum Cast { None,Skenderbeu,Isa,Adem,Qeni,Riders }
+    enum Cast { None,Skenderbeu,Isa,Adem,Qeni,Riders,Boss }
     struct Cut {
         public float yaw0,yaw1;      // camera angle off the hero's face, in degrees
         public float pitch0,pitch1;
         public float fov,high,half;  // the box round the figure, in world units
         public float size0,size1;    // its height in the picture, of 1920
     }
-    static readonly string[] castName={"","Skënderbeu","Isa Boletini","Adem Jashari","Qeni i Sharrit","Kalorësia"};
-    static readonly float[] castCut={0,1.45f,1.55f,1.5f,1.15f,0},castLength={0,3.15f,3.3f,3.2f,2.75f,0};
+    static readonly string[] castName={"","Skënderbeu","Isa Boletini","Adem Jashari","Qeni i Sharrit","Kalorësia",""};
+    static readonly float[] castCut={0,1.45f,1.55f,1.5f,1.15f,0,1.5f},castLength={0,3.15f,3.3f,3.2f,2.75f,0,3.4f};
     static readonly Cut[,] cuts={
         {default,default},
         // The commander: down the road from above; then a crane that sinks from the towers while
@@ -120,30 +120,35 @@ public partial class Siege {
         // The hound: from above across the road, then round it as it howls.
         {new Cut{yaw0=30,yaw1=18,pitch0=41,pitch1=37,fov=34,high=3.9f,half=2f,size0=165,size1=200},
          new Cut{yaw0=-20,yaw1=-6,pitch0=45,pitch1=36,fov=34,high=5.1f,half=2.7f,size0=225,size1=265}},
-        {default,default}
+        {default,default},
+        // The great enemy: looked down upon from ahead as it comes on, then from low behind it, with the castle
+        // it wants beyond.
+        {new Cut{yaw0=28,yaw1=14,pitch0=52,pitch1=47,fov=36,high=9f,half=3.4f,size0=430,size1=520},
+         new Cut{yaw0=-160,yaw1=-149,pitch0=20,pitch1=17,fov=40,high=9f,half=3.4f,size0=470,size1=540}}
     };
     Cast cast;
     float castTime,castStep,castEnd=-100,followUntil;
     int castSound;
-    readonly float[] castLast={-100,-100,-100,-100,-100,-100};
+    readonly float[] castLast={-100,-100,-100,-100,-100,-100,-100};
     bool CastHolds=>cast!=Cast.None&&cast!=Cast.Riders;
 
     void Enter(Cast who){
-        if(smoke||study||inspecting||mode==Mode.Ready||mode==Mode.Result||mode==Mode.Stand)return;
+        if(smoke||study||inspecting||mode==Mode.Ready||mode==Mode.Result||mode==Mode.Stand||mode==Mode.Victory)return;
         // Gifts can call the same hero again and again. Once in a while is an event.
         if(viewTime-castEnd<3||viewTime-castLast[(int)who]<(who==Cast.Riders?30:18))return;
         castLast[(int)who]=viewTime;
         cast=who;castTime=castStep=0;castSound=0;
         portraitView=follow=tracking=false;followUntil=0;
-        if(CastHolds)foreach(var p in posts)p.a.Cheer(1f);
+        if(CastHolds&&who!=Cast.Boss)foreach(var p in posts)p.a.Cheer(1f);
         CastPose(0);
     }
     void EndCast(bool watch=true){
         if(cast==Cast.None)return;
-        bool held=CastHolds;
+        bool held=CastHolds,foe=cast==Cast.Boss;
         cast=Cast.None;castEnd=viewTime;castTime=0;tracking=false;
         ClearLens(Vector3.zero,0);
         if(!held)return;
+        if(foe){if(great!=null)Locate(great);return;}
         if(!charging)world.Gate(0);
         // Everyone back on the mark where the battle left them, and at full height.
         if(CastHero!=null)CastHero.localScale=Vector3.one*heroSize;
@@ -154,7 +159,7 @@ public partial class Siege {
         if(watch&&mode==Mode.March&&hp>maxHp*.25f){portraitView=true;followUntil=viewTime+4.6f;}
     }
     Transform CastHero=>eagle!=null?eagle.root:shooter?.root;
-    Transform CastRoot=>cast==Cast.Skenderbeu?eagle?.root:cast==Cast.Qeni?qeni?.root:shooter?.root;
+    Transform CastRoot=>cast==Cast.Skenderbeu?eagle?.root:cast==Cast.Qeni?qeni?.root:cast==Cast.Boss?great?.a.root:shooter?.root;
     // Walk the entrance forward. The figures move on the spot of the film, not of the battle.
     void AdvanceCast(float seconds){
         if(cast==Cast.None)return;
@@ -172,6 +177,11 @@ public partial class Siege {
     // gate; the second is at the place where the battle will pick the hero up.
     void CastPlace(float t,out Vector3 at,out Vector3 ahead,out float speed){
         float cut=castCut[(int)cast];
+        if(cast==Cast.Boss){
+            // It walks up to the place where the battle left it.
+            speed=Pace(great);float road=great.t-speed*Max(0,castLength[(int)cast]-t);
+            at=route.Lane(road,great.lane);ahead=route.Forward(road);return;
+        }
         bool dog=cast==Cast.Qeni;
         speed=dog?4.6f:strollPace;
         if(t<cut){
@@ -194,6 +204,7 @@ public partial class Siege {
         var root=CastRoot;
         if(root==null)return;
         float t=castTime,cut=castCut[(int)cast],now=clock+t;
+        if(cast==Cast.Boss){BossPose(t,cut,step);return;}
         // The doors are shut again behind him by the second shot, out of the way of the lens.
         world.Gate(t<cut?SmoothStep(0,1,t/.55f):0);
         CastPlace(t,out var at,out var ahead,out float speed);
@@ -217,6 +228,19 @@ public partial class Siege {
             Cue(0,cut+.38f,AudioCue.HeroSwing,.62f);
         }
         if(foot!=null){Puff(foot.position,Vector3.up*.3f,.42f);Play(AudioCue.Footstep,.42f);}
+        if(step>0&&dust.particleCount>0)dust.Simulate(step,false,false,false);
+    }
+    void BossPose(float t,float cut,float step){
+        CastPlace(t,out var at,out var ahead,out float speed);
+        great.a.root.SetPositionAndRotation(at,Quaternion.LookRotation(ahead));
+        great.phase+=speed*step*2.73f;great.step=1;
+        Cue(0,.05f,AudioCue.Horn,1f);Cue(1,cut+.1f,AudioCue.ThunderSlam,.8f);
+        // Every step throws up dust.
+        const float pace=.5f;
+        if(step>0&&Floor(t/pace)>Floor((t-step)/pace)){
+            Play(AudioCue.GateHit,.45f);
+            for(int j=0;j<6;j++)Puff(at+great.a.root.right*(Floor(t/pace)%2==0?1.2f:-1.2f)+Vector3.up*.2f,new Vector3(Sin(j*1.05f)*2.4f,1.1f,Cos(j*1.05f)*2.4f),2.2f);
+        }
         if(step>0&&dust.particleCount>0)dust.Simulate(step,false,false,false);
     }
     void QeniEntrance(float t,float cut,float step,float stride,float speed){
@@ -248,7 +272,7 @@ public partial class Siege {
         float face=Atan2(ahead.x,ahead.z)*Rad2Deg;
         float yaw=face+180+Lerp(c.yaw0,c.yaw1,u),pitch=Lerp(c.pitch0,c.pitch1,u);
         // A taller hero fills more of the picture; the camera does not back away from him.
-        float grown=cast==Cast.Qeni?1:heroStep;
+        float grown=cast==Cast.Qeni?1:cast==Cast.Boss?great.kind.crown/9.4f:heroStep;
         float size=Lerp(c.size0,c.size1,u)*grown;
         var area=new Rect(110,BattleLayout.Title.yMin-34-size,860,size); // he stands on his name
         Vector3 eye;Quaternion view;
@@ -314,7 +338,7 @@ public partial class Siege {
         var t=BattleLayout.Title;
         float slide=ReducedMotion?0:(1-a)*26;
         Color Faded(Color c){c.a*=a;return c;}
-        string name=castName[(int)cast];
+        string name=cast==Cast.Boss?great.kind.title:castName[(int)cast];
         Text(t.x+4,t.y+5+slide,t.width,92,name,88,Faded(new Color(.03f,.02f,.04f,.85f)),0,true);
         Text(t.x,t.y+slide,t.width,92,name,88,Faded(paper),0,true);
         float w=250*a;

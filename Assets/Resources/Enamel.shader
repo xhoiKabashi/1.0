@@ -115,6 +115,11 @@ Shader "Kruje/Enamel"{
         float damp=noise(uv*.83+5.1)*.62+noise(uv*3.9)*.38+.16*saturate(n.y)-.13*max(p.y,0);
         albedo=lerp(albedo,_Moss.rgb*(.55+.75*tone),_Moss.a*grey*smoothstep(.40,.62,damp)*(1-smoothstep(3,4,p.y)));
     }
+    // Snow: deep on the grass, trodden on the road, a cap on every stone, roof and branch.
+    if(_Weather.w>0&&!water&&(_Surface<=2||_Surface==4)){
+        float trod=_Surface==1?.36+.64*smoothstep(2.5,3.7,i.lane+.8*(noise(p.xz*1.3)-.5)):_Surface==0?.80:.9;
+        albedo=snowOn(albedo,_Surface==4?float3(0,.62,0):n,trod*(.80+.20*noise(p.xz*2.1)));
+    }
     // Rain darkens the ground and stands in puddles in the hollows of the road.
     float puddle=0;
     if(_Weather.x>0&&_Surface<=1&&!water){
@@ -159,6 +164,7 @@ Shader "Kruje/Enamel"{
         float fog=smoothstep(11,39,p.z)*.49;
         rgb=lerp(rgb,float3(.62,.758,.83)*skyTint(),fog);
     }
+    rgb=misted(rgb,p,_Surface>=5?.45:1);
     // The two torches light the ground before the gate, where the wall takes the sun away. The attackers
     // crowd there, dark against it as they are on the road.
     if(_Surface<=1){

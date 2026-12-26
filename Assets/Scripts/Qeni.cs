@@ -89,12 +89,12 @@ public partial class Siege {
     Fighter QeniPick(){
         Fighter front=null,boss=null;float best=-1f;
         foreach(var e in army){
-            if(e.air||e.t<=6f||e.hp<=0)continue;
+            if(e.air||e.a.engine!=null||e.t<=6f||e.hp<=0)continue; // it does not bite timber
             if(e.t>best){best=e.t;front=e;}
         }
         if(front==null)return null;
         foreach(var e in army){
-            if(!e.boss||e.t<=6f||e.hp<=0||e.t<front.t-3.6f)continue;
+            if(!e.boss||e.a.engine!=null||e.t<=6f||e.hp<=0||e.t<front.t-3.6f)continue;
             if(boss==null||e.t>boss.t)boss=e;
         }
         return boss??front;
@@ -276,7 +276,7 @@ public partial class Siege {
         if(primary==null){
             float nearest=qeniSmashRadius*qeniSmashRadius;
             foreach(var e in army){
-                if(e.air||e.hp<=0)continue;
+                if(e.air||e.a.engine!=null||e.hp<=0)continue;
                 Vector3 offset=e.position-center;offset.y=0;
                 float d=offset.sqrMagnitude;
                 if(d<nearest){nearest=d;primary=e;}

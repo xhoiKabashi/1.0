@@ -49,6 +49,8 @@ public sealed partial class Valley {
                 0x956447=>0xc28c66,
                 _=>swatch
             };
+            // The standard of the first army is as green as its cloth.
+            if(id.StartsWith("Standard"))dye=dye switch{0x2a5490=>0x1f6e49,0x3d7cba=>0x2f9a68,_=>dye};
             var n=normals[i];
             float lift=1.04f+.08f*Max(0,n.y);
             if(dye!=swatch&&body&&p.y>1.53f)lift*=1.06f;

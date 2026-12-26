@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using static UnityEngine.Mathf;
 
-public enum Hour{Day,Sunset,Night,Morning,Rain}
+public enum Hour{Day,Sunset,Night,Morning,Rain,Fog,Snow}
 
 // The hours of the day, the weather and what lives in the valley: chimney smoke, torch fires, birds, rain and
 // wind. Daylight.hlsl hands the light to every shader; here one hour slowly turns into the next.
@@ -11,10 +11,11 @@ public sealed partial class Valley {
     struct Light0 {
         public Vector3 sun;          // the way to it
         public Color light,sky,clouds;
-        public float wet,lamps,wind;
+        public float wet,lamps,wind,mist,snow;
         public static Light0 Between(Light0 a,Light0 b,float u)=>new(){
             sun=Vector3.Lerp(a.sun,b.sun,u).normalized,light=Color.Lerp(a.light,b.light,u),sky=Color.Lerp(a.sky,b.sky,u),
-            clouds=Color.Lerp(a.clouds,b.clouds,u),wet=Lerp(a.wet,b.wet,u),lamps=Lerp(a.lamps,b.lamps,u),wind=Lerp(a.wind,b.wind,u)};
+            clouds=Color.Lerp(a.clouds,b.clouds,u),wet=Lerp(a.wet,b.wet,u),lamps=Lerp(a.lamps,b.lamps,u),wind=Lerp(a.wind,b.wind,u),
+            mist=Lerp(a.mist,b.mist,u),snow=Lerp(a.snow,b.snow,u)};
     }
     // A soldier has to stand out on a phone at every hour, so even the night is a bright, blue one.
     static Light0 Of(Hour hour)=>hour switch{
@@ -22,6 +23,9 @@ public sealed partial class Valley {
         Hour.Night=>new(){sun=new Vector3(-.45f,1,-.62f).normalized,light=new(.30f,.42f,.74f),sky=new(.40f,.49f,.74f),clouds=new(.17f,.22f,.38f),lamps=1,wind=.35f},
         Hour.Morning=>new(){sun=new Vector3(1,.62f,-.36f).normalized,light=new(1.10f,.92f,.68f),sky=new(.90f,.92f,1.02f),clouds=new(1,.89f,.82f),lamps=.08f,wind=.3f},
         Hour.Rain=>new(){sun=new Vector3(.77f,1,-.47f).normalized,light=new(.24f,.25f,.26f),sky=new(.84f,.88f,.93f),clouds=new(.56f,.60f,.65f),wet=1,lamps=.3f,wind=1.5f},
+        // Both are drawn so that the soldiers, the names and the gate stay as clear as by day.
+        Hour.Fog=>new(){sun=new Vector3(.9f,.8f,-.40f).normalized,light=new(.62f,.58f,.50f),sky=new(.86f,.88f,.90f),clouds=new(.80f,.81f,.82f),mist=.62f,lamps=.62f,wind=.15f},
+        Hour.Snow=>new(){sun=new Vector3(.77f,1,-.47f).normalized,light=new(.60f,.64f,.72f),sky=new(.86f,.91f,1.0f),clouds=new(.78f,.82f,.88f),mist=.16f,snow=1,lamps=.45f,wind=.5f},
         _=>new(){sun=new Vector3(.77f,1,-.47f).normalized,light=Color.white,sky=Color.white,clouds=Color.white,wind=.6f}
     };
     // The two torches at the gate, the two fires in the courtyard and the beacons on the road. The places come
@@ -46,7 +50,8 @@ public sealed partial class Valley {
         Vector4 V(Color c)=>new(c.r,c.g,c.b,1);
         Shader.SetGlobalVector("_SunWay",new Vector4(k.sun.x,k.sun.y,k.sun.z,1));
         Shader.SetGlobalVector("_SunTint",V(k.light));Shader.SetGlobalVector("_SkyTint",V(k.sky));
-        Shader.SetGlobalVector("_Weather",new Vector4(k.wet,k.lamps,k.wind,0));
+        Shader.SetGlobalVector("_Weather",new Vector4(k.wet,k.lamps,k.wind,k.snow));
+        Shader.SetGlobalVector("_Mist",new Vector4(.80f*k.sky.r,.83f*k.sky.g,.86f*k.sky.b,k.mist));
         // The light edge of the cast follows the sky. At night the moon draws it brighter, so grey armies stay clear.
         float moon=k.lamps*k.lamps;
         Shader.SetGlobalVector("_CastRim",new Vector4(.46f*Lerp(1,k.sky.r,.55f)+.22f*moon,.44f*Lerp(1,k.sky.g,.55f)+.32f*moon,.38f*Lerp(1,k.sky.b,.35f)+.46f*moon));
@@ -90,10 +95,10 @@ public sealed partial class Valley {
     void Live(){
         var mat=PlumeMaterial();
         if(mat){
-            air=new Cloudlet("Smoke and fires",chimneys.Length*puffs+(lamps.Length-2)*7);
+            air=new Cloudlet("Smoke and fires",chimneys.Length*puffs+(lamps.Length-2)*7+wisps+mostSparks);
             var t=Model(air.mesh,mat);var r=t.GetComponent<MeshRenderer>();r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
         }
-        Rainfall();Flock();InitMarks();
+        Rainfall();Snowfall();Flock();InitMarks();Raise();
         var places=new Vector4[10];
         for(int i=0;i<10;i++)places[i]=new Vector4(lamps[i].x,lamps[i].y,lamps[i].z,i<2?1.1f:i<4?.75f:1.25f);
         Shader.SetGlobalVectorArray("_Lamps",places);
@@ -119,6 +124,61 @@ public sealed partial class Valley {
             var r=layer.GetComponent<MeshRenderer>();r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
         }
         showers.gameObject.SetActive(false);
+    }
+    // Flakes fall the same way, slower, and drift from side to side.
+    Transform snowfall;Material flakes;const float drift=3.4f;
+    void Snowfall(){
+        var soft=PlumeMaterial();if(!soft)return;
+        const int n=520;
+        var v=new Vector3[n*4];var c=new Color32[n*4];var uv=new Vector2[n*4];var t=new int[n*6];
+        for(int i=0;i<n;i++){
+            var at=new Vector3((Hash(i*7+1)-.5f)*52,Hash(i*7+2)*fallHeight,Lerp(-46,34,Hash(i*7+3))+6);
+            float s=.085f+.085f*Hash(i*7+4);int k=i*4,j=i*6;
+            v[k]=at+new Vector3(-s,-s,0);v[k+1]=at+new Vector3(s,-s,0);v[k+2]=at+new Vector3(-s,s,0);v[k+3]=at+new Vector3(s,s,0);
+            uv[k]=new(0,0);uv[k+1]=new(1,0);uv[k+2]=new(0,1);uv[k+3]=new(1,1);
+            c[k]=c[k+1]=c[k+2]=c[k+3]=new Color32(250,252,255,235);
+            t[j]=k;t[j+1]=k+2;t[j+2]=k+1;t[j+3]=k+1;t[j+4]=k+2;t[j+5]=k+3;
+        }
+        var mesh=new Mesh{name="Snow",vertices=v,colors32=c,uv=uv,triangles=t};mesh.RecalculateBounds();
+        flakes=new Material(soft){name="Atmosphere motes",renderQueue=2760};
+        snowfall=new GameObject("Snow").transform;
+        for(int k=0;k<2;k++){
+            var layer=Model(mesh,flakes,snowfall);layer.localPosition=Vector3.up*(k*fallHeight);
+            var r=layer.GetComponent<MeshRenderer>();r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
+        }
+        snowfall.gameObject.SetActive(false);
+    }
+    // Banks of fog that crawl over the moat and the meadow, low, so that they hide no one's head.
+    const int wisps=16;
+    void Wisps(float seconds){
+        if(now.mist<.05f)return;
+        for(int i=0;i<wisps;i++){
+            float wide=5.5f+4*Hash(i+70),span=48+wide*2,x=Repeat(seconds*(.35f+.35f*Hash(i+71))+span*Hash(i+72),span)-span*.5f;
+            float z=Lerp(-44,-3,Hash(i*3+73)),side=Clamp01(1-Abs(x)/(span*.5f));
+            air.Put(new Vector3(x,.7f+.5f*Hash(i+74),z),wide,1.25f+.7f*Hash(i+75),new Color(.90f,.92f,.94f,.30f*now.mist*Min(1,side*4)));
+        }
+    }
+    // Light, fire and fireworks that the battle asks for: they are drawn with the next picture.
+    const int mostSparks=1300;
+    readonly List<(Vector3 at,float wide,float high,Color ink)> sparks=new(mostSparks);
+    public void Spark(Vector3 at,float wide,float high,Color ink){if(sparks.Count<mostSparks)sparks.Add((at,wide,high,ink));}
+    public void Glow(Vector3 at,Color tint,float strength){
+        Shader.SetGlobalVector("_Glow",new Vector4(at.x,at.y,at.z,strength));
+        Shader.SetGlobalVector("_GlowTint",new Vector4(tint.r,tint.g,tint.b,1));
+    }
+    // A fire that eats at the castle, with the dark smoke over it.
+    public void Blaze(Vector3 at,float size,float strength,float seconds,int seed){
+        if(strength<=.02f)return;
+        Spark(at+Vector3.up*(.5f*size),1.9f*size,1.7f*size,new Color(1,.46f,.13f,.42f*strength*(.9f+.1f*Sin(seconds*13+seed))));
+        for(int k=0;k<6;k++){
+            float u=Repeat(seconds*(.42f+.06f*Hash(seed+k))+k/6f,1),s=(.45f+1.1f*u)*size;
+            Spark(at+new Vector3((1.4f*now.wind+.5f)*u*u*size+.3f*Sin(seconds+k*2+seed)*u,(.8f+3.8f*u)*size,.1f),s,s,new Color(.13f,.11f,.12f,.62f*strength*Min(1,u*6)*(1-u)));
+        }
+        for(int k=0;k<9;k++){
+            float u=Repeat(seconds*(1.1f+.4f*Hash(seed+k*3))+k/9f,1),s=(1-u*.75f)*.42f*size;
+            var p=at+new Vector3(((k%3)-1)*.42f*size*(1-.5f*u)+.12f*Sin(seconds*8+k*2),(.05f+1.5f*u)*size,-.05f);
+            Spark(p,s*.8f,s*1.5f,Color.Lerp(new Color(1,.86f,.40f,.95f*strength),new Color(1,.26f,.05f,.10f*strength),u));
+        }
     }
     void Flock(){
         // Beak, tail, left and right side, left and right wing tip, the front and the back of the wings.
@@ -167,7 +227,9 @@ public sealed partial class Valley {
                     air.Put(p,s*.8f,s*1.25f,Color.Lerp(new Color(1,.88f,.42f,.95f*fire),new Color(1,.33f,.07f,.15f*fire),u));
                 }
             }
-            air.Send();
+            Wisps(seconds);
+            foreach(var s in sparks)air.Put(s.at,s.wide,s.high,s.ink);
+            sparks.Clear();air.Send();
         }
         bool pours=now.wet>.02f&&!calm;
         if(showers.gameObject.activeSelf!=pours)showers.gameObject.SetActive(pours);
@@ -175,8 +237,15 @@ public sealed partial class Valley {
             showers.SetPositionAndRotation(Vector3.down*Repeat(seconds*fallSpeed,fallHeight),Quaternion.Euler(0,camera.transform.eulerAngles.y,0));
             streaks.color=new Color(1,1,1,now.wet);
         }
-        // Birds sleep at night and hide from the rain.
-        bool flies=now.wet<.3f&&now.lamps<.7f&&!calm;
+        bool snows=now.snow>.02f&&!calm&&snowfall;
+        if(snowfall&&snowfall.gameObject.activeSelf!=snows)snowfall.gameObject.SetActive(snows);
+        if(snows){
+            snowfall.SetPositionAndRotation(new Vector3(1.1f*Sin(seconds*.5f),-Repeat(seconds*drift,fallHeight),.4f*Cos(seconds*.37f)),Quaternion.Euler(0,camera.transform.eulerAngles.y,0));
+            flakes.color=new Color(1,1,1,now.snow);
+        }
+        Waving(seconds);
+        // Birds sleep at night and hide from the rain and the snow.
+        bool flies=now.wet+now.snow+now.mist<.3f&&now.lamps<.7f&&!calm;
         flockView.enabled=flies;
         if(flies){
             for(int i=0;i<birds;i++){
@@ -196,7 +265,10 @@ public sealed partial class Valley {
 
 public partial class Siege {
     Hour? hourWanted; // -hour night, for pictures and tests
-    // Two hours for each part of the day, so that even a short match sees the evening and the night.
-    static readonly Hour[] hours={Hour.Day,Hour.Day,Hour.Sunset,Hour.Sunset,Hour.Night,Hour.Night,Hour.Morning,Hour.Day,Hour.Rain,Hour.Rain};
+    // Two waves for each part of the day, so that even a short match sees the evening and the night. The great
+    // enemies come out of the fog, over the snow and by night, where the fireworks of the victory belong.
+    static readonly Hour[] hours={Hour.Day,Hour.Day,Hour.Sunset,Hour.Sunset,Hour.Night,Hour.Night,Hour.Fog,
+        Hour.Morning,Hour.Rain,Hour.Rain,Hour.Day,Hour.Sunset,Hour.Snow,Hour.Snow,
+        Hour.Morning,Hour.Day,Hour.Rain,Hour.Fog,Hour.Sunset,Hour.Night,Hour.Night};
     Hour HourOf(int number)=>hourWanted??(drill||capture?Hour.Day:hours[(Max(1,number)-1)%hours.Length]);
 }
