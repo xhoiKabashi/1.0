@@ -1,6 +1,6 @@
-"""What the German, the Ottoman and the UÇK soldiers share: measurements of the arms, shapes and brushes.
+"""What the soldiers of the armies and the UÇK soldiers share: measurements of the arms, shapes and brushes.
 
-Both sheets show the side view, the front view and the back view on one page, the arms spread
+The sheets show the side view, the front view and the back view on one page, the arms spread
 downwards. views() in Sheet.py lays them out like the Serb's; rows and columns below are of that.
 """
 import numpy as np
@@ -11,16 +11,20 @@ Y = lambda r: FLOOR - r
 side = lambda t: [(r, a + 1024, b + 1024) for r, a, b in t]
 box = lambda v, a, b, s=2.: ease(a - s, a + s, v) * (1 - ease(b - s, b + s, v))
 # Columns of the views on the page: front, side, back.
-VIEWS = {'Nazi': (672, 213, 1104), 'Ottoman': (672, 219, 1097)}
+VIEWS = {'Nazi': (672, 213, 1104), 'Ottoman': (672, 219, 1097), 'Roman': (275, 684, 1070), 'Greek': (273, 684, 1070), 'Italian': (283, 677, 1062)}
 # The left arm from the shoulder to the wrist: x, row, z, radius. The second to last is the edge of the cuff.
 ARMS = {'Nazi': [(104, 248, -22, 43), (134, 293, -25, 40), (185, 349, -24, 38), (235, 401, -2, 32), (277, 447, 19, 26), (287, 457, 24, 20)],
         'Ottoman': [(102, 252, -19, 43), (134, 296, -20, 42), (190, 358, -18, 36), (225, 395, 0, 29), (264, 437, 20, 22), (274, 448, 25, 19)]}
 # The squad: shoulders that slope, and sleeves that follow the arm
+ARMS['Roman'] = [(100, 272, -20, 44), (134, 318, -23, 41), (186, 374, -24, 29), (230, 403, -6, 26), (262, 427, 12, 20), (274, 436, 18, 17.5)]
+ARMS['Greek'] = [(100, 280, -14, 43), (134, 326, -18, 41), (186, 388, -20, 29), (230, 419, -4, 26), (262, 443, 14, 20), (274, 454, 20, 17.5)]
+ARMS['Italian'] = [(103, 246, -22, 42), (138, 290, -26, 38), (186, 340, -26, 34), (236, 384, -4, 31), (280, 424, 16, 29), (290, 433, 20, 20)]
 ARMS['Uck'] = [(100, 251, -20, 33), (131, 294, -24, 32.5), (184, 350, -24, 29), (233, 401, -2, 25), (277, 447, 19, 21.5), (287, 457, 24, 16)]
 # The faces of the squad are measured with a short lower half: from the row on a head to the row of the measurements
 lower_face = lambda row: np.interp(row, [0, 114, 143, 159, 189, 289], [0, 114, 142, 152.5, 183, 283])
 ELBOW = 2
-PAGE = 719          # the row of the ground on the page
+PAGE = 719          # the row of the ground on the page, for the first two sheets
+GROUND = {'Roman': 698, 'Greek': 699, 'Italian': 700}
 SCALE = 1.6
 SOFT = 1024         # texels of the soft maps
 
@@ -119,6 +123,39 @@ def foot(g, s, x, z, turn, long=1., curl=0.):
     return shoe, smax(smax(welt, np.abs(u - 37) - 79, 5), -smax(np.abs(u + 2) - 6, y - 4, 1), 1)
 
 
+def sandal(g, s, x, z, turn, long=1.):
+    """A foot with toes in an open shoe: the foot and the sole under it."""
+    ang = np.radians(turn)
+    dx, dz = s * np.sin(ang), np.cos(ang)
+    u = ((g.x - s * x) * dx + (g.z - z) * dz) / long
+    w = ((g.x - s * x) * dz - (g.z - z) * dx) * s               # towards the little toe
+    wide = np.interp(u, [-38, -32, -16, 10, 38, 68, 93, 106, 112], [8, 18, 24, 23, 26, 31, 30, 22, 9])
+    tall = np.interp(u, [-38, -30, -14, 14, 32, 50, 70, 88, 104, 112], [30, 56, 84, 82, 64, 49, 38, 29, 23, 14])
+    f = ((np.abs(w / wide) ** 2.3 + np.abs(g.y / tall) ** 2.2) ** (1 / 2.2) - 1) * np.minimum(wide, tall)
+    f = smax(f, np.abs(u - 36) - 71 + .16 * np.maximum(w, 0), 4)
+    for k in (-10, 1, 11, 20):
+        f = smax(f, 4.5 * ease(80, 92, u) - np.hypot(w - k, np.maximum(0, 14 - g.y) * .4), 3)
+    f = f - 1.5 * box(np.abs(((u + g.y * .35) % 24) - 12), -1, 5, 1.2) * (g.y > 14) * (u < 74)      # straps
+    sole = smax((np.abs(w / (wide + 4)) - 1) * (wide + 4), np.abs(g.y - 5.5) - 5.5, 1.5)
+    return f, smax(sole, np.abs(u - 37) - 78, 5)
+
+
+def pleated(g, front, sides, hem, gather, top, count=13, thick=4.5):
+    """A skirt that hangs in folds from the row top down to hem."""
+    row, turn = FLOOR - g.y, np.arctan2(g.x, g.z)
+    f = hull(g, front, side(sides), 2.3)
+    fold = np.sin(turn * count + 1.2 * np.sin(row * .012)) + .5 * np.sin(turn * (2 * count - 3) + 2)
+    f = f - gather * fold * ease(top, top + 60, row)
+    f = clip(smax(f, -(f + thick), 1), g, top, None, 2)
+    return smax(f, row - hem, 1.5)
+
+
+def bare(s, elbow, wrist, big, thin):
+    """The radius of a naked arm along its length: biceps, elbow, forearm and wrist."""
+    return np.interp(s, [0, elbow - 62, elbow - 38, elbow - 6, elbow + 26, elbow + 50, wrist - 14, wrist + 20],
+                     [big, big + 1, big, big - 5, big - 3.5, big - 7, thin + .5, thin])
+
+
 def grip(name, R, trigger):
     """A hand closed around a bar of radius R (see AdemSculpt.py)."""
     f = Grid((-40, -46, -46), (40, 70, 40), 1.)
@@ -145,6 +182,14 @@ def slab(q, r):
     return np.sqrt(sum(np.maximum(k, 0) ** 2 for k in q)) + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]), 0) - r
 
 
+def facing(first, forward):
+    """Turn the faces of a shield made since the given one: those of these kinds to the front, the others to the arm."""
+    for i in range(first, len(faces)):
+        a, b, c = (np.array(verts[k]) for k in faces[i])
+        if (np.cross(b - a, c - a)[2] < 0) == (stuff[faces[i][0]] in forward):
+            faces[i] = faces[i][::-1]
+
+
 def turned(g, at, yaw, lean=0.):
     """Coordinates of a piece at a place: to its left, up, and out of its front."""
     a, t = np.radians(yaw), np.radians(lean)
@@ -155,7 +200,10 @@ def turned(g, at, yaw, lean=0.):
 
 # The cape of a commander, as (row, half its width) and (row, z); its hem ends at CAPE[-1].
 CAPE = {'Nazi': ([176, 262, 470, 790], [96, 118, 138, 166], [176, 196, 240, 330, 540, 790], [-52, -66, -84, -94, -104, -132]),
-        'Ottoman': ([190, 270, 480, 805], [94, 114, 138, 170], [190, 212, 256, 350, 560, 805], [-68, -82, -92, -98, -110, -142])}
+        'Ottoman': ([190, 270, 480, 805], [94, 114, 138, 170], [190, 212, 256, 350, 560, 805], [-68, -82, -92, -98, -110, -142]),
+        'Roman': ([226, 300, 500, 850], [84, 112, 136, 164], [226, 244, 290, 380, 580, 850], [-72, -88, -98, -98, -110, -138]),
+        'Greek': ([238, 310, 510, 850], [82, 110, 136, 164], [238, 256, 300, 390, 590, 850], [-84, -97, -103, -103, -110, -136]),
+        'Italian': ([184, 268, 476, 790], [94, 116, 138, 164], [184, 204, 248, 338, 548, 790], [-62, -80, -95, -102, -110, -136])}
 
 
 def cape(name):
@@ -170,7 +218,7 @@ def cape(name):
             r = rows[0] + (rows[-1] - rows[0]) * t
             half = np.interp(r, rows, wide)
             wave = cos(a * 5 * pi + .5) * .6 + .4 * cos(a * 9 * pi + 2)
-            z = np.interp(r, zrows, zs) + 34 * abs(a) ** 2.6 * (1 - .35 * t) - 9 * wave * min(1, t * 3)
+            z = np.interp(r, zrows, zs) + (34 if name in ('Nazi', 'Ottoman') else 8) * abs(a) ** 2.6 * (1 - .35 * t) - 9 * wave * min(1, t * 3)
             pts.append((a * half, z, FLOOR - r - 6 * a * a))
             dark.append(.78 + .22 * -wave * min(1, t * 3))
     faces = [(k, k + 1, k + nu + 2, k + nu + 1) for j in range(nv) for i in range(nu) for k in [j * (nu + 1) + i]]

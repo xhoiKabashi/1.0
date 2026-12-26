@@ -2,18 +2,18 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 // A soldier with a hero's body: textured, skinned and moved by the heroes' clips.
-// Art/Hero makes the Serbian crossbowman, the German rifleman, the Ottoman with sabre, spear or
-// shield, and their commanders in capes, the three archers of the castle and the five UÇK soldiers. Actor drives them with the same numbers as the others.
+// Art/Hero makes the Serbian crossbowman, the German and the Italian rifleman, the Ottoman with sabre,
+// spear or shield, the Greek and the Roman with shield and sword or spear, and their commanders in capes, the three archers of the castle and the five UÇK soldiers. Actor drives them with the same numbers as the others.
 public sealed partial class ArmsMan : SkinnedRig {
     // He is as tall as the soldiers of the other armies.
     const float growth=1.19f,palmToWrist=.117f;
-    enum Drill {Shoot,Swing,Thrust,Draw}
+    enum Drill {Shoot,Swing,Thrust,Jab,Bayonet,Draw}
     readonly Drill drill;
     readonly bool sabre;                                    // its edge is on the other side of the hilt
     readonly float fore=.27f;                               // where the left hand holds a gun
     readonly float rise,lower;                              // the fore-end above the grip of an AK-47, and how much lower he holds it
     readonly Vector3 muzzle=new(0,.045f,.58f);
-    readonly Transform shield;
+    readonly Transform shield;readonly float low;           // and how much lower than a small one he holds it
     Transform weapon;                                       // what his hands are on
     // An archer of the castle: the bow, its string and the arrow, and the musket he gets later.
     readonly Transform bow,line,arrow,musket;
@@ -26,7 +26,8 @@ public sealed partial class ArmsMan : SkinnedRig {
     // Set from outside: how deep he crouches, how far his feet are drawn up in a jump, and 0 to 1 through a change of magazine.
     public float crouch,tuck,reload;
 
-    static readonly string[] models={"Serb","SerbChief","Nazi","NaziChief","Ottoman","OttomanChief","Archer","Highlander","Veteran",
+    static readonly string[] models={"Serb","SerbChief","Nazi","NaziChief","Ottoman","OttomanChief",
+        "Greek","GreekChief","Italian","ItalianChief","Roman","RomanChief","Archer","Highlander","Veteran",
         "UckLeader","UckRifleman","UckVeteran","UckScout","UckRecon"};
     // The first army has older names for its men.
     static string Model(string role)=>role.StartsWith("Guard")?"Ottoman":role=="Chief"?"OttomanChief":role=="Bow"?"Archer":role=="Hood"?"Highlander":role;
@@ -37,9 +38,12 @@ public sealed partial class ArmsMan : SkinnedRig {
         root.localScale=Vector3.one*growth;
         this.own=phase=own;
         string id=Model(role);bool leader=id.EndsWith("Chief");
-        sabre=id.StartsWith("Ottoman");
-        drill=role=="GuardPike"?Drill.Thrust:sabre||id=="SerbChief"?Drill.Swing:Drill.Shoot;
-        weapon=bones[model.Bone(drill==Drill.Thrust?"Spear":"Weapon")];
+        sabre=id.StartsWith("Ottoman")||id=="ItalianChief";
+        // Two of three Greeks fight with the spear, one of three Romans with the pilum.
+        bool ancient=id=="Greek"||id=="Roman",spear=ancient&&(id=="Greek"?own<.66f:own<.34f);
+        drill=role=="GuardPike"?Drill.Thrust:spear?Drill.Jab:id=="Italian"?Drill.Bayonet:
+            sabre||ancient||leader&&id!="NaziChief"?Drill.Swing:Drill.Shoot;
+        weapon=bones[model.Bone(spear||drill==Drill.Thrust?"Spear":"Weapon")];
         if(id=="Ottoman"){
             // Every Ottoman has all the weapons; those that he leaves at home vanish.
             shield=bones[model.Bone("Shield")];
@@ -49,6 +53,12 @@ public sealed partial class ArmsMan : SkinnedRig {
             }
             if(role!="Guard")shield=null;
         }
+        if(ancient){
+            shield=bones[model.Bone("Shield")];low=id=="Roman"?.20f:.07f;
+            bones[model.Bone(spear?"Weapon":"Spear")].localScale=Vector3.zero;
+            if(!spear)bones[model.Bone("Hilt")].localScale=Vector3.zero;     // the scabbard is empty
+        }
+        if(id=="Italian"){fore=.33f;muzzle=new(0,.047f,1.10f);}
         if(id=="Nazi"){fore=.33f;muzzle=new(0,.047f,.98f);}
         if(id=="NaziChief"){fore=.24f;muzzle=new(0,.10f,.68f);}
         if(id.StartsWith("Uck")){rise=.075f;lower=.055f;fore=.33f;muzzle=new(0,.102f,.77f);}
@@ -58,7 +68,7 @@ public sealed partial class ArmsMan : SkinnedRig {
             fore=.42f;muzzle=new(0,.037f,.98f);Arm(false);
         }
         walk=model.clips["Walk"];run=model.clips["Run"];mix=new HeroPose(model.animated);upright=new HeroPose(model.animated);
-        if(leader)cape=new HeroCape(model,bones,root,.055f);
+        if(leader)cape=new HeroCape(model,bones,root,id is "NaziChief" or "SerbChief" or "OttomanChief"?.055f:.08f);
     }
     // The tip of the bolt or the end of the barrel.
     public Vector3 Chest=>bones[spine2].position;
@@ -96,6 +106,8 @@ public sealed partial class ArmsMan : SkinnedRig {
         float back=-25*jolt-13*fear-3*recoil;
         if(drill==Drill.Swing)Swing(ready,falling,back,step,breath,cheer);
         else if(drill==Drill.Thrust)Thrust(ready,back,step,breath,cheer);
+        else if(drill==Drill.Jab)Jab(ready,falling,back,step,breath,cheer);
+        else if(drill==Drill.Bayonet)Bayonet(ready,back,step,breath,cheer);
         else if(bow&&weapon==bow)Draw(0,false,back,breath,cheer);
         else Shoot(ready,back,step,breath,cheer);
         // The head stays behind when the chest is knocked away.
@@ -112,8 +124,9 @@ public sealed partial class ArmsMan : SkinnedRig {
         int front=root.InverseTransformPoint(a0).z>root.InverseTransformPoint(a1).z?0:1;
         // Weight: a swing first goes back, then a step into it.
         float lift=falling?0:Sin(PI*Clamp01(act*1.15f)),cut=SmoothStep(0,1,InverseLerp(.45f,1,act));
-        float lunge=drill==Drill.Swing?.20f*cut-.08f*lift*(1-cut):drill==Drill.Thrust?.27f*cut-.09f*lift*(1-cut):0;
-        float stepOut=(drill==Drill.Swing?.24f:drill==Drill.Thrust?.34f:0)*cut*still;
+        bool stab=drill==Drill.Thrust||drill==Drill.Jab||drill==Drill.Bayonet;
+        float lunge=drill==Drill.Swing?.20f*cut-.08f*lift*(1-cut):stab?.27f*cut-.09f*lift*(1-cut):0;
+        float stepOut=(drill==Drill.Swing?.24f:stab?.34f:0)*cut*still;
         float hard=SmoothStep(0,1,InverseLerp(.35f,.95f,jolt));
         var weight=new Vector3(side*.03f*jolt,-.05f*jolt-.07f*hard-.10f*fear-.09f*Max(0,lunge)/.2f*cut-.40f*crouch,lunge-.10f*jolt-.06f*recoil-.05f*fear);
         for(int i=0;i<2;i++){
@@ -238,6 +251,37 @@ public sealed partial class ArmsMan : SkinnedRig {
         Hold(l,.42f,Across(l,.42f),new Vector3(-.7f,-1,-.2f));
         Turn(head,Quaternion.Euler(0,-twist*.8f,0));
     }
+    // The spear in one hand behind the shield: upright on the march, over the rim of the shield for the thrust.
+    void Jab(float ready,bool falling,float back,float step,float breath,float cheer){
+        float level=SmoothStep(0,1,ready*2.1f),cut=SmoothStep(0,1,InverseLerp(.45f,1,ready));
+        float yaw=22*level-44*cut,bow=-3*level+13*cut+back;
+        Turn(spine,Quaternion.Euler(bow*.4f,yaw*.3f,0));
+        Turn(spine1,Quaternion.Euler(bow*.3f,yaw*.35f,0));
+        Turn(spine2,Quaternion.Euler(bow*.3f,yaw*.35f,0));
+        var drift=root.InverseTransformPoint(bones[spine2].position)-model.joint[spine2];
+        var way=Vector3.Slerp(new Vector3(.05f,.95f,.20f+.04f*step),new Vector3(-.10f,-.13f,1),level);
+        var place=Vector3.Lerp(new Vector3(.43f,1.17f+.012f*breath+.3f*cheer,.27f+.03f*step),Vector3.Lerp(new Vector3(.38f,1.56f,-.06f),new Vector3(.24f,1.56f,.52f),cut),level);
+        weapon.SetLocalPositionAndRotation(drift+place,Quaternion.LookRotation(way,Vector3.right));
+        var r=sides[1];
+        Hold(r,0,Across(r,0),new Vector3(.9f,-.8f,-.45f));
+        Cover(drift,level*(1-cut),cut*.55f,step,breath);
+        Turn(head,Quaternion.Euler(-bow*.5f,-yaw*.8f,0));
+    }
+    // The rifle across the chest, then the bayonet forward from the hip with the weight behind it.
+    void Bayonet(float ready,float back,float step,float breath,float cheer){
+        float level=SmoothStep(0,1,ready*1.9f),cut=SmoothStep(0,1,InverseLerp(.45f,1,ready)),twist=34*level;
+        Turn(spine,Quaternion.Euler(back*.4f+4*level+4*cut,twist*.3f,0));
+        Turn(spine1,Quaternion.Euler(back*.3f+3*level+3*cut,twist*.35f,0));
+        Turn(spine2,Quaternion.Euler(back*.3f+2*level+3*cut,twist*.35f,0));
+        Turn(sides[0].shoulder,Quaternion.Euler(0,10+12*level,0));
+        var drift=root.InverseTransformPoint(bones[spine2].position)-model.joint[spine2];
+        var across=Quaternion.LookRotation(new Vector3(-.46f,.50f+.10f*cheer,.62f))*Quaternion.Euler(2*breath+3*step,0,8);
+        var place=Vector3.Lerp(new Vector3(.17f+.012f*step,1.13f+.22f*cheer,.33f),new Vector3(.22f,1.20f+.10f*cut,Lerp(.12f,.46f,cut)),level);
+        weapon.SetLocalPositionAndRotation(drift+place,Quaternion.Slerp(across,Quaternion.LookRotation(new Vector3(-.10f,.10f,1)),level));
+        Hold(sides[1],0,Vector3.Lerp(new Vector3(-.55f,.75f,.10f),new Vector3(-.45f,.80f,.30f),level),new Vector3(.65f,-1,-.6f));
+        Hold(sides[0],fore,Vector3.Lerp(new Vector3(.75f,.45f,.25f),new Vector3(.55f,.75f,.25f),level),new Vector3(-.5f,-1,-.05f));
+        Turn(head,Quaternion.Euler(0,-twist*.8f,0));
+    }
     // The way from an arm to a place on the shaft, straight across it.
     Vector3 Across(Side b,float along){
         var line=Quaternion.Inverse(weapon.rotation)*(weapon.TransformPoint(0,0,along)-bones[b.arm].position);
@@ -267,6 +311,14 @@ public sealed partial class ArmsMan : SkinnedRig {
         Reach(b,place-palm*Vector3.forward*(palmToWrist*s),palm*Quaternion.Inverse(b.grip),pole);
     }
 
+    // The shield in front of his left shoulder; it swings aside for the blow.
+    void Cover(Vector3 drift,float lift,float cut,float step,float breath){
+        var l=sides[0];float s=root.lossyScale.x;
+        var face=Quaternion.LookRotation(new Vector3(-.42f-.5f*cut,.06f,1),Vector3.up);
+        shield.SetLocalPositionAndRotation(drift+new Vector3(-.30f-.08f*cut,1.33f-low+.02f*breath+.12f*lift,.36f-.04f*step-.10f*cut),face);
+        var hold=shield.rotation*Quaternion.LookRotation(new Vector3(.75f,.25f,.6f),Vector3.up);
+        Reach(l,shield.position-hold*Vector3.forward*(palmToWrist*s),hold*Quaternion.Inverse(l.grip),root.rotation*new Vector3(-.8f,-1,-.3f));
+    }
     void Swing(float ready,bool falling,float back,float step,float breath,float cheer){
         // Up over the shoulder, down in front of him, and back to the guard along a lower path.
         float lift=falling?0:Sin(PI*Clamp01(ready*1.15f)),cut=falling?ready:SmoothStep(0,1,InverseLerp(.45f,1,ready));
@@ -288,11 +340,7 @@ public sealed partial class ArmsMan : SkinnedRig {
         Hold(r,0,into,new Vector3(.9f,-1,-.45f));
         var l=sides[0];float s=root.lossyScale.x;
         if(shield){
-            // In front of his left shoulder; it swings aside for the blow.
-            var face=Quaternion.LookRotation(new Vector3(-.42f-.5f*cut,.06f,1),Vector3.up);
-            shield.SetLocalPositionAndRotation(drift+new Vector3(-.30f-.08f*cut,1.33f+.02f*breath+.12f*lift,.36f-.04f*step-.10f*cut),face);
-            var hold=shield.rotation*Quaternion.LookRotation(new Vector3(.75f,.25f,.6f),Vector3.up);
-            Reach(l,shield.position-hold*Vector3.forward*(palmToWrist*s),hold*Quaternion.Inverse(l.grip),root.rotation*new Vector3(-.8f,-1,-.3f));
+            Cover(drift,lift,cut,step,breath);
             Turn(head,Quaternion.Euler(-bow*.5f,-yaw*.8f,0));
             return;
         }

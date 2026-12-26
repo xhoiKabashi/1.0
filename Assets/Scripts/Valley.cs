@@ -283,7 +283,7 @@ public class Actor {
     public Transform root,body,l,r,left,right,flag;
     readonly bool hound;
     public void Rifle(bool armed)=>man?.Arm(armed);
-    readonly bool chief,lord,gunner,drone;
+    readonly bool chief,lord,drone;
     readonly Vector3 hipL,hipR;
     readonly ArmsMan man; // instead of the five parts, for the soldiers made like the heroes
     float lastPhase;
@@ -396,7 +396,6 @@ public class Actor {
     public Actor(Valley v,string role,float size){
         root=new GameObject(role).transform;root.localScale=Vector3.one*size;
         hound=role=="Hound";chief=role.EndsWith("Chief");lord=role=="Lord";
-        gunner=role=="Greek"||role=="Italian";
         drone=role=="Scout"||role=="Bomber";
         // Stable variation: seeded from construction order and role name, never from
         // time, so an actor keeps its gait for its whole life.
@@ -443,7 +442,7 @@ public class Actor {
         l.localRotation=limpL*Quaternion.Euler(-(26+12*side)*up,0,-7*up);
         r.localRotation=limpR*Quaternion.Euler(-(26-12*side)*up,0,7*up);
         left.localRotation=limpLeft*Quaternion.Euler(-62*up,0,-24*up);
-        right.localRotation=limpRight*Quaternion.Euler(-(gunner?18:50)*up,0,(gunner?6:24)*up);
+        right.localRotation=limpRight*Quaternion.Euler(-50*up,0,24*up);
     }
 
     public void Pose(float phase,float stride,float act,float hit,float time){
@@ -512,23 +511,6 @@ public class Actor {
             // Neighbouring rotors turn against each other. The shadow stays on the road below.
             for(int i=0;i<rotors.Count;i++)rotors[i].localRotation=Quaternion.Euler(0,Repeat(time*(i%2==0?1930f:-1930f)+i*47,360),0);
             shadow.localPosition=new Vector3(0,(.03f-root.position.y)/root.localScale.y,0);
-        }else if(gunner){
-            // Both hands stay on the long gun: across the chest on the march, then down to the hip
-            // for the shot or the bayonet. The gun points left of the chest, so the body turns right.
-            float idle=(1f-.82f*moving)*(1f-.85f*a);
-            float hop=cheer*.06f*Abs(Sin(time*(8.2f+2.4f*p0)+p2*2*PI));
-            var turn=Quaternion.Euler(
-                -jolt*20f*motion.brace+motion.lean*(.55f+.55f*moving)+breath*motion.breath*idle+a*4f-recoil*5f-cheer*6f,
-                36f*a+swing*3f+scan*motion.scan*.6f*idle+jolt*6f*side,
-                slow*motion.roll*idle+swing*1.2f+jolt*5f*side);
-            body.localPosition=new Vector3(slow*motion.sway*idle,.94f+bob+breath*.010f+hop-jolt*.045f,.17f*a-jolt*.10f-recoil*.05f);
-            body.localRotation=turn;
-            float st=motion.stagger*(1f-.7f*moving)+9f*a,splay=motion.splay*(1f-.35f*moving);
-            l.localRotation=Quaternion.Euler(spread*stanceL-st,0,-splay);l.localPosition=hipL+Vector3.up*(bob+liftL);
-            r.localRotation=Quaternion.Euler(-spread*stanceL+st,0,splay);r.localPosition=hipR+Vector3.up*(bob+liftR);
-            var arms=turn*Quaternion.Euler(43f*a+3.5f*swing+armWave*1.6f*idle-jolt*14f-recoil*7f-cheer*20f,0,0);
-            left.localPosition=body.localPosition+turn*new Vector3(-.39f,.773f,0);left.localRotation=arms;
-            right.localPosition=body.localPosition+turn*new Vector3(.39f,.773f,0);right.localRotation=arms;
         }else{
             float idle=(1f-.82f*moving)*(1f-.85f*a);
             float sway=slow*idle;
@@ -569,11 +551,6 @@ public class Actor {
             body.localPosition+=new Vector3(-side*.03f*c,-.20f*c,-.07f*c);
             body.localRotation=body.localRotation*Quaternion.Euler(-13f*c,side*12f*c,side*6f*c);
             if(hound||drone){}
-            else if(gunner){
-                var duck=Quaternion.Euler(-24f*c,0,0);
-                left.localRotation*=duck;right.localRotation*=duck;
-                l.localRotation*=Quaternion.Euler(10f*c,0,0);r.localRotation*=Quaternion.Euler(10f*c,0,0);
-            }
             else{
                 left.localRotation=left.localRotation*Quaternion.Euler(-48f*c,8f*side*c,0f);
                 right.localRotation=right.localRotation*Quaternion.Euler(20f*c,-12f*c,0f);
