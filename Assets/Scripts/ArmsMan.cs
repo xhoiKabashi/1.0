@@ -4,7 +4,7 @@ using static UnityEngine.Mathf;
 // A soldier with a hero's body: textured, skinned and moved by the heroes' clips.
 // Art/Hero makes the Serbian crossbowman, the German rifleman, the Ottoman with sabre, spear or
 // shield, and their commanders in capes, the three archers of the castle and the five UÇK soldiers. Actor drives them with the same numbers as the others.
-public sealed class ArmsMan : SkinnedRig {
+public sealed partial class ArmsMan : SkinnedRig {
     // He is as tall as the soldiers of the other armies.
     const float growth=1.19f,palmToWrist=.117f;
     enum Drill {Shoot,Swing,Thrust,Draw}
@@ -23,6 +23,8 @@ public sealed class ArmsMan : SkinnedRig {
     readonly HeroModel.Clip walk,run;
     readonly float own;                                     // his own moment, 0 to 1
     float phase,pace,recoil,last;
+    // Set from outside: how deep he crouches, how far his feet are drawn up in a jump, and 0 to 1 through a change of magazine.
+    public float crouch,tuck,reload;
 
     static readonly string[] models={"Serb","SerbChief","Nazi","NaziChief","Ottoman","OttomanChief","Archer","Highlander","Veteran",
         "UckLeader","UckRifleman","UckVeteran","UckScout","UckRecon"};
@@ -59,6 +61,7 @@ public sealed class ArmsMan : SkinnedRig {
         if(leader)cape=new HeroCape(model,bones,root,.055f);
     }
     // The tip of the bolt or the end of the barrel.
+    public Vector3 Chest=>bones[spine2].position;
     public Vector3 Muzzle=>weapon.TransformPoint(muzzle);
 
     // The archers of the castle put their bows away for muskets, and take them up again.
@@ -70,7 +73,7 @@ public sealed class ArmsMan : SkinnedRig {
 
     // way: how far he has come, in his own size. act rises to 1 at the shot or blow and falls again.
     public void Pose(float time,float dt,float way,float act,bool falling,float jolt,float cheer,float fear,float side){
-        if(bow){Stand(time,dt,act,falling,jolt,cheer,side);return;}
+        if(bow&&way==0&&pace<.05f){Stand(time,dt,act,falling,jolt,cheer,side);return;}
         way/=growth;
         pace=Lerp(pace,dt>0?Abs(way)/dt:0,1-Exp(-dt*9));
         float fast=SmoothStep(0,1,InverseLerp(1.9f,3.3f,pace));
@@ -83,18 +86,58 @@ public sealed class ArmsMan : SkinnedRig {
         // The heroes wait in a deep fencing stance; a soldier in a queue stands straighter.
         mix.Blend(upright,.55f);pose.Blend(mix,still);
         for(int i=0;i<model.animated;i++)bones[i].localRotation=pose.turn[i];
-        bones[hips].localPosition=model.joint[hips]+pose.hip+Vector3.up*(cheer*.05f*Abs(Sin(time*8.6f+own*6))-.10f*fear);
+        bones[hips].localPosition=model.joint[hips]+pose.hip+Vector3.up*(cheer*.05f*Abs(Sin(time*8.6f+own*6)));
 
         Kick(act,dt);
+        Legs(dt,act,falling,jolt,fear,side,still);
         float breath=Sin(time*1.7f+own*6.28f),step=Sin(2*PI*phase)*(1-still);
         float ready=SmoothStep(0,1,act);
         // Blows and shots push him back; a frightened man leans away.
-        float back=-20*jolt-13*fear-3*recoil;
+        float back=-25*jolt-13*fear-3*recoil;
         if(drill==Drill.Swing)Swing(ready,falling,back,step,breath,cheer);
         else if(drill==Drill.Thrust)Thrust(ready,back,step,breath,cheer);
+        else if(bow&&weapon==bow)Draw(0,false,back,breath,cheer);
         else Shoot(ready,back,step,breath,cheer);
-        Turn(neck,Quaternion.Euler(0,still*(1-ready)*9*Sin(time*.7f+own*9)+side*8*jolt,0));
+        // The head stays behind when the chest is knocked away.
+        Turn(neck,Quaternion.Euler(13*jolt,still*(1-ready)*9*Sin(time*.7f+own*9)+side*14*jolt,side*5*jolt));
         cape?.Step(time,dt,Clamp01(pace*.2f+act*.3f));
+    }
+    // The feet keep to the ground while the weight above them moves: forward into a blow, back from a
+    // hit, down for a landing. A foot that stands stays where it is until the clip lifts it.
+    readonly Vector3[] stand=new Vector3[2];readonly float[] hold=new float[2];readonly Vector3[] knees=new Vector3[2];
+    readonly bool[] held=new bool[2];
+    void Legs(float dt,float act,bool falling,float jolt,float fear,float side,float still){
+        float s=root.lossyScale.x,ankle=model.joint[sides[0].foot].y;
+        Vector3 a0=bones[sides[0].foot].position,a1=bones[sides[1].foot].position;
+        int front=root.InverseTransformPoint(a0).z>root.InverseTransformPoint(a1).z?0:1;
+        // Weight: a swing first goes back, then a step into it.
+        float lift=falling?0:Sin(PI*Clamp01(act*1.15f)),cut=SmoothStep(0,1,InverseLerp(.45f,1,act));
+        float lunge=drill==Drill.Swing?.20f*cut-.08f*lift*(1-cut):drill==Drill.Thrust?.27f*cut-.09f*lift*(1-cut):0;
+        float stepOut=(drill==Drill.Swing?.24f:drill==Drill.Thrust?.34f:0)*cut*still;
+        float hard=SmoothStep(0,1,InverseLerp(.35f,.95f,jolt));
+        var weight=new Vector3(side*.03f*jolt,-.05f*jolt-.07f*hard-.10f*fear-.09f*Max(0,lunge)/.2f*cut-.40f*crouch,lunge-.10f*jolt-.06f*recoil-.05f*fear);
+        for(int i=0;i<2;i++){
+            var b=sides[i];
+            knees[i]=bones[b.calf].position-(bones[b.thigh].position+(i==0?a0:a1))*.5f+root.forward*(.05f*s);
+        }
+        Quaternion shoe0=bones[sides[0].foot].rotation,shoe1=bones[sides[1].foot].rotation;
+        bones[hips].localPosition+=weight;
+        for(int i=0;i<2;i++){
+            var clip=i==0?a0:a1;
+            float up=(clip.y-root.position.y)/s-ankle;
+            bool down=up<(held[i]?.075f:.045f)&&tuck<=0&&dt>0;
+            if(down&&!held[i]){stand[i]=clip;}
+            var gap=stand[i]-clip;gap.y=0;
+            if(gap.magnitude>.30f*s)down=false;
+            held[i]=down;
+            hold[i]=MoveTowards(hold[i],down?1:0,dt*(down?16:7));
+            if(gap.magnitude>.6f*s)hold[i]=0;
+            var at=clip+gap*SmoothStep(0,1,hold[i]);
+            if(i==front&&stepOut>0)at+=root.forward*(stepOut*s)+Vector3.up*(.10f*s*Sin(PI*cut));
+            if(i!=front&&hard>0)at+=root.forward*(-.20f*hard*still*s)+Vector3.up*(.07f*s*Sin(PI*hard));
+            at+=Vector3.up*(tuck*(i==0?.34f:.22f)*s)+root.forward*(tuck*(i==0?.16f:-.12f)*s);
+            Step(sides[i],at,knees[i],Quaternion.Slerp(i==0?shoe0:shoe1,(i==0?shoe0:shoe1)*Quaternion.Euler(28,0,0),tuck));
+        }
     }
     void Kick(float act,float dt){
         if(act<last-.004f&&last>.8f)recoil=1;
@@ -167,7 +210,15 @@ public sealed class ArmsMan : SkinnedRig {
         // The right hand lies around the wrist of a stock, or around the pistol grip of an AK-47.
         if(rise>0)Hold(sides[1],Vector3.zero,new Vector3(-.35f,.25f,.90f),new Vector3(.75f,-1,-.45f),new Vector3(0,.987f,.16f));
         else Hold(sides[1],0,Vector3.Lerp(new Vector3(-.55f,.75f,.10f),new Vector3(-.35f,.80f,.45f),ready),new Vector3(.55f,-1,-.5f));
-        Hold(sides[0],new Vector3(0,rise,fore),Vector3.Lerp(new Vector3(.75f,.45f,.25f),new Vector3(.45f,.80f,.35f),ready),new Vector3(-.5f,-1,-.05f));
+        // A new magazine: the left hand leaves the fore-end, pulls the old one down, takes a new one from
+        // the belt and pushes it in.
+        var grasp=new Vector3(0,rise,fore);
+        if(reload>0&&reload<1){
+            Vector3 well=new(0,-.10f,.19f),belt=new(-.16f,-.38f,.02f);float r=reload*5;
+            grasp=r<1?Vector3.Lerp(grasp,well,SmoothStep(0,1,r)):r<2?Vector3.Lerp(well,belt,SmoothStep(0,1,r-1)):
+                r<2.6f?belt:r<3.6f?Vector3.Lerp(belt,well,SmoothStep(0,1,r-2.6f)):Vector3.Lerp(well,grasp,SmoothStep(0,1,(r-3.6f)/1.4f));
+        }
+        Hold(sides[0],grasp,Vector3.Lerp(new Vector3(.75f,.45f,.25f),new Vector3(.45f,.80f,.35f),ready),new Vector3(-.5f,-1,-.05f));
         Turn(head,Quaternion.Euler(6*ready,-blade*.7f,-7*ready));
     }
     // Both hands on the spear: upright across the body, then level and forward from the hip.

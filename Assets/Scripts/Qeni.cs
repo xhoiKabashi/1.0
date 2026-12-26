@@ -25,7 +25,9 @@ public partial class Siege {
     Vector3 qeniPos,qeniFrom,qeniTo,qeniGuard;
     Fighter qeniVictim;
     Transform qeniMeal,qeniShadow;
-    float qeniMealScale;
+    Actor qeniPrey;
+    float qeniPinned;
+    Vector3 qeniMealFrom;Quaternion qeniMealFacing;
     QeniMotion qeniMotion;
     static readonly Color bloodTint=new Color(.58f,.07f,.05f,1f);
 
@@ -294,7 +296,8 @@ public partial class Siege {
                 int lost=primary.hp;
                 QeniPop(primary,lost,primary.position);
                 Vector3 at=primary.position;
-                qeniMeal=primary.a.root;qeniMealScale=qeniMeal.localScale.x;
+                qeniMeal=primary.a.root;qeniPrey=primary.a;qeniPinned=clock;
+                qeniMealFrom=qeniMeal.position;qeniMealFacing=qeniMeal.rotation;
                 var shadow=qeniMeal.childCount>0?qeniMeal.GetChild(0):null;
                 if(shadow)shadow.gameObject.SetActive(false);
                 QeniTake(primary);
@@ -357,10 +360,10 @@ public partial class Siege {
         }
         float u=Clamp01(qeniBeatTime/qeniBeatLength);
         qeniMotion.mode=4;qeniMotion.action=u;
-        qeniMotion.crouch=.17f;qeniMotion.pitch=6f+2f*Sin(clock*17f);
+        qeniMotion.crouch=.30f;qeniMotion.pitch=13f+2f*Sin(clock*17f);
         qeniMotion.roll=Sin(clock*23f)*1.5f;
         qeniMotion.shiver=1f;
-        qeniMotion.headPitch=33f+5f*Sin(clock*21f);
+        qeniMotion.headPitch=52f+6f*Sin(clock*21f);
         qeniMotion.headYaw=11f*Sin(clock*18f)+5f*Sin(clock*9.7f);
         qeniMotion.jaw=6f+12f*(.5f+.5f*Sin(clock*24f));
         qeniMotion.headReach=.05f;qeniMotion.tailPitch=-22f;
@@ -388,7 +391,10 @@ public partial class Siege {
         if(qeniBeatTime>=qeniBeatLength){
             if(qeniMeal!=null){
                 QeniBlood(qeniMeal.position+Vector3.up*.35f,1.1f,5f);
-                Destroy(qeniMeal.gameObject);qeniMeal=null;
+                // One last shake of the head throws the body aside.
+                var aside=(qeni.root.right*(qeniMeals%2==0?1:-1)+qeni.root.forward*.45f).normalized;
+                var spot=qeniMeal.position;spot.y=qeniMealFrom.y;qeniMeal.position=spot;
+                Lay(qeniPrey,aside,Fall.Flung,qeniMeals%2==1,0);qeniMeal=null;
                 qeniMeals++;
                 qeniUntil=Min(qeniSummonAt+qeniMaxLife,Max(qeniUntil,clock)+qeniMealBonus);
             }
@@ -423,19 +429,26 @@ public partial class Siege {
         }
     }
 
-    // The soldier is dragged down and held under the jaws: face-down, shaking,
-    // shrinking into the hound's mouth until the swallow at the end of the feed.
+    // The soldier is thrown on his back and held under the jaws, which shake him by the chest.
     void AnimateQeniMeal(){
         if(qeniMeal==null)return;
-        float u=Clamp01(qeniBeatTime/Max(.01f,qeniBeatLength));
         Vector3 dir=qeni.root.forward;dir.y=0;dir.Normalize();
-        float sink=SmoothStep(0,1,InverseLerp(.5f,1f,u));
+        if(qeniPrey.Jointed){
+            float age=clock-qeniPinned,down=SmoothStep(0,1,age/.2f);
+            float tug=qeniBeat==QeniBeat.Feed?1:0;
+            // His chest lies this far behind his feet at the end of the fall.
+            var place=qeniPos+dir*(2.18f-1.18f*1.19f*qeniMeal.localScale.x);
+            place.y=qeniMealFrom.y+tug*(.10f+.16f*Abs(Sin(clock*19f)));
+            var lie=Quaternion.LookRotation(-dir)*Quaternion.Euler(0,tug*(9*Sin(clock*18f)+4*Sin(clock*31f)),0);
+            qeniMeal.SetPositionAndRotation(Vector3.Lerp(qeniMealFrom,place,down),Quaternion.Slerp(qeniMealFacing,lie,down));
+            qeniPrey.Die(Fall.Back,age*2.2f,dt,false,clock);
+            return;
+        }
         float shake=Sin(clock*37f)*11f+Sin(clock*29f)*7f;
-        float roll=Sin(clock*31f)*24f*(1f-sink*.6f);
+        float roll=Sin(clock*31f)*24f;
         var rot=Quaternion.LookRotation(-dir,Vector3.up)*Quaternion.Euler(84f+shake,0f,roll);
-        Vector3 at=qeniPos+dir*2.18f+Vector3.up*(.12f-sink*.10f);
+        Vector3 at=qeniPos+dir*2.18f+Vector3.up*.12f;
         qeniMeal.SetPositionAndRotation(at,rot);
-        qeniMeal.localScale=Vector3.one*(qeniMealScale*.86f*(1f-sink*.97f));
     }
 
     // Follow the hound from the side and from above, with its head, the pinned meal and the

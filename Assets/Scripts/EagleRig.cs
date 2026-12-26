@@ -11,7 +11,7 @@ public sealed class EagleRig {
     readonly HeroCape cape;
     readonly Mesh collar;
     readonly int hips,spine,spine2,neck,head,rightHand;
-    readonly HeroModel.Clip idle,walk,run;
+    readonly HeroModel.Clip idle,walk,run,impact;
     readonly HeroModel.Clip[] blows;
     // Pairs of (fraction of the blow, clip frame). The middle pair is the moment of contact
     // and must match Siege.contact, which decides when the damage lands.
@@ -44,7 +44,7 @@ public sealed class EagleRig {
         skin.localBounds=new Bounds(Vector3.zero,Vector3.one*5);
         hips=model.Bone("Hips");spine=model.Bone("Spine");spine2=model.Bone("Spine2");
         neck=model.Bone("Neck");head=model.Bone("Head");rightHand=model.Bone("RightHand");
-        idle=model.clips["Idle"];walk=model.clips["Walk"];run=model.clips["Run"];
+        idle=model.clips["Idle"];walk=model.clips["Walk"];run=model.clips["Run"];impact=model.clips["Impact"];
         blows=new[]{model.clips["SlashA"],model.clips["SlashB"],model.clips["Spin"],model.clips["Attack"]};
         pose=new HeroPose(model.animated);mix=new HeroPose(model.animated);held=new HeroPose(model.animated);
 
@@ -138,7 +138,7 @@ public sealed class EagleRig {
         Turn(head,Quaternion.Euler(-7*up,6*up,0));
     }
     // Returns the boot that has just landed, for dust and footsteps.
-    public Transform Pose(int step,float u,float pace,float jump,float now,float dt,float stride,float turnDelta,float alert,float salute=0){
+    public Transform Pose(int step,float u,float pace,float jump,float now,float dt,float stride,float turnDelta,float alert,float salute=0,float hurt=-1){
         float s=root.localScale.y;
         time+=dt;
         if(step!=playing){
@@ -162,6 +162,11 @@ public sealed class EagleRig {
             mix.Sample(idle,Repeat(time*30,idle.frames-1));pose.Blend(mix,still);
             if(still<.5f&&FloorToInt(old*2)!=FloorToInt(phase*2))
                 landed=bones[model.Bone(phase<.5f?"LeftFoot":"RightFoot")];
+        }
+        if(hurt>=0){
+            // The blow that he takes on the shield: 0 to 1 through the clip.
+            mix.Sample(impact,hurt*(impact.frames-1));
+            pose.Blend(mix,Min(SmoothStep(0,1,hurt/.10f),1-SmoothStep(0,1,(hurt-.72f)/.28f)));
         }
         if(fade>0){
             float w=fade/fadeTime;pose.Blend(held,w*w*(3-2*w));

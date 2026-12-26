@@ -12,17 +12,17 @@ public sealed partial class Valley {
 
 public partial class Siege {
     sealed class Rifle {
-        public Actor a;public Vector3 place;public float born,shot=-9,aim;
+        public Actor a;public Vector3 place;public float born,shot=-9,aim;public bool ducks;
     }
     const float salvo=1.62f,leap=.45f,round=.07f;
     const int perBurst=3;
     static readonly string[] fighters={"UckRecon","UckLeader","UckRifleman","UckVeteran","UckScout"};
     static readonly Vector3[] stands={new(-8.75f,.12f,-1.98f),new(-6.95f,.12f,-1.92f),new(-5.0f,.12f,-1.98f),new(7.45f,.12f,-1.98f),new(9.55f,.12f,-1.94f)};
     readonly List<Rifle> squad=new();
-    float squadEnd,squadNext;
+    float squadEnd,squadNext;int salvos;
     void RetireSquad(){foreach(var s in squad)Destroy(s.a.root.gameObject);squad.Clear();}
     void Deploy(){
-        RetireSquad();squadDue=false;squadEnd=clock+12.2f;squadNext=clock+1.05f; // time for seven salvos
+        RetireSquad();squadDue=false;squadEnd=clock+12.2f;salvos=0;squadNext=clock+1.05f; // time for seven salvos
         for(int i=0;i<fighters.Length;i++){
             var s=new Rifle{a=new Actor(world,fighters[i],1.12f),place=stands[i],born=clock+i*.08f};
             s.a.root.rotation=Quaternion.Euler(0,180,0);squad.Add(s);Land(s);
@@ -42,9 +42,9 @@ public partial class Siege {
         }
         var first=Target();
         if(clock>=squadNext&&first!=null){
-            squadNext=clock+salvo;
+            squadNext=clock+salvo;salvos++;
             for(int i=0;i<squad.Count;i++){
-                var s=squad[i];var f=Target(i%3);s.shot=clock+i*.09f;
+                var s=squad[i];var f=Target(i%3);s.shot=clock+i*.09f;s.ducks=(salvos+i)%3==0;
                 Face(s,f,1);
                 // One hit for the whole burst; the other rounds are only seen and heard.
                 Loose(new Arrow{f=f,rifle=s,origin=s.a.root.position+Vector3.up*1.6f,start=s.shot,time=.19f,dmg=RoundToInt(110*mult[tier]*Ward(f))});
@@ -55,7 +55,8 @@ public partial class Siege {
             Land(s);
             if(was<0&&was+dt>=0)for(int j=0;j<4;j++)Puff(s.place,new Vector3(Sin(j*2.4f),.5f,Cos(j*2.4f)),1.1f);
             // The rifle stays at the shoulder while there is somebody to shoot at.
-            bool up=was>.1f&&(first!=null||clock<s.shot+.4f);
+            // In turns they go down behind the sandbags and change the magazine.
+            bool up=was>.3f&&(first!=null||clock<s.shot+.4f)&&!(s.ducks&&clock>s.shot+.35f&&clock<s.shot+salvo-.3f);
             s.aim=MoveTowards(s.aim,up?1:0,dt*(up?4:2));
             if(up&&first!=null&&clock>s.shot+.4f)Face(s,Target(i%3),1-Exp(-dt*5));
         }
@@ -79,6 +80,11 @@ public partial class Siege {
     void PoseSquad(){
         foreach(var s in squad){
             // Every round is a small dip, which ArmsMan answers with a kick of the rifle.
+            float down=clock-s.born-leap,air=1+down/leap; // since he touched the ground; 0 to 1 through the jump
+            float bend=down<0?.3f*Clamp01(air*4):down<.07f?Lerp(.3f,1,down/.07f):1-SmoothStep(0,1,(down-.07f)/.42f);
+            float away=clock-s.shot-.35f,span=salvo-.65f;
+            if(s.ducks&&away>0&&away<span+.25f)bend=Max(bend,.8f*Min(SmoothStep(0,1,away/.22f),1-SmoothStep(0,1,(away-span+.12f)/.35f)));
+            s.a.Brace(bend,ReducedMotion||down>=0?0:Clamp01(Min(air*5,(.92f-air)*5)),s.ducks?Clamp01((away-.12f)/(span-.12f)):0);
             float t=clock-s.shot,dip=t>=0&&t<perBurst*round?.06f*(1-Repeat(t,round)/round):0;
             s.a.Pose(0,0,s.aim*(1-dip),0,clock);
         }

@@ -68,6 +68,18 @@ public abstract class SkinnedRig {
         fore.rotation=Along(f*b.sign,Vector3.Slerp(flex,twist,.25f));
         palm.rotation=hand;
     }
+    // Put an ankle somewhere: the knee bends towards the pole. shoe turns the foot, seen from the whole figure.
+    protected void Step(Side b,Vector3 ankle,Vector3 pole,Quaternion shoe){
+        Transform thigh=bones[b.thigh],calf=bones[b.calf];
+        float s=root.lossyScale.x;
+        var a=thigh.position;
+        var knee=Hinge(a,ankle,pole,calf.localPosition.magnitude*s,bones[b.foot].localPosition.magnitude*s);
+        thigh.rotation=Down(knee-a,pole)*Quaternion.Inverse(Down(model.joint[b.calf]-model.joint[b.thigh],Vector3.forward));
+        calf.rotation=Down(ankle-knee,pole)*Quaternion.Inverse(Down(model.joint[b.foot]-model.joint[b.calf],Vector3.forward));
+        bones[b.foot].rotation=shoe;
+    }
+    // Local -Y along the leg, local Z to the side the knee points to.
+    static Quaternion Down(Vector3 way,Vector3 front)=>Quaternion.LookRotation(Vector3.ProjectOnPlane(front,way),-way);
     protected float ArmLength(Side b)=>bones[b.fore].localPosition.magnitude+bones[b.hand].localPosition.magnitude;
     // The rotation that takes local X to x, with local Z as close to z as possible.
     static Quaternion Along(Vector3 x,Vector3 z){

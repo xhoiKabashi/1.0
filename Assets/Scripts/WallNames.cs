@@ -34,6 +34,7 @@ public partial class Siege {
     }
     void Post(Archer p,int place){
         int row=place/10,col=place%10;p.place=place;p.row=row;
+        p.walkFor=0;
         p.a.root.position=Frame.Slot(row,col);
         p.a.root.rotation=Quaternion.Euler(0,180+(Frame.Columns[row][col]-540)*.048f+12*Sin(place*2.87f),0);
         tagsReady=false;
@@ -67,11 +68,39 @@ public partial class Siege {
         }
     }
     void Go(Archer p,int place){
-        for(int end=0;end<2;end++){
-            for(int j=0;j<5;j++)Puff(p.a.root.position+Vector3.up*.5f,new Vector3(Sin(j*2.4f)*1.2f,.7f,Cos(j*2.4f)*1.2f),1.6f);
-            if(end==0)Post(p,place);
+        var from=p.a.root.position;var facing=p.a.root.rotation;
+        Post(p,place);
+        p.from=from;p.walkAt=clock;p.walkFor=Max(.5f,Vector3.Distance(from,Frame.Slot(p.row,place%10))/wallPace);
+        p.a.root.SetPositionAndRotation(from,facing);
+        nextClimb=clock+Max(3,p.walkFor);
+    }
+    const float wallPace=3.3f;
+    // The floor of the castle between its rows: the terraces and the steps that join them.
+    static float Floor(float z){
+        for(int row=0;row<5;row++){
+            Vector3 a=Frame.Slot(row,2),b=Frame.Slot(row+1,2);
+            if(z>=b.z)return Lerp(a.y,b.y,Clamp01((z-a.z)/(b.z-a.z)));
         }
-        nextClimb=clock+3;p.a.Cheer(.8f);
+        return Frame.Slot(5,2).y;
+    }
+    // Whoever changes his place walks there, and climbs the last step up to the tower.
+    void WalkPosts(){
+        foreach(var p in posts){
+            if(p.walkFor<=0)continue;
+            var to=Frame.Slot(p.row,p.place%10);float u=(clock-p.walkAt)/p.walkFor;
+            if(u>=1){Post(p,p.place);p.a.Cheer(.8f);continue;}
+            var root=p.a.root;var was=root.position;
+            var at=Vector3.Lerp(p.from,to,u);float all=Vector3.Distance(p.from,to);
+            float floor=Floor(at.z);
+            at.y=Lerp(p.from.y,floor,SmoothStep(0,1,u*all/1.1f));
+            at.y=Lerp(at.y,to.y,SmoothStep(0,1,1-(1-u)*all/1.1f));
+            // Two who change places keep to the right.
+            var line=to-p.from;line.y=0;
+            at+=Vector3.Cross(Vector3.up,line.normalized)*(.55f*Sin(PI*u));
+            var way=at-was;way.y=0;p.phase+=way.magnitude*2.73f;
+            root.position=at;
+            if(way.sqrMagnitude>.000001f)root.rotation=Quaternion.Slerp(root.rotation,Quaternion.LookRotation(way),1-Exp(-dt*9));
+        }
     }
 
     // ---- A name that grows for a few seconds ---------------------------------------------------------
@@ -170,7 +199,7 @@ public partial class Siege {
         for(int row=0;row<6;row++){
             var line=tags[row]=new List<Tag>();
             foreach(var p in posts)if(p.row==row){
-                var foot=Frame.Project(p.a.root.position);
+                var foot=Frame.Project(Frame.Slot(p.row,p.place%10)); // of somebody who walks: where he is going
                 var tag=new Tag{owner=p,want=foot.x,turn=-1};Fit(tag);tag.box.y=foot.y-TagRise;line.Add(tag);
             }
             line.Sort((a,b)=>a.want.CompareTo(b.want));
