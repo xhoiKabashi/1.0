@@ -284,6 +284,7 @@ public class Actor {
     readonly bool hound;
     public void Rifle(bool armed)=>man?.Arm(armed);
     readonly bool chief,lord,gunner,drone;
+    readonly Vector3 hipL,hipR;
     readonly ArmsMan man; // instead of the five parts, for the soldiers made like the heroes
     float lastPhase;
     readonly Transform shadow;
@@ -425,6 +426,24 @@ public class Actor {
         }
         body=v.Part(role+"Body",rider);l=v.Part(role+"Heel",rider);r=v.Part(role+"Toe",rider);
         left=v.Part(role+"Left",rider);right=v.Part(role+"Right",rider);
+        hipL=l.localPosition;hipR=r.localPosition;
+    }
+
+    public bool Jointed=>man!=null;
+    // A landing or a duck behind cover, legs drawn up in the air, and a change of magazine.
+    public void Brace(float crouch,float tuck,float reload){if(man==null)return;man.crouch=crouch;man.tuck=tuck;man.reload=reload;}
+    public Vector3 Chest=>man!=null?man.Chest:root.position+Vector3.up;
+    public void Die(Fall kind,float age,float dt,bool mirror,float time)=>man.Die(kind,age,dt,mirror,time);
+    // The five stiff parts of the older figures at least let go: arms fly up, legs trail.
+    Quaternion limpL,limpR,limpLeft,limpRight;bool limp;
+    public void Limp(float u){
+        if(!left||!l)return;
+        if(!limp){limp=true;limpL=l.localRotation;limpR=r.localRotation;limpLeft=left.localRotation;limpRight=right.localRotation;}
+        float up=SmoothStep(0,1,u*2.2f)*(1-.45f*SmoothStep(0,1,(u-.8f)*2)),side=p0<.5f?-1:1;
+        l.localRotation=limpL*Quaternion.Euler(-(26+12*side)*up,0,-7*up);
+        r.localRotation=limpR*Quaternion.Euler(-(26-12*side)*up,0,7*up);
+        left.localRotation=limpLeft*Quaternion.Euler(-62*up,0,-24*up);
+        right.localRotation=limpRight*Quaternion.Euler(-(gunner?18:50)*up,0,(gunner?6:24)*up);
     }
 
     public void Pose(float phase,float stride,float act,float hit,float time){
@@ -435,7 +454,7 @@ public class Actor {
         float dt=started?Clamp(time-lastTime,0f,.1f):0f;
         started=true;lastTime=time;
         cheer=Max(0f,cheer-dt*1.15f);
-        flinch=Max(0f,flinch-dt*4.2f);
+        flinch=Max(0f,flinch-dt*(man!=null?2.9f:4.2f));
         fear=Max(0f,fear-dt*1.35f);
         standard=MoveTowards(standard,flag?1f:0f,dt*5f);
         if(act<lastAct-.0005f)falling=true;else if(act>lastAct+.0005f)falling=false;
@@ -448,6 +467,19 @@ public class Actor {
         float jolt=Max(Clamp(hit,0f,1.25f),flinch);
         float swing=Sin(phase*motion.gait+p0*2*PI)*stride*motion.stride;
         float bob=Abs(swing)*.068f*motion.bob;
+        // The stiff legs of the older figures: the standing one turns back as fast as the ground goes by,
+        // the other is lifted past it, and the hips sink as the legs part.
+        float spread=0,stanceL=0,liftL=0,liftR=0;
+        if(l&&!hound&&!drone&&man==null){
+            const float hip=.94f;float gait=motion.gait*1.24f/root.localScale.x;
+            float turnover=Repeat((phase*gait/PI+p0*2)+.5f,2);
+            stanceL=(turnover<1?turnover*2-1:3-turnover*2);
+            spread=Asin(Clamp(PI/(2.73f*gait*2*hip*root.localScale.x),0,.62f))*Rad2Deg*stride;
+            swing=stanceL*stride;
+            float over=.10f*stride*Sin(PI*Repeat(turnover,1));
+            if(turnover<1)liftR=over;else liftL=over;
+            bob=-hip*(1-Cos(spread*stanceL*Deg2Rad));
+        }
         float slow=Sin(time*(.62f*motion.idle+.18f*p0)+p2*2*PI);
         float scan=Sin(time*(.44f*motion.idle+.13f*p1)+p3*2*PI)*.7f+Sin(time*(.71f*motion.idle+.2f*p2)+p0*2*PI)*.3f;
         float breath=Sin(time*(1.42f*motion.idle+.34f*p1)+p1*2*PI);
@@ -492,8 +524,8 @@ public class Actor {
             body.localPosition=new Vector3(slow*motion.sway*idle,.94f+bob+breath*.010f+hop-jolt*.045f,.17f*a-jolt*.10f-recoil*.05f);
             body.localRotation=turn;
             float st=motion.stagger*(1f-.7f*moving)+9f*a,splay=motion.splay*(1f-.35f*moving);
-            l.localRotation=Quaternion.Euler(30f*swing-st,0,-splay);
-            r.localRotation=Quaternion.Euler(-30f*swing+st,0,splay);
+            l.localRotation=Quaternion.Euler(spread*stanceL-st,0,-splay);l.localPosition=hipL+Vector3.up*(bob+liftL);
+            r.localRotation=Quaternion.Euler(-spread*stanceL+st,0,splay);r.localPosition=hipR+Vector3.up*(bob+liftR);
             var arms=turn*Quaternion.Euler(43f*a+3.5f*swing+armWave*1.6f*idle-jolt*14f-recoil*7f-cheer*20f,0,0);
             left.localPosition=body.localPosition+turn*new Vector3(-.39f,.773f,0);left.localRotation=arms;
             right.localPosition=body.localPosition+turn*new Vector3(.39f,.773f,0);right.localRotation=arms;
@@ -514,8 +546,8 @@ public class Actor {
             body.localRotation=turn;
             float st=motion.stagger*(1f-.7f*moving)*(1f-.5f*a);
             float splay=motion.splay*(1f-.35f*moving)+1.6f*standard;
-            l.localRotation=Quaternion.Euler(30f*swing-st,0,-splay);
-            r.localRotation=Quaternion.Euler(-30f*swing+st,0,splay);
+            l.localRotation=Quaternion.Euler(spread*stanceL-st,0,-splay);l.localPosition=hipL+Vector3.up*(bob+liftL);
+            r.localRotation=Quaternion.Euler(-spread*stanceL+st,0,splay);r.localPosition=hipR+Vector3.up*(bob+liftR);
             // Shield/off arm braces against impacts and lifts for the cheer.
             left.localPosition=body.localPosition+turn*new Vector3(-.39f,.773f,0f);
             left.localRotation=Quaternion.Euler(

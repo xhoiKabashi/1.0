@@ -14,7 +14,7 @@ public partial class Siege:MonoBehaviour {
         public Actor a;
         public int lane,hp,total,number;
         public float t,phase,hit,attack,step,recoil;
-        public float terror,shot;
+        public float terror,shot,riposte=-9;
         public bool boss,spent;
         public Kind kind;
         public bool air=>kind.height>0;
@@ -27,6 +27,7 @@ public partial class Siege:MonoBehaviour {
         public Actor a;public string name,given;public int row,place;
         public int credit,first=int.MaxValue;
         public float draw=-3,cool;
+        public Vector3 from;public float walkAt,walkFor,phase; // on the way to another place
         // The big name: from when, until when (on the clock of the HUD), how big, and for what.
         public float litAt=-9,litEnd=-9,litSize=1;public Lit lit;
         public bool star; // one of the four best, on a tower
@@ -196,7 +197,7 @@ public partial class Siege:MonoBehaviour {
         Clear();ClearCharge();serial=points=tier=wave=orders=0;used=dronesSeen=false;maxHp=hp=limits[0];
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
-        foreach(var p in posts){p.credit=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
+        foreach(var p in posts){if(p.walkFor>0)Post(p,p.place);p.credit=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
         posts[0].name=user;
         for(int i=1;i<posts.Count;i++)posts[i].name=string.Equals(posts[i].given,user,StringComparison.OrdinalIgnoreCase)?posts[i].given+" II":posts[i].given;
         tagsReady=false;
@@ -356,17 +357,20 @@ public partial class Siege:MonoBehaviour {
             if(e.a==bearer)PassFlag();
             if(e.air)Wreck(e);
             else if(sword){
-                var t=e.a.root;
-                t.GetChild(0).gameObject.SetActive(false);
-                var dir=(t.position-mark+Vector3.back*.75f).normalized;
-                falling.Add(new Fallen{root=t,start=t.position,direction=dir,facing=t.rotation,time=clock,scale=t.localScale.x});
+                var dir=e.position-mark+Vector3.back*.75f;dir.y=0;
+                Drop(e,dir.normalized,true);
             }
             else if(lancer!=null)KnockAway(e,lancer);
             else{
-                // Arrow kills tumble away from the wall and kick up a little dust.
-                var t=e.a.root;t.GetChild(0).gameObject.SetActive(false);
+                if(hush){
+                    // The hound came down among them.
+                    var away=e.position-qeniPos;away.y=0;
+                    Drop(e,away.sqrMagnitude>.01f?away.normalized:Vector3.back,true);
+                    return;
+                }
+                // Arrows, bullets and oil.
                 var dir=-route.Forward(e.t);dir.y=0;dir.Normalize();
-                falling.Add(new Fallen{root=t,start=t.position,direction=dir,facing=t.rotation,time=clock,scale=t.localScale.x});
+                Drop(e,dir,false);
                 for(int j=0;j<4;j++)Puff(e.position+Vector3.up*.22f,new Vector3(Sin(j*2.4f)*1.3f,1.15f,Cos(j*2.4f)*1.3f),1.55f);
             }
         }
@@ -399,8 +403,9 @@ public partial class Siege:MonoBehaviour {
         if(mode==Mode.Ready)return;
         Wear();
         if(mode!=Mode.Result){UpdateCharge();UpdateBombs();}
+        else Tumble();
         pops.RemoveAll(p=>clock-p.at>.58f);
-        if(mode==Mode.Interval){Duel(true);MarksmanTick(true);UpdateQeni();Skirmish();Volley();}
+        if(mode==Mode.Interval){Duel(true);MarksmanTick(true);UpdateQeni();Skirmish();Volley();WalkPosts();}
         if(mode==Mode.Result||mode==Mode.Interval){
             timer-=dt;
             if(timer<=0){if(mode==Mode.Result)ResetMatch();else Begin();}
@@ -448,10 +453,11 @@ public partial class Siege:MonoBehaviour {
         if(held&&clock>=posts[0].cool)Fire(posts[0],true);
         if(clock>=autoFire&&Target()!=null){
             int k=1+(int)(clock*5.3f)%(posts.Count-1);
+            for(int i=1;i<posts.Count&&posts[k].walkFor>0;i++)k=1+k%(posts.Count-1);
             Fire(posts[k],false);autoFire=clock+(rain>clock?.09f:.48f);
         }
         NextCall();
-        Duel();MarksmanTick();Climb();
+        Duel();MarksmanTick();Climb();WalkPosts();
         UpdateQeni();
         Skirmish();
         if(tier>=4&&clock>=oil){
@@ -548,7 +554,7 @@ public partial class Siege:MonoBehaviour {
         wake?.Draw(clock,world.camera,stage,stage<0?0:stepTime/duration[stage],
             mark+Vector3.up*(2.61f*heroGrowth+elevation));
         foreach(var e in army){
-            e.a.Pose(e.phase,e.step,Clamp01(1-Min(Abs(e.attack-.32f),Abs(e.shot-.32f))*3.15f),e.hit/.23f,alive);
+            e.a.Pose(e.phase,e.step,Clamp01(1-Min(Abs(e.attack-.32f),Abs(e.shot-.32f),Abs(clock-e.riposte-.32f))*3.15f),e.hit/.23f,alive);
             if(e.a.flag){
                 // The tall banner can cross the lens even when its bearer is far from the duel.
                 e.a.flag.gameObject.SetActive(!(CastHolds||portraitView)||(eagle==null&&shooter==null&&qeni==null)||inspecting);
@@ -557,8 +563,8 @@ public partial class Siege:MonoBehaviour {
         for(int i=0;i<posts.Count;i++){
             // Fifty people: whoever only waits moves on every second frame.
             var p=posts[i];
-            if(Time.captureFramerate==0&&(i+Time.frameCount&1)!=0&&clock-p.draw>.6f)continue;
-            p.a.Pose(0,0,Clamp01(1-Abs(clock-p.draw-.22f)*4.3f),0,alive+i*1.7f);
+            if(Time.captureFramerate==0&&(i+Time.frameCount&1)!=0&&clock-p.draw>.6f&&p.walkFor<=0)continue;
+            p.a.Pose(p.phase,p.walkFor>0?1:0,p.walkFor>0?0:Clamp01(1-Abs(clock-p.draw-.22f)*4.3f),0,alive+i*1.7f);
         }
         PoseSquad();
         world.crack.gameObject.SetActive(world.opening<.01f&&hp<=maxHp*.6f);

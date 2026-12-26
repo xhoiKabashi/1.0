@@ -48,13 +48,15 @@ Each wave is one army, named in the wave banner. After the seventh the row start
 | 6, 13, … | Romans | Slow; the shields stop part of every arrow until you have muskets |
 | 7, 14, … | All together | Every kind mixed |
 
+Soldiers with a skinned body fall in six ways: on their back, on their knees, on their face, on their side, thrown by a heavy blow, or flung aside. They drop their weapon and shield. Every hit makes a man flinch, and a hard one makes him step back. Defenders walk along the wall to a new post, and a man on the move does not shoot. Greeks, Italians and Romans still have rigid bodies, so they only tip over with loose arms and legs.
+
 Drones fly over the queue. Orange scouts come from wave 2 and blow themselves up at the gate; green bombers come from wave 5 and drop bombs until they are shot down. Archers and heroes can hit them; the cavalry, the hound and the hot oil cannot.
 
 Everything that sets a kind apart is in the table at the top of **Assets/Scripts/Army.cs**. The figures are built by `blender -b -P Art/Armies.py`, which writes `Assets/Resources/Armies.bytes` and leaves `Legends.bytes` alone. They carry no party symbols and no national flags. Press **F4** during a wave to jump to the next army. Run the player with `-armies` to check all seven and save two pictures of each in `Review/Armies`; the older checks still use the first army alone.
 
 ## Skuadra e Lirisë
 
-Five UÇK soldiers come at 7,500 points and then every 10,000: squad leader, rifleman, veteran, scout and recon, made from a model sheet. They jump down from the wall onto two timber landings in the moat, three men left of the bridge and two right of it, fire AK-47 bursts from behind sandbags for 12 seconds and leave in smoke. They used to stand in the meadow, behind the TikTok chat. Their damage is unchanged. Press **U** during a wave to call them without points.
+Five UÇK soldiers come at 7,500 points and then every 10,000: squad leader, rifleman, veteran, scout and recon, made from a model sheet. They jump down from the wall onto two timber landings in the moat, three men left of the bridge and two right of it, fire AK-47 bursts from behind sandbags for 12 seconds and leave in smoke. They used to stand in the meadow, behind the TikTok chat. They land on bent knees, and every third burst each man ducks and changes his magazine. Their damage is unchanged. Press **U** during a wave to call them without points.
 
 The figures are built one by one by `UckSculpt.py`, `UckPaint.py` and `SoldierRig.py` in `Art/Hero` (`blender -b -P Art/Hero/UckSculpt.py -- Leader`, the same for `UckPaint.py`, then `SoldierRig.py -- UckLeader`); `python3 Art/Landing.py` builds the landings. Places, timing and bursts are in **Assets/Scripts/Squad.cs**. The badges show the eagle of the flag and no letters.
 
@@ -129,6 +131,7 @@ Open this directory in **Unity 6000.7.1f1** with Universal RP **17.7.0** and Win
 - **Assets/Scripts/ArtDirection.cs** controls the soft-daylight grade (Neutral tonemapping, warm white balance, lifted shadows, reduced vignette/grain, portrait Bokeh DoF), SSAO, bloom, mountain ridges, vegetation, stone weathering, company dyes and cavalry pigments.
 - **Assets/Scripts/Weathering.cs** and **Assets/Resources/Scan.shader** turn the Poly Haven scans into lit detail overlays with derived normal maps and calibrate the sky tint and ground-overlay colours; the script-only preview falls back to `Sprites/Default`.
 - **Assets/Scripts/Director.cs** frames every close shot and directs the entrances; **BattleCamera.cs** follows the heroes.
+- **Assets/Scripts/Falls.cs** holds the falls of the skinned soldiers as key poses, with leg and arm solving, a ground guard and the dropped weapons. **ArmsMan.cs** does their walk, blows, flinches and reloads; **Cavalry.cs** picks the fall that fits the blow.
 - **Assets/Scripts/Cavalry.cs** animates the lancers, steers the formation, resolves collisions and controls the follow camera.
 - **Assets/Scripts/Valley.cs** contains the camera, road sampling, mesh loading and varied mass-unit poses; **Stage.cs** samples the ground height and tests whether the camera can see a spot on it; **Ambience.cs** adds gate embers and drifting pollen.
 - **Assets/Scripts/Siege.cs** contains the simulation, camera controls, scoring, progression, impact feedback and tests. **Kastrioti.cs**, **EagleRig.cs**, **EagleEffects.cs** and **Portrait.cs** own the hero, blade wake, wings and portrait inspection. **Qeni.cs** and **QeniRig.cs** own the Mountain Hound reward, its six-beat state machine, Terror status, follow camera and thirteen-part rig.

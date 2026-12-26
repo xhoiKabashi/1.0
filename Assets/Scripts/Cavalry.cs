@@ -82,6 +82,7 @@ public partial class Siege {
         public Quaternion facing;
         public float time,scale;
         public bool wreck;
+        public Actor who;public Fall kind;public bool mirror;public float yaw;
     }
     readonly List<Fallen> falling=new();
     void KnockAway(Fighter foe,Lancer rider){
@@ -89,10 +90,21 @@ public partial class Siege {
         float s=Vector3.Dot(side,foe.position-rider.root.position);
         if(Abs(s)<.15f)s=foe.number%2==0?1:-1;
         var direction=(side*Sign(s)+rider.root.forward*.53f).normalized;
-        var root=foe.a.root;
+        Drop(foe,direction,true);
+    }
+    // A soldier dies. A heavy blow throws him; otherwise his number decides how he goes down.
+    void Drop(Fighter e,Vector3 direction,bool heavy){
+        int n=e.number*7+wave*3;
+        var kind=heavy?Fall.Thrown:(n%10) switch{0 or 3 or 6 or 9=>Fall.Back,1 or 5=>Fall.Side,2 or 7=>e.step>.5f?Fall.Face:Fall.Back,_=>Fall.Knees};
+        // Struck from behind he goes down over his own feet.
+        if(heavy&&Vector3.Dot(e.a.root.forward,direction)>.45f)kind=Fall.Face;
+        Lay(e.a,direction,kind,n%2==0,((n*13)%7-3)*7);
+    }
+    void Lay(Actor a,Vector3 direction,Fall kind,bool mirror,float yaw){
+        var root=a.root;
         root.GetChild(0).gameObject.SetActive(false); // remove projected foot shadow
         falling.Add(new Fallen{root=root,start=root.position,direction=direction,
-            facing=root.rotation,time=clock,scale=root.localScale.x});
+            facing=root.rotation,time=clock,scale=root.localScale.x,who=a,kind=kind,mirror=mirror,yaw=yaw});
     }
     // Killed soldiers are thrown over, land, and lie where they fell for a moment before the
     // ground takes them. They never shrink.
@@ -104,6 +116,11 @@ public partial class Siege {
             float age=clock-body.time;
             // In a slaughter the oldest go early.
             float lie=i<falling.Count-mostFallen?0:lieTime;
+            if(body.who!=null&&(body.who.Jointed||body.kind==Fall.Flung)){
+                if(Fold(body,age,lie)){Destroy(body.root.gameObject);falling.RemoveAt(i);}
+                continue;
+            }
+            body.who?.Limp(age/fallTime);
             float u=Clamp01(age/fallTime),land=Clamp01((age-fallTime)/.17f);
             float s=body.scale;
             float angle=93*Pow(u,1.35f)-7*Sin(land*PI);
@@ -125,6 +142,26 @@ public partial class Siege {
                 Puff(centre-Vector3.up*.2f,new Vector3(Sin(j*2.1f)*1.5f,.5f,Cos(j*2.1f)*1.5f),1.25f);
             if(sink>=1){Destroy(body.root.gameObject);falling.RemoveAt(i);}
         }
+    }
+    // The body itself falls (Falls.cs); this moves the place under it. Returns true when it has sunk away.
+    bool Fold(Fallen body,float age,float lie){
+        float hit=ArmsMan.Impact(body.kind),u=Clamp01(age/hit),slide=1-(1-u)*(1-u),after=1-Exp(-4*Max(0,age-hit));
+        bool thrown=body.kind==Fall.Thrown,flung=body.kind==Fall.Flung;
+        float far=thrown?2.7f:flung?1.9f:body.kind==Fall.Face?.7f:.25f;
+        var place=body.start+body.direction*(far*slide+(thrown||flung?.45f*after:0));
+        if(thrown||flung)place.y+=(thrown?.95f:.5f)*4*u*(1-u);
+        var facing=thrown?Quaternion.Slerp(body.facing,Quaternion.LookRotation(-body.direction),SmoothStep(0,1,age/.2f)):
+            Quaternion.AngleAxis(flung?(body.mirror?-150:150)*slide:body.yaw*slide,Vector3.up)*body.facing;
+        float sink=Clamp01((age-ArmsMan.Length(body.kind)-lie)/sinkTime);
+        place.y-=1.0f*body.scale*sink*sink;
+        body.root.SetPositionAndRotation(place,facing);
+        if(body.who.Jointed)body.who.Die(body.kind,age,dt,body.mirror,clock);
+        if(age>=hit&&age-dt<hit){
+            var chest=body.who.Chest;chest.y=body.start.y+.15f;
+            for(int j=0;j<(thrown||flung?6:3);j++)
+                Puff(chest,new Vector3(Sin(j*2.4f)*1.6f,.5f,Cos(j*2.4f)*1.6f),thrown?1.7f:1.25f);
+        }
+        return sink>=1;
     }
     readonly List<(Transform shard,Vector3 start,Vector3 velocity,float born)> fragments=new();
     void Scatter(Vector3 center){
