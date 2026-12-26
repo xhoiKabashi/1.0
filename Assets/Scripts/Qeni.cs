@@ -245,7 +245,7 @@ public partial class Siege {
     }
 
     void QeniPop(Fighter e,int amount,Vector3 at){
-        pops.Add(new Pop{id=e.number,point=Frame.Project(e.crown),at=clock,damage=amount});
+        pops.Add(new Pop{id=e.number,point=e.crown,at=clock,damage=amount});
     }
     void QeniTake(Fighter e){
         army.Remove(e);

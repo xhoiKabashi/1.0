@@ -104,8 +104,7 @@ Shader "Kruje/Hero"{
     float3 foot=p-float3(.83,1.4,-3);
     float crowd=1+1.6*(_Soldier>.5)*exp(-dot(foot*foot,float3(.03,.12,.05)));
     rgb+=crowd*_CastRim.rgb*_Edge.x*pow(1-ndv,_Edge.y)*saturate(.55+.6*n.y);
-    float fog=smoothstep(11,39,p.z)*.49;
-    rgb=misted(lerp(rgb,float3(.62,.758,.83)*skyTint(),fog),p,.45);
+    rgb=misted(hazed(rgb,p),p,.45);
     float lantern=length(float3(abs(p.x-.833)-3.014,p.y-2.946,p.z+.89));
     rgb+=float3(1,.482,.096)*exp(-lantern*2.526)*(.85+.13*sin(_Time.y*11));
     return half4(rgb,1);

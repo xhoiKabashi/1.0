@@ -24,11 +24,9 @@ public static class Frame {
     }
     public static readonly Vector2[] Guide={new(812,1985),new(800,1905),new(745,1830),new(617,1765),new(525,1690),new(621,1610),new(718,1535),new(774,1475),new(783,1420),new(754,1372),new(692,1324),new(633,1280),new(592,1247),new(570,1221)};
     public const float Pitch=31.176915f;
-    // The battle view looks this much lower on the map: the wall ends just under the panel and
-    // more of the road stays clear of the chat. Map coordinates are not affected.
-    public const float Lift=112;
     public static Vector3 At(float x,float y,float h=0)=>new((x-540)/36,h,(1221-y-Pitch*h)/18);
-    public static Vector2 Project(Vector3 v)=>new(540+36*v.x,1221-Lift-18*v.z-Pitch*v.y);
+    // The map again. The camera has its own way from the world to the picture (Siege.OnScreen).
+    public static Vector2 Project(Vector3 v)=>new(540+36*v.x,1221-18*v.z-Pitch*v.y);
     public static Vector3 Slot(int row,int col){
         return At(Columns[row][col],Rows[row]+20,Deck(row,col));
     }
@@ -200,9 +198,7 @@ public sealed partial class Valley {
         LoadParts("Lancers");LoadParts("Legends");LoadParts("Armies");LoadParts("Landing");LoadParts("Works");
         camera=SkinnedRig.lens=Camera.main;
         camera.gameObject.AddComponent<AudioListener>();
-        camera.orthographic=true;camera.orthographicSize=1920/72f;
-        camera.transform.rotation=Quaternion.Euler(30,0,0);
-        camera.transform.position=Frame.At(540,960+Frame.Lift)-camera.transform.forward*80;
+        Direction.Current.main.Place(camera);
         camera.clearFlags=CameraClearFlags.Skybox;camera.backgroundColor=new Color(.04f,.049f,.082f);
         disc=Quad("Contact",new(-1,0,1),new(1,0,1),new(-1,0,-1),new(1,0,-1),0,1,1,0);
         Dress();Scenery();
@@ -228,27 +224,15 @@ public sealed partial class Valley {
     public Transform Shadow(Transform parent,float width,float depth){
         var t=Model(disc,shade,parent);t.localScale=new Vector3(width,1,depth);t.localPosition=new Vector3(0,.019f,0);return t;
     }
-    public void View(float blend,float seconds,float turn,float tilt,float zoom){
-        float angle=Sin(seconds*.20f)*3.8f-9+turn;
-        var target=Vector3.Lerp(Frame.At(540,960+Frame.Lift),new Vector3(1.61f,8.16f,0),blend);
-        var rotation=Quaternion.Euler(Lerp(30,10.5f+tilt,blend),angle*blend,0);
-        float d=Lerp(80,31+zoom,blend);
-        camera.transform.SetPositionAndRotation(target-rotation*Vector3.forward*d,rotation);
-        camera.orthographic=blend<=.0001f;
-        camera.nearClipPlane=Max(.17f,d-59);
-        camera.farClipPlane=d+162;
-        float half=Lerp(26.66667f,18.98f*(1+zoom/31),blend);
-        camera.fieldOfView=Rad2Deg*2*Atan(half/d);
-        if(blend<=.0001f||blend>=.9999f){camera.ResetProjectionMatrix();return;}
-        // Blend the perspective divide about the focus plane. Keep both clipping planes fixed.
-        var proj=Matrix4x4.zero;
-        float n=camera.nearClipPlane,f=camera.farClipPlane;
-        float nearW=1-blend+blend*n/d,farW=1-blend+blend*f/d;
-        proj.m00=1/(half*camera.aspect);proj.m11=1/half;
-        proj.m22=-(nearW+farW)/(f-n);proj.m23=n*proj.m22-nearW;
-        proj.m32=-blend/d;proj.m33=1-blend;
-        camera.projectionMatrix=proj;
+    // The camera of the battle, and of the menu when blend is 1. Both are a Direction.View, so that one turns
+    // smoothly into the other.
+    public void View(float blend,float seconds,float turn,float tilt,float zoom,Direction.View battle){
+        float d=31+zoom;
+        var menu=new Direction.View{at=new Vector3(1.61f,8.16f,0),screen=new Vector2(540,960),pitch=10.5f+tilt,
+            yaw=Sin(seconds*.20f)*3.8f-9+turn,lens=menuLens,distance=d};
+        Direction.View.Between(battle,menu,blend).Place(camera);
     }
+    static readonly float menuLens=Rad2Deg*2*Atan(18.98f/31);
     void Scenery(){
 #if UNITY_EDITOR
         var preview=GameObject.Find("Gate · Oak editor view");

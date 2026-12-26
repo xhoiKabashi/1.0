@@ -78,6 +78,14 @@ eagle standards, the torches and the hero's blade — all small and local.
 
 ## 2. Light and air — warm daylight, cool shadow
 
+**Directed light — 2026-12-26 (current look).** The light, weather and grade of every hour, the haze and the camera
+are fields of [Direction.asset](../Assets/Resources/Direction.asset) ([Direction.cs](../Assets/Scripts/Direction.cs));
+the asset wins over the tables below, which describe the neutral light it starts from. Rules: the sun of the day is
+low, golden and from the left, so that towers and soldiers throw long shadows across the road; the shadows stay cool
+and open; the gate is the warmest spot at every hour (two torches, `gateLight`); haze starts behind the castle and
+parts it from the town; the ground nearest to the camera is darker (`foreground`), and lies under the chat of a live
+stream anyway. No depth of field and no miniature look in the battle: a soldier must stay readable on a phone.
+
 ### 2.1 Light of record
 
 | Element | Value |
@@ -86,7 +94,7 @@ eagle standards, the torches and the hero's blade — all small and local.
 | Scene ambient (trilight) | Sky `#363A42`, Equator `#1D2022`, Ground `#0C0B09`, intensity 1. RenderSettings fog is off; depth is shader haze, ridge colour and mist. |
 | Shader sun / spec | Direct sun `(.71, .58, .40)` ≈ `#B59466`; spec `(1, .862, .66)` ≈ `#FFDCA8`, strength 0.038 ordinary enamel, 0.34 on hero metal (`_Surface==5`, plus 0.13 rim). `Scan.shader` repeats the same sun, ambient and haze constants for the lit scan overlays. |
 | Shader ambient / AO | Ambient `(.43, .38, .42)` facing down → `(.62, .70, .83)` facing up, by `n.y·.5+.5`; fill weight `.78+.22·ao` and albedo occlusion `.58+.42·ao` on `Enamel`, `.78+.22·ndl` on `Scan`. |
-| Haze and torchlight | Haze `(.62, .758, .83)` ≈ `#9EC1D4`, `smoothstep(11, 39, z) × .49` on non-ridge surfaces. Torchlight `#FF7B18`, `exp(−d·2.526) × (.85+.13·sin(11t))`, gate centre ±3.014 m, 2.946 m high. A warm pool `(.62, .47, .29)` lights only the shaded ground before the gate, so that the crowd there stands out. |
+| Haze and torchlight | Haze `(.62, .758, .83)` ≈ `#9EC1D4`, `smoothstep(11, 39, z) × .49` on non-ridge surfaces until `_Haze` is set; the asset has 9–42 m × .56 in `#A8C2DB`. Torchlight `#FF7B18`, `exp(−d·2.526) × (.85+.13·sin(11t))`, gate centre ±3.014 m, 2.946 m high. A warm pool `(.62, .47, .29)` lights only the shaded ground before the gate, so that the crowd there stands out. |
 | Skybox (`Kruje/Horizon`) | Zenith `#0B4B90` → warm horizon `#FFEAC6`, sun glow `#FFEEB9`, clouds `#F6E7D2`–`#FFFCF0` ([Atmosphere.hlsl](../Assets/Resources/Atmosphere.hlsl)). |
 | Photographic sky | `sky.jpg` 2048×1024 (tone-mapped `Art/clouds.hdr`, Poly Haven) on a far-plane quad; UV crop u .361–.704, v .036–.753; tinted in `Finish("sky")`; drifts `yaw·.0013 + .00049·t`; fitted to the far plane each frame. |
 
@@ -97,8 +105,8 @@ eagle standards, the torches and the hero's blade — all small and local.
 | Setting | Battle | Portrait (F10) |
 |---|---|---|
 | Tonemapping | Neutral | Neutral |
-| Post exposure / contrast / saturation | +0.09 / 8 / +3 | +0.10 / 10 / −2 |
-| White balance temperature / tint | +10 / −2 | +4 / −2 |
+| Post exposure / contrast / saturation | by the hour, day +0.30 / 9 / +5 | +0.10 / 10 / −2 |
+| White balance temperature / tint | by the hour, day +7 / −2 | +4 / −2 |
 | Film grain / response | 0.03 / 0.70 | 0.09 / 0.70 |
 | Vignette intensity / smoothness / colour | 0.07 / 0.42 / `#090C0F` | 0.12 / 0.42 / `#090C0F` |
 | Shadows RGB tint + offset | `(.96, .99, 1.03)` + 0.02 | `(.91, .96, 1.04)` + 0.022 |
@@ -345,8 +353,9 @@ callout; keep the plume in frame and the feet on the road.
 
 ### 5.1 Composition
 
-- **Canvas and camera.** 1080×1920 design; battle camera orthographic with size 26.667 (`1920/72`),
-  pitch 30°, 80 units back from `Frame.At(540, 960)`. `Frame` maps 36 px per world metre in x,
+- **Canvas and camera.** 1080×1920 design; battle camera in perspective with a long lens: 22°, pitch 25°,
+  127 m from the gate (`main` in the Direction asset), so that all fifty names fit between the panel and the chat.
+  `Frame` is the map the scene was laid out on: 36 px per world metre in x,
   18 px per metre along road z, 31.18 px per metre of height. The wall runs across mid-screen, the
   town, keep and ridges stack above it, the road sweeps up from bottom-left to the gate, and
   foreground trees and rocks frame the lower corners.
@@ -564,7 +573,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 
 | Action | Values |
 |---|---|
-| Battle camera | Orthographic 26.667, pitch 30°, slow yaw orbit `sin(0.20·t)·3.8 − 9`°. |
+| Battle camera | Main: still, which also keeps the stream sharp. Fight and giant: in 1.3 s, 6 to 14 s long, a push of 6 %, back in 1.3 s; at least 8 s on the whole castle between two (`CameraWork.cs`). The menu keeps its slow orbit `sin(0.20·t)·3.8 − 9`°. |
 | Inspect (F5) | Perspective; yaw turn −19..+38°, pitch 10.5°+tilt (−7..+23°), distance 31+zoom (−16..+9), blended projection; HUD hidden. |
 | Lobby→battle | `transition` moves at 0.71/s; `viewBlend = SmoothStep(0,1,transition)`; combat HUD returns at ≤.006. |
 | Close-up cut | The hero and cavalry follow cameras cut, never pan. The `Town` and `Keep` meshes stay visible in every camera. |

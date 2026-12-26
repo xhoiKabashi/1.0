@@ -188,7 +188,7 @@ public partial class Siege {
     int waiting,deployed,departed,impacts,inflicted;
     bool charging,follow;
     float lead,pace,lastCrash;
-    readonly List<(Vector2 point,float start)> sparks=new();
+    readonly List<(Vector3 point,float start)> sparks=new();
     void InitCharge(){
         riders=new[]{
             new Lancer(world,"Ivory",0,0,0,1.16f),
@@ -279,7 +279,7 @@ public partial class Siege {
             Hit(foe,damage,null,r);
             if(foe.hp>0){foe.recoil=foe.boss?.74f:1.63f;foe.attack=0;foe.a.Flinch(.85f);}
             Scatter(at+Vector3.up*1.28f);
-            sparks.Add((Frame.Project(at+Vector3.up*1.28f),clock));
+            sparks.Add((at+Vector3.up*1.28f,clock));
             for(int j=0;j<8;j++)Puff(at+Vector3.up*.15f,new Vector3(3*Sin(j*2.4f),1+j*.24f,3*Cos(j*2.4f)),2.55f);
             // The first crash of the charge stops time for a blink.
             if(impacts==1||(foe.boss&&lastCrash>0))holdTime=Max(holdTime,.055f*(ReducedMotion?.45f:1f));
@@ -390,17 +390,17 @@ public partial class Siege {
     }
     void ChargeEffects(){
         foreach(var spark in sparks){
-            float u=(clock-spark.start)/.33f;
+            float u=(clock-spark.start)/.33f;var at=OnScreen(spark.point);
             float intensity=1-Clamp01(u);
             float radius=13+68*Sqrt(u);
             var flash=new Color(1,.77f,.27f,intensity);
             for(int sign=-1;sign<=1;sign+=2){
                 var axis=new Vector2(sign,.31f);
-                Line(spark.point,spark.point+axis*radius*intensity,6*intensity,cream);
+                Line(at,at+axis*radius*intensity,6*intensity,cream);
             }
             for(int j=0;j<11;j++){
                 var vector=new Vector2(Cos(2.4f*j),Sin(2.4f*j))*(.67f+.33f*Cos(j*7));
-                var point=spark.point+vector*radius+Vector2.up*(u*u*36);
+                var point=at+vector*radius+Vector2.up*(u*u*36);
                 Line(point-vector*intensity*36,point,7*intensity,flash);
                 Gem(point.x,point.y,9*intensity,cream);
             }

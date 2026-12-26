@@ -7,6 +7,8 @@ using static UnityEngine.Mathf;
 public sealed partial class Valley {
     Volume daylight;
     VolumeProfile battleGrade,portraitGrade;
+    // The part of the battle grade that changes with the hour (Shine in Daylight.cs).
+    ColorAdjustments tint;WhiteBalance warmth;
     public void PortraitLighting(bool enabled){
         daylight.profile=enabled?portraitGrade:battleGrade;Relight(enabled);
     }
@@ -126,6 +128,7 @@ public sealed partial class Valley {
         if(!town) Debug.LogWarning("District hierarchy unavailable");
         if(town) foreach(var m in town.GetComponentsInChildren<MeshFilter>()){
             string id=m.name;
+            if(!id.Contains("Oak editor view"))Panes(m.sharedMesh);
             if(id.Contains("Ridge"))continue; // wooded hills in their final colours, see hill in Art/District.py
             if(id.Contains("Hillside")){
                 if(!m.sharedMesh.isReadable)continue;
@@ -201,6 +204,7 @@ public sealed partial class Valley {
             }
             geo.colors32=pigment;Scans(m);
         }
+        LightWindows();
         var rock=new Material(enamel);rock.SetFloat("_Surface",0);
         Transform Detail(string name){
             var t=Part(name,null);t.GetComponent<MeshRenderer>().sharedMaterial=rock;return t;
@@ -233,7 +237,7 @@ public sealed partial class Valley {
         stone.a=Lerp(c.a,1,.9f); // the occlusion painted into the joints
         return stone;
     }
-    static void Grade(VolumeProfile profile,bool portrait){
+    void Grade(VolumeProfile profile,bool portrait){
         // Soft afternoon light: Neutral keeps midtone colour clean where ACES
         // pushed the reds, greens and terracotta into a hard, poster-like contrast.
         var tone=profile.Add<Tonemapping>();tone.mode.Override(TonemappingMode.Neutral);
@@ -243,6 +247,7 @@ public sealed partial class Valley {
         grade.saturation.Override(portrait?-2:3);
         var balance=profile.Add<WhiteBalance>();
         balance.temperature.Override(portrait?4:10);balance.tint.Override(-2);
+        if(!portrait){tint=grade;warmth=balance;}
         var film=profile.Add<FilmGrain>();film.intensity.Override(portrait?.09f:.03f);film.response.Override(.7f);
         var vignette=profile.Add<Vignette>();
         vignette.intensity.Override(portrait?.12f:.07f);vignette.smoothness.Override(.42f);

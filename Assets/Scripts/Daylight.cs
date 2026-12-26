@@ -8,26 +8,6 @@ public enum Hour{Day,Sunset,Night,Morning,Rain,Fog,Snow}
 // The hours of the day, the weather and what lives in the valley: chimney smoke, torch fires, birds, rain and
 // wind. Daylight.hlsl hands the light to every shader; here one hour slowly turns into the next.
 public sealed partial class Valley {
-    struct Light0 {
-        public Vector3 sun;          // the way to it
-        public Color light,sky,clouds;
-        public float wet,lamps,wind,mist,snow;
-        public static Light0 Between(Light0 a,Light0 b,float u)=>new(){
-            sun=Vector3.Lerp(a.sun,b.sun,u).normalized,light=Color.Lerp(a.light,b.light,u),sky=Color.Lerp(a.sky,b.sky,u),
-            clouds=Color.Lerp(a.clouds,b.clouds,u),wet=Lerp(a.wet,b.wet,u),lamps=Lerp(a.lamps,b.lamps,u),wind=Lerp(a.wind,b.wind,u),
-            mist=Lerp(a.mist,b.mist,u),snow=Lerp(a.snow,b.snow,u)};
-    }
-    // A soldier has to stand out on a phone at every hour, so even the night is a bright, blue one.
-    static Light0 Of(Hour hour)=>hour switch{
-        Hour.Sunset=>new(){sun=new Vector3(-.95f,.66f,-.50f).normalized,light=new(1.22f,.80f,.48f),sky=new(.88f,.76f,.80f),clouds=new(1,.73f,.58f),lamps=.35f,wind=.4f},
-        Hour.Night=>new(){sun=new Vector3(-.45f,1,-.62f).normalized,light=new(.30f,.42f,.74f),sky=new(.40f,.49f,.74f),clouds=new(.17f,.22f,.38f),lamps=1,wind=.35f},
-        Hour.Morning=>new(){sun=new Vector3(1,.62f,-.36f).normalized,light=new(1.10f,.92f,.68f),sky=new(.90f,.92f,1.02f),clouds=new(1,.89f,.82f),lamps=.08f,wind=.3f},
-        Hour.Rain=>new(){sun=new Vector3(.77f,1,-.47f).normalized,light=new(.24f,.25f,.26f),sky=new(.84f,.88f,.93f),clouds=new(.56f,.60f,.65f),wet=1,lamps=.3f,wind=1.5f},
-        // Both are drawn so that the soldiers, the names and the gate stay as clear as by day.
-        Hour.Fog=>new(){sun=new Vector3(.9f,.8f,-.40f).normalized,light=new(.62f,.58f,.50f),sky=new(.86f,.88f,.90f),clouds=new(.80f,.81f,.82f),mist=.62f,lamps=.62f,wind=.15f},
-        Hour.Snow=>new(){sun=new Vector3(.77f,1,-.47f).normalized,light=new(.60f,.64f,.72f),sky=new(.86f,.91f,1.0f),clouds=new(.78f,.82f,.88f),mist=.16f,snow=1,lamps=.45f,wind=.5f},
-        _=>new(){sun=new Vector3(.77f,1,-.47f).normalized,light=Color.white,sky=Color.white,clouds=Color.white,wind=.6f}
-    };
     // The two torches at the gate, the two fires in the courtyard and the beacons on the road. The places come
     // from beacon in Art/District.py and firebasket in Art/Castle.py, which print them.
     static readonly Vector3[] lamps={
@@ -35,18 +15,21 @@ public sealed partial class Valley {
         new(1.03f,1.74f,-10.87f),new(10.25f,2.95f,-19.23f),new(-1.52f,2.70f,-17.32f),new(4.87f,2.37f,-24.88f),new(-2.42f,3.05f,-33.34f),new(12.10f,3.12f,-34.83f)
     };
     static readonly Vector3[] chimneys={new(-13.7f,14.3f,23.4f),new(-8.4f,12.9f,22.9f),new(-4.3f,12.6f,22.9f),new(.9f,15.3f,29.2f),new(-8.7f,14.3f,28.9f),new(21.3f,14.2f,23.7f)};
-    Light0 now=Of(Hour.Day),before=Of(Hour.Day),after=Of(Hour.Day);
+    // The light of every hour is in the Direction asset; here one look slowly turns into the next.
+    static Direction Style=>Direction.Current;
+    Direction.Look now=Style.Of(Hour.Day),before,after;
     float turning=1,turnTime=1;
     Light sunlight;
     public Hour hour{get;private set;}
     public void Daytime(Hour next,float seconds){
         if(next==hour&&seconds>0)return;
-        hour=next;before=now;after=Of(next);turnTime=Max(.01f,seconds);turning=seconds>0?0:1;
+        hour=next;before=now;after=Style.Of(next);turnTime=Max(.01f,seconds);turning=seconds>0?0:1;
         if(seconds<=0){now=after;Shine(now);}
     }
     // The portrait room has its own light.
-    void Relight(bool plain)=>Shine(plain?Of(Hour.Day):now);
-    void Shine(Light0 k){
+    void Relight(bool plain)=>Shine(plain?Direction.Plain:now);
+    void Shine(Direction.Look k){
+        k.sun=k.sun.normalized;
         Vector4 V(Color c)=>new(c.r,c.g,c.b,1);
         Shader.SetGlobalVector("_SunWay",new Vector4(k.sun.x,k.sun.y,k.sun.z,1));
         Shader.SetGlobalVector("_SunTint",V(k.light));Shader.SetGlobalVector("_SkyTint",V(k.sky));
@@ -55,10 +38,49 @@ public sealed partial class Valley {
         // The light edge of the cast follows the sky. At night the moon draws it brighter, so grey armies stay clear.
         float moon=k.lamps*k.lamps;
         Shader.SetGlobalVector("_CastRim",new Vector4(.46f*Lerp(1,k.sky.r,.55f)+.22f*moon,.44f*Lerp(1,k.sky.g,.55f)+.32f*moon,.38f*Lerp(1,k.sky.b,.35f)+.46f*moon));
+        // The torches at the gate burn at every hour, the haze and the darker foreground give the picture its depth.
+        var style=Style;
+        Shader.SetGlobalVector("_Gate",new Vector4(style.gateLight,0,0,1));
+        Shader.SetGlobalVector("_Haze",new Vector4(style.haze.x,style.haze.y,style.hazeStrength,1));
+        Shader.SetGlobalVector("_HazeTint",new Vector4(style.hazeColour.r,style.hazeColour.g,style.hazeColour.b,1));
+        Shader.SetGlobalVector("_Fore",new Vector4(-style.foregroundReach.x,-style.foregroundReach.y,style.foreground,1));
+        if(tint!=null){tint.postExposure.Override(k.exposure);tint.contrast.Override(k.contrast);tint.saturation.Override(k.saturation);warmth.temperature.Override(k.warmth);}
+        if(paneLight)paneLight.color=new Color(1,1,1,Clamp01(k.lamps*1.5f-.15f));
         if(!sunlight)sunlight=RenderSettings.sun;
         if(sunlight)sunlight.transform.rotation=Quaternion.LookRotation(-k.sun);
         if(clouds)clouds.GetComponent<Renderer>().sharedMaterial.color=k.clouds;
         foreach(var (mat,day) in mists)mat.color=new Color(day.r*k.clouds.r,day.g*k.clouds.g,day.b*k.clouds.b,day.a);
+    }
+
+    // The windows of the keep and the town light up in the evening. Art/Castle.py and Art/District.py paint
+    // every opening in one of these colours; a warm pane goes in front of most of them.
+    static readonly int[] openings={0x2b2529,0x2e2730,0x372632};
+    readonly List<Vector3> panes=new();
+    Material paneLight;
+    void Panes(Mesh mesh){
+        if(!mesh.isReadable)return;
+        var v=mesh.vertices;var n=mesh.normals;var c=mesh.colors32;var t=mesh.triangles;
+        if(c.Length==0)return;
+        for(int i=0;i<t.Length;i+=3){
+            int a=t[i];
+            if(n[a].z>-.9f||System.Array.IndexOf(openings,(c[a].r<<16)|(c[a].g<<8)|c[a].b)<0)continue;
+            for(int j=0;j<3;j++)panes.Add(v[t[i+j]]+Vector3.back*.03f);
+        }
+    }
+    void LightWindows(){
+        if(panes.Count==0)return;
+        var c=new Color32[panes.Count];var t=new int[panes.Count];
+        for(int i=0;i<t.Length;i++){
+            t[i]=i;var p=panes[i-i%3];
+            // Somebody is at home behind two windows in three; brighter at the sill, where the candle stands.
+            float home=Hash((int)Floor(p.x*1.1f)*7+(int)Floor(p.z*.5f)*13);
+            c[i]=Color.Lerp(new Color(1,.62f,.24f,home<.67f?1:0),new Color(1,.86f,.52f,home<.67f?1:0),Hash(i-i%3+3));
+        }
+        var mesh=new Mesh{name="Lit windows",indexFormat=IndexFormat.UInt32};
+        mesh.vertices=panes.ToArray();mesh.colors32=c;mesh.triangles=t;mesh.RecalculateBounds();
+        paneLight=new Material(Shader.Find("Sprites/Default")){name="Lit windows",renderQueue=2720};
+        var r=Model(mesh,paneLight).GetComponent<MeshRenderer>();r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
+        panes.Clear();
     }
 
     // Soft round sprites that face the camera, all in one mesh.
@@ -205,8 +227,12 @@ public sealed partial class Valley {
     public void Living(float seconds,float dt,bool calm){
         if(turning<1){
             turning=Min(1,turning+dt/turnTime);
-            now=Light0.Between(before,after,SmoothStep(0,1,turning));Shine(now);
+            now=Direction.Look.Between(before,after,SmoothStep(0,1,turning));Shine(now);
         }
+#if UNITY_EDITOR
+        // A change in the Inspector shows at once.
+        else{now=Style.Of(hour);Shine(now);}
+#endif
         if(air!=null){
             var lens=camera.transform;air.right=lens.right;air.up=lens.up;
             var grey=new Color(.86f*now.sky.r,.86f*now.sky.g,.88f*now.sky.b);
