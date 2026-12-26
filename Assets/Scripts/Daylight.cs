@@ -49,7 +49,7 @@ public sealed partial class Valley {
         Shader.SetGlobalVector("_Weather",new Vector4(k.wet,k.lamps,k.wind,0));
         // The light edge of the cast follows the sky. At night the moon draws it brighter, so grey armies stay clear.
         float moon=k.lamps*k.lamps;
-        Shader.SetGlobalVector("_CastRim",new Vector4(.46f*Lerp(1,k.sky.r,.55f)+.34f*moon,.44f*Lerp(1,k.sky.g,.55f)+.48f*moon,.38f*Lerp(1,k.sky.b,.35f)+.66f*moon));
+        Shader.SetGlobalVector("_CastRim",new Vector4(.46f*Lerp(1,k.sky.r,.55f)+.22f*moon,.44f*Lerp(1,k.sky.g,.55f)+.32f*moon,.38f*Lerp(1,k.sky.b,.35f)+.46f*moon));
         if(!sunlight)sunlight=RenderSettings.sun;
         if(sunlight)sunlight.transform.rotation=Quaternion.LookRotation(-k.sun);
         if(clouds)clouds.GetComponent<Renderer>().sharedMaterial.color=k.clouds;

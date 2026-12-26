@@ -77,6 +77,7 @@ public sealed partial class ArmsMan {
     }
     // age: seconds since the blow. mirror: the same fall to the other side.
     public void Die(Fall kind,float age,float dt,bool mirror,float time){
+        Detail();
         if(!dying||dies!=kind)Begin(kind);
         var keys=falls[(int)kind];
         if(age<=keys[^1].t+dt||!dropped.free||dropped.speed!=Vector3.zero||shed.speed!=Vector3.zero){

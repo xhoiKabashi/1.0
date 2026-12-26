@@ -14,6 +14,9 @@ public abstract class SkinnedRig {
         public Quaternion grip;                         // axes of a held bar in the hand
     }
     protected readonly Side[] sides=new Side[2];        // 0 left, 1 right
+    readonly SkinnedMeshRenderer skin;
+    // The camera of the battle. Far from it a body is drawn with the light body, if it has one.
+    public static Camera lens;
     protected SkinnedRig(Transform parent,string id){
         root=parent;model=HeroModel.Load(id);
         int n=model.names.Length;
@@ -24,9 +27,9 @@ public abstract class SkinnedRig {
             b.SetParent(up<0?root:bones[up],false);
             b.localPosition=up<0?model.joint[i]:model.joint[i]-model.joint[up];
         }
-        var skin=new GameObject(id+" body").AddComponent<SkinnedMeshRenderer>();
+        skin=new GameObject(id+" body").AddComponent<SkinnedMeshRenderer>();
         skin.transform.SetParent(root,false);
-        skin.sharedMesh=model.mesh;skin.sharedMaterial=model.material;
+        Wear(!model.crowd);
         skin.bones=bones;skin.rootBone=bones[0];skin.quality=SkinQuality.Bone4;
         skin.localBounds=new Bounds(Vector3.zero,Vector3.one*5);
         pose=new HeroPose(model.animated);
@@ -41,6 +44,16 @@ public abstract class SkinnedRig {
             // At rest the arm points sideways with the thumb forward.
             b.grip=Quaternion.LookRotation(Vector3.right*b.sign,Vector3.forward);
         }
+    }
+    void Wear(bool full){skin.sharedMesh=full?model.mesh:model.crowd;skin.sharedMaterial=full?model.material:model.distant;}
+    // The full body from about 170 pixels in a picture 1920 high; the gap keeps it from switching to and fro.
+    protected void Detail(){
+        if(!model.crowd||!lens)return;
+        float high=2*lens.orthographicSize;
+        if(!lens.orthographic)high=2*Tan(lens.fieldOfView*Deg2Rad*.5f)*Vector3.Distance(lens.transform.position,root.position);
+        float part=2.1f*Abs(root.lossyScale.y)/Max(.01f,high);
+        bool full=skin.sharedMesh==model.mesh;
+        if(full?part<.08f:part>.09f)Wear(!full);
     }
     protected void Turn(int bone,Quaternion q){
         bones[bone].rotation=root.rotation*q*Quaternion.Inverse(root.rotation)*bones[bone].rotation;

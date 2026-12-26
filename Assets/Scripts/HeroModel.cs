@@ -13,6 +13,7 @@ public sealed class HeroModel {
     public string[] names;public int[] parent;public Vector3[] joint;
     public int animated;                            // bones driven by clips; the rest belong to the cape
     public Mesh mesh;public Material material;
+    public Mesh crowd;public Material distant;      // a light body for the battle picture, or none
     public readonly Dictionary<string,Clip> clips=new();
     static readonly Dictionary<string,HeroModel> cache=new();
 
@@ -52,6 +53,20 @@ public sealed class HeroModel {
         mesh=new Mesh{name=id,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32,
             vertices=p,normals=n,tangents=t,uv=uv,boneWeights=w,bindposes=bind,triangles=tri};
         mesh.RecalculateBounds();mesh.UploadMeshData(true);
+        // Written by Art/Hero/Crowd.py. A soldier without it is always shown in full.
+        string few=Path.Combine(folder,id+"Crowd.bytes");
+        if(File.Exists(few)){
+            using var c=new BinaryReader(new MemoryStream(File.ReadAllBytes(few)));
+            int cv=c.ReadInt32(),ci=c.ReadInt32();var lend=new int[cv];bool fits=true;
+            for(int i=0;i<cv;i++){lend[i]=c.ReadInt32();fits&=lend[i]<nv;}
+            var place=new Vector2[cv];for(int i=0;i<cv;i++)place[i]=new Vector2(c.ReadSingle(),c.ReadSingle());
+            var small=new int[ci];for(int i=0;i<ci;i++)small[i]=c.ReadUInt16();
+            T[] Lent<T>(T[] all)=>System.Array.ConvertAll(lend,i=>all[i]);
+            if(fits){
+                crowd=new Mesh{name=id+" crowd",vertices=Lent(p),normals=Lent(n),tangents=Lent(t),uv=place,boneWeights=Lent(w),bindposes=bind,triangles=small};
+                crowd.RecalculateBounds();crowd.UploadMeshData(true);
+            }
+        }
         int total=r.ReadInt32();
         for(int c=0;c<total;c++){
             string name=Text();
@@ -62,7 +77,7 @@ public sealed class HeroModel {
             clips[name]=clip;
         }
         Texture2D Map(string file,bool linear){
-            var tex=new Texture2D(2,2,TextureFormat.RGBA32,true,linear){name=id+" "+file,anisoLevel=8,wrapMode=TextureWrapMode.Clamp};
+            var tex=new Texture2D(2,2,TextureFormat.RGBA32,true,linear){name=id+" "+file,anisoLevel=file.StartsWith("Crowd")?1:8,wrapMode=TextureWrapMode.Clamp};
             // Many different men are in memory at once: the colours and masks of these are packed and take a quarter of the space.
             var pack=(id.StartsWith("Uck")||id.StartsWith("Greek")||id.StartsWith("Italian")||id.StartsWith("Roman"))&&file!="Normal";
             tex.LoadImage(File.ReadAllBytes(Path.Combine(folder,id+file+".png")),!pack);
@@ -73,6 +88,16 @@ public sealed class HeroModel {
         material.SetTexture("_Albedo",Map("Albedo",false));
         material.SetTexture("_Normal",Map("Normal",true));
         material.SetTexture("_Mask",Map("Mask",true));
+        Dye(material,id);
+        if(!crowd)return;
+        // From far away the relief is smaller than a pixel.
+        distant=new Material(Resources.Load<Shader>("Hero")){name=id+" crowd"};
+        distant.SetTexture("_Albedo",Map("CrowdAlbedo",false));
+        distant.SetTexture("_Mask",Map("CrowdMask",true));
+        distant.SetFloat("_Relief",0);
+        Dye(distant,id);
+    }
+    static void Dye(Material material,string id){
         // A soldier dissolves when he stands between a close camera and its hero.
         material.SetFloat("_Soldier",ArmsMan.Has(id)?1:0);
         if(ArmsMan.Has(id)){
