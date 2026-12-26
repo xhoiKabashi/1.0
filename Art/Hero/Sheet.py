@@ -359,12 +359,13 @@ def grown_out(sheet, figure):
     return flat
 
 
-def views(name, floor, places, scale, retouch=None):
+def views(name, floor, places, scale, retouch=None, faces=1):
     """A sheet with three views on one page: cut them out, enlarge them and lay them side by side.
 
-    places: the middle column of the front view, of the side view (which faces right) and of the back view.
+    places: the middle column of the front view, of the side view and of the back view.
+    faces: 1 if the side view faces right, -1 if it faces left.
     The result has the layout the shapes are measured in: 1024 columns a view, the middle in column 512
-    (524 for the side view, which now faces left), the ground in row 988. retouch(sheet) works on the page."""
+    (524 for the side view, which faces left), the ground in row 988. retouch(sheet) works on the page."""
     img = bpy.data.images.load(str(root / f'Art/Source/{name}-sheet.jpg'))
     w, h = img.size
     page = np.empty(w * h * 4, np.float32)
@@ -372,7 +373,8 @@ def views(name, floor, places, scale, retouch=None):
     page = page.reshape(h, w, 4)[::-1, :, :3].copy()
     # The guide lines are thin: an opening from above to below removes them from the page only.
     empty = np.median(page[:, :30].reshape(-1, 3), 0)
-    figure = np.abs(page - empty).max(2) > .085
+    # A white page has a soft light in the middle: there the figures are what is darker than its edge.
+    figure = (empty - page).max(2) > .085 if empty.min() > .85 else np.abs(page - empty).max(2) > .085
     solid = figure.copy()
     for k in range(1, 5):
         solid &= np.roll(figure, k, 0)
@@ -383,7 +385,7 @@ def views(name, floor, places, scale, retouch=None):
         retouch(page)
     row, col = np.mgrid[0:1024, 0:3072].astype(np.float32)
     y = floor + (row - 988) / scale
-    x = np.select([col < 1024, col < 2048], [places[0] + (col - 512) / scale, places[1] - (col - 1548) / scale], places[2] + (col - 2560) / scale)
+    x = np.select([col < 1024, col < 2048], [places[0] + (col - 512) / scale, places[1] - faces * (col - 1548) / scale], places[2] + (col - 2560) / scale)
     sheet = cubic(page, x.ravel(), y.ravel()).reshape(1024, 3072, 3).astype(np.float32)
     figure = cubic(solid[..., None].astype(np.float32), x.ravel(), y.ravel()).reshape(1024, 3072) > .5
     # Only the figure that is joined to the middle of each view, without its neighbours and the insets.

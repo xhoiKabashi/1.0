@@ -1,6 +1,6 @@
-"""The German, the Ottoman and the UÇK soldiers, stage 3: skeleton, weights and movement.
+"""The soldiers of the armies (all but the Serb) and the UÇK soldiers, stage 3: skeleton, weights and movement.
 
-blender -b -P Art/Hero/SoldierRig.py -- Nazi           (or Ottoman)
+blender -b -P Art/Hero/SoldierRig.py -- Nazi           (or Ottoman, Roman, Greek, Italian)
 blender -b -P Art/Hero/SoldierRig.py -- Nazi chief
 blender -b -P Art/Hero/SoldierRig.py -- UckLeader      (or UckRifleman, UckVeteran, UckScout, UckRecon)
 
@@ -16,12 +16,13 @@ sys.dont_write_bytecode = True
 sys.path.append(str(Path.cwd() / 'Art/Hero'))
 from Soldier import *
 
-base = 'Ottoman' if 'Ottoman' in sys.argv else 'Nazi'
+base = next((a for a in sys.argv if a in ('Ottoman', 'Roman', 'Greek', 'Italian')), 'Nazi')
 chief = 'chief' in sys.argv
 squad = next((a for a in sys.argv if a.startswith('Uck')), None)     # built like the German
 name = squad or base + ('Chief' if chief else '')
-german = base == 'Nazi'
-K = .00222 if german else .00226           # sheet pixels to rig units; both men are as tall as the Serb
+german = base in ('Nazi', 'Italian')       # a coat and trousers; the others wear skirts
+ancient = base in ('Roman', 'Greek')
+K = {'Nazi': .00222, 'Italian': .00223, 'Ottoman': .00226}.get(base, .00230)   # sheet pixels to rig units; all are as tall as the Serb
 bpy.ops.wm.open_mainfile(filepath=str(work / f'{name}.blend'))
 me = bpy.data.objects['Hero'].data
 for piece in (4, 6, 7):
@@ -38,7 +39,9 @@ def bone(name, p, up=None):
 
 
 # Rows of the hips, the three joints of the spine, the neck and the head; the knee
-HIPS, S0, S1, S2, NECK, HEAD, KNEE = (455, 505, 570, 655, 790, 830, 252) if german else (452, 500, 565, 648, 778, 816, 238)
+HIPS, S0, S1, S2, NECK, HEAD, KNEE = {
+    'Nazi': (455, 505, 570, 655, 790, 830, 252), 'Italian': (450, 500, 566, 652, 788, 826, 244), 'Ottoman': (452, 500, 565, 648, 778, 816, 238),
+    'Roman': (425, 474, 540, 628, 766, 806, 222), 'Greek': (420, 468, 534, 622, 756, 794, 236)}[base]
 bone('Hips', (0, HIPS, 4))
 bone('Spine', (0, S0, 6), 'Hips')
 bone('Spine1', (0, S1, 4), 'Spine')
@@ -61,6 +64,8 @@ bone('Weapon', (0, 0, 0))
 if not german and not chief:
     bone('Spear', (0, 0, 0))
     bone('Shield', (0, 0, 0))
+if ancient and not chief:
+    bone('Hilt', (0, HIPS, 0), 'Hips')         # the sword in its scabbard, for those who fight with the spear
 rows_, wide_, zr, zs = CAPE[base]
 ROWS = [FLOOR - r for r in np.interp([.035, .25, .44, .65, .90], [0, 1], [rows_[0], rows_[-1]])]
 HALF = lambda y: np.interp(FLOOR - y, rows_, wide_)
@@ -103,8 +108,8 @@ trunk = (part == 0).astype(float)
 limb = Limb(base)
 along = limb.at(ax, y, z)[0]
 bend = limb.s[ELBOW]
-R = [200, 260, 318, 345, 400, 430]
-reach = ease(0, 1, (ax - np.interp(row, R, [84, 92, 102, 106, 112, 160])) / np.interp(row, R, [48, 40, 14, 8, 8, 10])) * trunk * (row < 480)
+R = np.array([200, 260, 318, 345, 400, 430]) + {'Roman': 18, 'Greek': 26}.get(base, 0)
+reach = ease(0, 1, (ax - np.interp(row, R, [84, 92, 102, 106, 112, 160])) / np.interp(row, R, [48, 40, 14, 8, 8, 10])) * trunk * (row < 505)
 elbow = ease(bend - 30, bend + 30, along)
 add('Arm', reach * (1 - elbow), True)
 add('ForeArm', reach * elbow, True)
@@ -117,6 +122,12 @@ if german:
     # The coat follows the thighs a little; the legs follow them entirely.
     inside = (row > 552) | (row > 500) & (np.abs(z - 4) < 60) & (np.abs(ax - 56) < 46)
     share = np.where(inside, ease(505, 590, row), .55 * ease(470, 552, row))
+elif ancient:
+    # Bare legs under a short skirt
+    hem = 694 if base == 'Roman' else 664
+    inside = (row > hem + 6) | (np.hypot((ax - 60) / 46, (z - 2) / 52) < .96) & (row > 575) & (ax > 12)
+    share = np.where(inside, ease(520, 625, row), .85 * ease(505, 640, row))
+    mine = ease(-1, 1, x / np.where(inside, 12, np.interp(row, [500, 600, 694], [90, 60, 46])))
 else:
     # The long skirts go with the thighs inside them, least at the back and front where they are open.
     inside = (row > 776) | (np.hypot((ax - 66) / 53, (z + 3) / 63) < .94) & (row > 560) & (ax > 14)
@@ -146,6 +157,10 @@ for k, m in (('Left', mine), ('Right', 1 - mine)):
 head = (part == 1).astype(float)
 if german:
     lap, nape = head * 0, head * ease(150, 184, row) * (1 - ease(4, 22, z))
+elif ancient:
+    # The neck bends; helmet and crest are stiff.
+    deep = np.hypot(ax, z + 4) < 39.5
+    lap, nape = head * 0, head * deep * ease(212, 236, row) * (row > 200)
 else:
     # The mail stays on the shoulders and turns with the head above them.
     lap = ease(196, 224, row) * head * (1 - ease(20, 45, z) * (ax < 40))
@@ -160,7 +175,7 @@ if squad:
     add('RightUpLeg', (part == 9).astype(float))        # the holster
 # Everything on the belt moves as one with the hips; the disc lies on the chest.
 gear = (part == 5).astype(float)
-disc = gear * (row < 385) * (not german)
+disc = gear * (row < 385) * (base == 'Ottoman')
 add('Spine2', disc * .5)
 add('Spine1', disc * .5)
 add('Spine', (gear - disc) * .4)
@@ -168,6 +183,8 @@ add('Hips', (gear - disc) * .6)
 if not german and not chief:
     add('Spear', (part == 6).astype(float))
     add('Shield', (part == 7).astype(float))
+if ancient and not chief:
+    add('Hilt', (part == 8).astype(float))
 if chief:
     cape = part == 3
     u = np.clip(x / HALF(y), -1, 1) * 2 + 2
