@@ -46,7 +46,7 @@ public static class Forge {
         PlayerSettings.productName="Mbro Krujën 3D";
         PlayerSettings.companyName="Kruje";
         PlayerSettings.defaultScreenWidth=594;PlayerSettings.defaultScreenHeight=1056;
-        if(Siege.Damage(9,20000,false)!=1600||Siege.Damage(9,20000,true)!=1060||Siege.Reward(110000)!="Isa Boletini"||Siege.Reward(125000)!="Skënderbeu")throw new Exception("Balance regression");
+        if(Siege.Damage(9,20000,false)!=1600||Siege.Damage(9,20000,true)!=1060||Siege.Reward(110000)!="Isa Boletini"||Siege.Reward(125000)!="Skënderbeu"||Siege.Reward(140000)!="Komandanti Legjendar")throw new Exception("Balance regression");
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;PlayerSettings.resizableWindow=true;
         PlayerSettings.defaultInterfaceOrientation=UIOrientation.Portrait;
         PlayerSettings.SplashScreen.show=false;

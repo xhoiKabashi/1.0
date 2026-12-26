@@ -35,6 +35,9 @@ Kalorësia rides out automatically at 2,500 points. Five lancers charge to the e
 To try it immediately, start a match, wait five seconds for enemies, then press F6.
 Press F7 during a charge to follow the captain in slow motion. Press it again to return.
 
+The keys F1, F2, F3, F4, F6, F8, I, J, U, N and G are for testing. They only
+work when the game is started with -test (in the F10 view, I, J and F8 always work).
+
 F1 shows the frame masks and sockets. F2 adds 2,500 points, F3 forces a collapse
 and F4 clears the wave during combat. F5 inspects the fortress; F5 returns.
 

@@ -19,7 +19,7 @@ public partial class Siege {
     QeniRig qeni;
     QeniBeat qeniBeat;
     float qeniBeatTime,qeniBeatLength,qeniSummonAt,qeniUntil;
-    float qeniYaw,qeniFootfall,qeniShake,qeniSide;
+    float qeniTravel,qeniYaw,qeniFootfall,qeniShake,qeniSide;
     int qeniMeals,qeniCrushes,qeniTerrified,qeniBossHits;
     bool qeniBeatEntered,qeniRendDone,qeniCrunchDone;
     Vector3 qeniPos,qeniFrom,qeniTo,qeniGuard;
@@ -65,7 +65,7 @@ public partial class Siege {
         var forward=-route.Forward(route.length);forward.y=0;
         qeniYaw=Quaternion.LookRotation(forward.normalized).eulerAngles.y;
         SetQeniBeat(QeniBeat.Stalk);
-        qeniMotion=default;
+        qeniMotion=default;qeniTravel=0;
         qeniMotion.headPitch=5f;qeniMotion.jaw=6f;qeniMotion.tailPitch=-10f;
         PlaceQeni(0f);
         qeni.Pose(qeniMotion,clock,dt);
@@ -145,7 +145,7 @@ public partial class Siege {
             case QeniBeat.Howl:QeniHowl();break;
         }
         if(qeni==null)return;
-        qeniMotion.shiver+=qeniShake*.55f;
+        qeniMotion.shiver+=qeniShake*.55f;qeniTravel+=qeniMotion.travel;
         PlaceQeni(height);
         if(qeniMeal!=null)AnimateQeniMeal();
     }

@@ -325,8 +325,20 @@ public partial class Siege{
         foreach(var arrow in arrows){
             if(arrow.rifle!=null)continue; // bullets have tracers of their own
             float u=(clock-arrow.start)/arrow.time;
-            if(u<0||u>1||arrow.f.hp<=0)continue;
-            Vector2 Curve(float t)=>Frame.Project(Vector3.LerpUnclamped(arrow.origin,arrow.f.At(1.94f),t)+Vector3.up*(11*t*(1-t)));
+            if(u<0)continue;
+            if(u>1){
+                // It missed: it stands in the ground for a moment and fades.
+                float age=clock-arrow.start-arrow.time;
+                if(arrow.lost<0||age>stuckTime)continue;
+                var back=arrow.origin-arrow.ground;back.y=0;
+                var tip=Frame.Project(arrow.ground);var nock=Frame.Project(arrow.ground+back.normalized*.55f+Vector3.up*1.15f);
+                float left=Clamp01((stuckTime-age)*2);
+                Color shaft=Hex("8F4B16"),core=Hex("FFEA91");shaft.a=core.a=left;
+                Line(nock,tip,6,shaft);Line(nock,tip,3,core);
+                continue;
+            }
+            var end=arrow.End(u);
+            Vector2 Curve(float t)=>Frame.Project(Vector3.LerpUnclamped(arrow.origin,end,t)+Vector3.up*(11*t*(1-t)));
             var a=Curve(Max(0,u-.125f));var b=Curve(u);
             Line(Curve(Max(0,u-.23f)),a,3,new Color(1,.86f,.46f,.63f));
             Line(a,b,7,Hex("8F4B16"));Line(a,b,4,Hex("FFEA91"));Gem(b.x,b.y,12,white);
