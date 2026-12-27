@@ -121,3 +121,104 @@ def eagle(root):
     side = [[((x - 256) * k, (middle - y) * k) for x, y in loop] for loop in half]
     halves = [side, [[(-x, y) for x, y in reversed(loop)] for loop in side]]
     return [(h[0], h[1:]) for h in halves]
+
+
+# ---- The long banner of the castle -----------------------------------------------------------------
+# Red with a thin gold hem and a forked end, and the eagle whole in its upper half. Art/Castle.py hangs
+# two at the gate and Art/Works.py two on the walls, so that all four carry the eagle of the shield.
+RED, BLACK, GOLD = (206, 24, 32), (26, 17, 22), (239, 173, 66)
+FOLDS = 24
+
+
+def _thin(points, slack):
+    """The outline without the points that lie closer than slack to the line between their neighbours."""
+    def run(a, b):
+        (x0, y0), (x1, y1) = points[a], points[b % len(points)]
+        dx, dy = x1 - x0, y1 - y0
+        size = sqrt(dx * dx + dy * dy) or 1e-9
+        far, at = max(((abs(dx * (points[i][1] - y0) - dy * (points[i][0] - x0)) / size, i) for i in range(a + 1, b)), default=(0, 0))
+        return run(a, at) + run(at, b) if far > slack else [points[a]]
+    half = max(range(len(points)), key=lambda i: (points[i][0] - points[0][0]) ** 2 + (points[i][1] - points[0][1]) ** 2)
+    return run(0, half) + run(half, len(points))
+
+
+def _turn(a, b, c):
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def _area(loop):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(loop, loop[1:] + loop[:1])) / 2
+
+
+def _triangles(outline, holes):
+    """Counter-clockwise triangles of a polygon with holes, by cutting ears."""
+    ring = outline if _area(outline) > 0 else outline[::-1]
+    for hole in holes:
+        hole = hole if _area(hole) < 0 else hole[::-1]
+        i, j = min(((i, j) for i in range(len(ring)) for j in range(len(hole))),
+                   key=lambda p: (ring[p[0]][0] - hole[p[1]][0]) ** 2 + (ring[p[0]][1] - hole[p[1]][1]) ** 2)
+        ring = ring[:i + 1] + hole[j:] + hole[:j + 1] + ring[i:]
+    ring, out = list(ring), []
+    while len(ring) > 3:
+        for i in range(len(ring)):
+            a, b, c = ring[i - 1], ring[i], ring[(i + 1) % len(ring)]
+            if _turn(a, b, c) <= 1e-12:
+                continue
+            if any(q not in (a, b, c) and _turn(a, b, q) >= 0 and _turn(b, c, q) >= 0 and _turn(c, a, q) >= 0 for q in ring):
+                continue
+            out.append((a, b, c))
+            ring.pop(i)
+            break
+        else:
+            # Only points in one line are left over here; they have no area.
+            ring.pop(min(range(len(ring)), key=lambda i: abs(_turn(ring[i - 1], ring[i], ring[(i + 1) % len(ring)]))))
+    return out + [tuple(ring)]
+
+
+def _cut(poly, low, high):
+    """The part of a convex polygon between two upright lines."""
+    for limit, side in ((low, 1), (high, -1)):
+        kept = []
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            da, db = (a[0] - limit) * side, (b[0] - limit) * side
+            if da >= 0:
+                kept.append(a)
+            if (da > 0 > db) or (da < 0 < db):
+                t = da / (da - db)
+                kept.append(tuple(p + (q - p) * t for p, q in zip(a, b)))
+        poly = kept
+        if len(poly) < 3:
+            return []
+    return poly
+
+
+def fold(x, y):
+    """How far the cloth stands out at a point of the banner. In y it is straight, so a fold needs no cuts across."""
+    return (.022 - .012 * y) * sin(x * 23 + .8)
+
+
+def banner(root, long, wide=.80, middle=.60):
+    """[(colour, layer, polygon)] of a banner one wide and long high, counter-clockwise, seen from the front.
+
+    x runs from -.5 to .5 and y down from 0. Layer 0 is the cloth; 1 and 2, the hem and the eagle, lie on it.
+    The eagle is wide across, with its middle that far below the rod."""
+    xs = [i / FOLDS - .5 for i in range(FOLDS + 1)]
+    end = lambda x: -long + .16 * long * (1 - 2 * abs(x))
+    out = []
+    for a, b in zip(xs, xs[1:]):
+        out.append((RED, 0, [(a, end(a)), (b, end(b)), (b, 0), (a, 0)]))
+        out.append((GOLD, 1, [(a, end(a)), (b, end(b)), (b, end(b) + .04), (a, end(a) + .04)]))
+    for a, b in ((xs[0], xs[1]), (xs[-2], xs[-1])):
+        out.append((GOLD, 1, [(a, end(a)), (b, end(b)), (b, 0), (a, 0)]))
+    bird = eagle(root)
+    outline = [p for half, _ in bird for p in half]
+    k = wide / (2 * max(x for x, _ in outline))
+    centre = (min(y for _, y in outline) + max(y for _, y in outline)) / 2
+    for half, holes in bird:
+        loops = [[(x * k, (y - centre) * k - middle) for x, y in _thin(loop, .003)] for loop in [half] + holes]
+        for tri in _triangles(loops[0], loops[1:]):
+            for a, b in zip(xs, xs[1:]):
+                piece = _cut(list(tri), a, b)
+                if piece and _area(piece) > 1e-8:
+                    out.append((BLACK, 2, piece))
+    return out

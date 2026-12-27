@@ -5,22 +5,24 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 public static class Frame {
-    // Where the people of the castle stand: six rows from the back to the front, on the map 20 above
+    // Where the people of the castle stand: eight rows from the back to the front, on the map 20 above
     // their feet, and the x of everybody in each row. Art/Castle.py builds the castle round the same numbers.
-    public static readonly int[] Rows={721,783,846,908,971,1033};
+    public static readonly int[] Rows={596,659,721,783,846,908,971,1033};
     public static readonly int[][] Columns={
-        new[]{86,184,297,411,524,638,751,865,994}, // the covered gallery
+        new[]{86,184,297,411,524,638,751,865,994}, // on top of the back wall, and its two towers
+        new[]{128,241,354,468,581,695,808,921},    // the step below it
+        new[]{86,184,297,411,524,638,751,865,994}, // the gallery
         new[]{86,216,329,443,556,670,783,897,994}, // the terrace before the keep
         new[]{86,184,297,411,524,638,751,865,994}, // the courtyard
         new[]{86,216,329,443,556,670,783,897,994},
         new[]{86,196,304,414,522,632,746,862,994}, // the four front towers, and the courtyard between them
         new[]{200,306,518,622,857}                 // the front wall
     };
-    public const int Places=50;
-    // The height of the floor there. The first and the last of a row stand on the side walls.
+    public const int Places=67;
+    // The height of the floor there. From the gallery on, the first and the last of a row stand on the side walls.
     static float Deck(int row,int col){
         bool edge=col==0||col==Columns[row].Length-1;
-        return row switch{5=>5.12f,4=>edge||col==3||col==6?6.86f:4.2f,_=>edge?6.4f:row==0?6.7f:row==1?5.6f:4.2f};
+        return row switch{0=>9.1f,1=>7.9f,7=>5.12f,6=>edge||col==3||col==6?6.86f:4.2f,_=>edge?6.4f:row==2?6.7f:row==3?5.6f:4.2f};
     }
     public static readonly Vector2[] Guide={new(812,1985),new(800,1905),new(745,1830),new(617,1765),new(525,1690),new(621,1610),new(718,1535),new(774,1475),new(783,1420),new(754,1372),new(692,1324),new(633,1280),new(592,1247),new(570,1221)};
     public const float Pitch=31.176915f;

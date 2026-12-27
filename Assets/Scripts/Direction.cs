@@ -31,8 +31,8 @@ public sealed class Direction:ScriptableObject {
             distance=Mathf.Exp(Mathf.Lerp(Mathf.Log(a.distance),Mathf.Log(b.distance),u))};
     }
     [Header("Battle camera")]
-    [Tooltip("The whole castle with all fifty names, and the road.")]
-    public View main=new(){at=new Vector3(.8f,0,0),screen=new Vector2(560,1090),pitch=25,yaw=0,lens=22,distance=127};
+    [Tooltip("The whole castle with all the names, and the road.")]
+    public View main=new(){at=new Vector3(.8f,0,0),screen=new Vector2(560,1128),pitch=25,yaw=0,lens=22,distance=127};
     [Tooltip("Close on the gate while the enemy stands before it.")]
     public View fight=new(){at=new Vector3(.8f,0,0),screen=new Vector2(550,985),pitch=21,yaw=-8,lens=30,distance=68};
     [Tooltip("The same moment with a great enemy, who has to fit under the panel.")]

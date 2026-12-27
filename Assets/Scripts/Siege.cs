@@ -65,7 +65,7 @@ public partial class Siege:MonoBehaviour {
     float impactShake;
     string review;
     int frame;
-    static readonly string[] names={"Ti","Era","Lis","Luan","Drita","Besa","Ilir","Bora","Drin","Mira","Teuta","Dren","Alba","Besnik","Valon","Arta","Endri","Shpresa","Leka","Jon","Flora","Dardan","Anila","Genti","Elira","Artan","Mal","Dion","Ari","Ardi","Mali","Erion","Adelina","Kreshnik","Dori","Diell","Rozafa","Albana","Luana","Altin","Blerta","Yll"};
+    static readonly string[] names={"Ti","Era","Lis","Luan","Drita","Besa","Ilir","Bora","Drin","Mira","Teuta","Dren","Alba","Besnik","Valon","Arta","Endri","Shpresa","Leka","Jon","Flora","Dardan","Anila","Genti","Elira","Artan","Mal","Dion","Ari","Ardi","Mali","Erion","Adelina","Kreshnik","Dori","Diell","Rozafa","Albana","Luana","Altin","Blerta","Yll","Gjergj","Arjeta","Burim","Vjosa","Petrit","Liridon","Majlinda","Agron","Zana","Fatos","Rina","Skënder","Valbona","Kushtrim","Arian","Donika"};
     static readonly int[] upgrades={0,5000,10000,15000,20000,25000,30000,40000,45000,50000,65000,80000,100000};
     static readonly int[] limits={75000,82000,90000,98000,106000,122000,126000,134000,138000,142000,148000,148000,148000};
     static readonly string[] titles={"Porta e Lisit","Shigjeta Argjendi","Breshëri Shigjetash","Shigjeta të Arta","Vaj i Nxehtë","Shigjeta Gjaku","Riparim 100%","Shigjeta Zjarri","Skënderbeu","Shigjeta të Zeza","Isa Boletini","Pushkë","Komandanti Legjendar"};
@@ -108,7 +108,7 @@ public partial class Siege:MonoBehaviour {
         mute=PlayerPrefs.GetInt("Muted",0)==1;
         audio.Init(gameObject,mute,capture||smoke);
         audio.SetState(AudioState.Menu);
-        for(int i=0;i<42;i++)Enlist(i==0?user:names[i]);
+        for(int i=0;i<names.Length;i++)Enlist(i==0?user:names[i]);
         if(crowd&&benchmark)FillWall();
         ResetMatch(true);
         if(capture||smoke)StartCoroutine(Record());
@@ -556,7 +556,6 @@ public partial class Siege:MonoBehaviour {
         }
         if(followUntil>0&&viewTime>=followUntil){followUntil=0;portraitView=false;}
         ShowCastle();Burn(paused&&!inspecting?0:cameraDt);Fireworks();HeroLight(paused&&!inspecting?0:cameraDt);
-        world.Hoist(mode==Mode.Victory?Clamp01((clock-wonAt)/2.4f):0);
         world.Living(viewTime,paused&&!inspecting?0:cameraDt,ReducedMotion);
         ClearLens(Vector3.zero,0);
         DirectBattle(paused||inspecting?0:cameraDt);
@@ -587,9 +586,9 @@ public partial class Siege:MonoBehaviour {
             }
         }
         for(int i=0;i<posts.Count;i++){
-            // Fifty people: whoever only waits moves on every second frame.
+            // Sixty-seven people: whoever only waits moves on every third frame.
             var p=posts[i];
-            if(Time.captureFramerate==0&&(i+Time.frameCount&1)!=0&&clock-p.draw>.6f&&p.walkFor<=0)continue;
+            if(Time.captureFramerate==0&&(i+Time.frameCount)%3!=0&&clock-p.draw>.6f&&p.walkFor<=0)continue;
             p.a.Pose(p.phase,p.walkFor>0?1:0,p.walkFor>0?0:Clamp01(1-Abs(clock-p.draw-.22f)*4.3f),0,alive+i*1.7f);
         }
         PoseSquad();

@@ -269,7 +269,6 @@ public sealed partial class Valley {
             snowfall.SetPositionAndRotation(new Vector3(1.1f*Sin(seconds*.5f),-Repeat(seconds*drift,fallHeight),.4f*Cos(seconds*.37f)),Quaternion.Euler(0,camera.transform.eulerAngles.y,0));
             flakes.color=new Color(1,1,1,now.snow);
         }
-        Waving(seconds);
         // Birds sleep at night and hide from the rain and the snow.
         bool flies=now.wet+now.snow+now.mist<.3f&&now.lamps<.7f&&!calm;
         flockView.enabled=flies;

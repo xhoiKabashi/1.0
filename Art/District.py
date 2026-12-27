@@ -81,29 +81,11 @@ def merlon(x,y,h,w=.82,d=.78):
     block(x,y,h+.38,w,d,.78,stone,.058)
     block(x,y,h+.82,w+.106,d+.09,.175,cap,.032)
 def flag(x,y,z,w,h):
-    # A fork-tailed red standard. The two eagle silhouettes and trim follow each fold.
-    def at(u,v,delta=0):
-        return (x+u*w*.5,y+.065*cos(8*u+v*1.7)+.03*sin(u*18)-delta,z-h*v)
-    def stripe(u0,u1,v0,v1,c,offset):
-        panel([at(u0,v0,offset),at(u0,v1,offset),at(u1,v1,offset),at(u1,v0,offset)],c)
-    for i in range(24):
-        a=i/12-1;b=a+1/12
-        e=.995-.155*(1-abs(a));f=.995-.155*(1-abs(b))
-        panel([at(a,0),at(a,e),at(b,f),at(b,0)],red)
-        panel([at(a,e-.038,.012),at(a,e-.012,.012),at(b,f-.012,.012),at(b,f-.038,.012)],brass)
-        stripe(a,b,.035,.057,brass,.014)
-    for sign in [-1,1]:
-        stripe(.91*sign,.953*sign,0,.937,brass,.012)
-        emblem='241922'
-        def mark(a,b,c):
-            panel([at(sign*u,.435+v*w/h,.085) for u,v in (a,b,c)],emblem)
-        mark((0,.205),(.23,-.04),(0,-.117))
-        mark((0,.052),(.819,-.235),(.515,.105))
-        mark((.038,-.039),(.115,-.266),(.254,-.252))
-        mark((.099,-.254),(.295,-.271),(.417,-.207))
-        for j in range(4):mark((.23+j*.116,-.063),(.425+j*.124,-.16),(.54+j*.093,.178-j*.04))
-        mark((0,.067),(.04,.272),(.32,.292))
-        mark((.049,.1),(.374,.147),(.391,.207))
+    # The long banner with the eagle of Skënderbeu's shield, from Art/Flag.py; z is the height of its rod.
+    from importlib.util import module_from_spec,spec_from_file_location
+    spec=spec_from_file_location('Flag',ROOT/'Art/Flag.py');cloth=module_from_spec(spec);spec.loader.exec_module(cloth)
+    for ink,layer,shape in cloth.banner(ROOT,h/w):
+        panel([(x+u*w,y-cloth.fold(u,v)*w-.015*layer,z+v*w) for u,v in shape],ink)
     beam((x-w*.65,y,z+.02),(x+w*.65,y,z+.02),.068,brass)
     for s in [-1,1]:beam((x+s*w*.622,y,z+.02),(x+s*w*.75,y,z+.02),.135,light,.008)
 def arch(x,y,z,r,thick,depth,n=15):

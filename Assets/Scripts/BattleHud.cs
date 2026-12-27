@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 public static class BattleLayout {
     public static readonly Rect Panel=new(20,190,684,290);
     public static readonly Rect Notice=new(20,488,684,52);
-    // Who just gave a gift. Nobody's name on the wall reaches up here.
+    // Who just gave a gift. The names behind it fade while it is up.
     public static readonly Rect Gift=new(20,544,684,54);
     public static readonly Rect Pause=new(601,190,103,96);
     public static readonly Rect[] PauseToggles={new(48,354,200,88),new(260,354,200,88),new(472,354,200,88)};

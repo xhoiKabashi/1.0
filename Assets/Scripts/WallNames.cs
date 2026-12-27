@@ -8,9 +8,10 @@ public partial class Siege {
     // The order in which the places fill, row*10+column. The first is yours, above the gate, and any
     // number of people is spread over the whole castle.
     static readonly int[] wallOrder={
-        52,8,0,48,14,40,27,22,34,6,42,46,2,20,54,50,25,11,31,36,17,4,38,44,47,
-        10,30,28,7,15,23,3,5,12,13,16,24,26,32,33,35,41,43,51,53,45,1,21,18,37};
-    // A name takes at most this much of the design width: nine fit in a row, so that all fifty are
+        72,28,20,68,8,34,60,12,47,42,15,54,26,0,62,66,7,22,40,10,74,70,17,
+        45,31,2,51,56,6,37,24,14,58,64,11,67,30,4,50,48,16,27,35,13,43,23,
+        25,32,33,36,44,46,52,53,55,61,63,71,73,3,65,21,1,41,38,5,57};
+    // A name takes at most this much of the design width: nine fit in a row, so that all are
     // read at once. Yours is wider, for the crest.
     const float TagWidth=110,OwnWidth=130,TagHeight=25,MostSlide=40;
     // The name crosses the shins of its owner, clear of the heads in the row below. Your own
@@ -19,7 +20,7 @@ public partial class Siege {
     sealed class Tag{
         public Archer owner;public string text;public int size;public Vector3 foot;public float want,alpha;public Rect box;public bool shown;
     }
-    readonly List<Tag>[] tags=new List<Tag>[6];
+    readonly List<Tag>[] tags=new List<Tag>[Frame.Rows.Length];
     GUIStyle tagStyle;
     bool tagsReady,crowd;
     // Give a viewer the next free place.
@@ -41,7 +42,7 @@ public partial class Siege {
     }
 
     // ---- The four front towers belong to the top supporters. Yours is the place above the gate. -----
-    static readonly int[] towers={43,46,40,48}; // both sides of the gate, then the corners
+    static readonly int[] towers={63,66,60,68}; // both sides of the gate, then the corners
     float nextClimb;
     // Now and then one of the four best goes up, and whoever stood there takes the free place. One move
     // at a time, and a narrow lead moves nobody, so that the castle does not swarm.
@@ -77,11 +78,11 @@ public partial class Siege {
     const float wallPace=3.3f;
     // The floor of the castle between its rows: the terraces and the steps that join them.
     static float Floor(float z){
-        for(int row=0;row<5;row++){
+        for(int row=0;row<Frame.Rows.Length-1;row++){
             Vector3 a=Frame.Slot(row,2),b=Frame.Slot(row+1,2);
             if(z>=b.z)return Lerp(a.y,b.y,Clamp01((z-a.z)/(b.z-a.z)));
         }
-        return Frame.Slot(5,2).y;
+        return Frame.Slot(Frame.Rows.Length-1,2).y;
     }
     // Whoever changes his place walks there, and climbs the last step up to the tower.
     void WalkPosts(){
@@ -134,7 +135,7 @@ public partial class Siege {
         return 1+(p.litSize-1+pop)*Min(grow,fade);
     }
     // For whatever reads the live chat: a viewer comes in, or sends a gift worth this many points.
-    // Join returns false when all fifty places are taken.
+    // Join returns false when every place is taken.
     Archer Viewer(string name)=>posts.Find(p=>string.Equals(p.name,name,System.StringComparison.OrdinalIgnoreCase));
     public bool Join(string name){
         var p=Viewer(name);
@@ -196,7 +197,7 @@ public partial class Siege {
     }
     void LayTags(){
         tagStyle??=new GUIStyle{font=body,alignment=TextAnchor.MiddleCenter,clipping=TextClipping.Overflow,richText=false,wordWrap=false};
-        for(int row=0;row<6;row++){
+        for(int row=0;row<Frame.Rows.Length;row++){
             var line=tags[row]??=new List<Tag>();
             var before=line.ToArray();line.Clear();
             foreach(var p in posts)if(p.row==row){
@@ -209,17 +210,21 @@ public partial class Siege {
         }
         tagsReady=true;tagsStood=false;
     }
-    // Nothing of a name may lie under these.
-    static readonly Rect[] taken={BattleLayout.Panel,BattleLayout.Notice,BattleLayout.Gift};
+    // Nothing of a name may lie under the panel, nor under the two strips below it while they are up:
+    // the names on the back wall step aside for a message, those on the step below it for a gift.
+    bool NoticeUp=>hudStripKey.Length>0||great!=null&&great.t>greatSpotShown;
+    bool GiftUp=>presents.Count>0;
+    bool Covered(Rect box)=>BattleLayout.Panel.Overlaps(box)||NoticeUp&&BattleLayout.Notice.Overlaps(box)||GiftUp&&BattleLayout.Gift.Overlaps(box);
+    bool noticeWas,giftWas;
     readonly List<Tag> inside=new(),order=new();
     Vector3 tagsEye;Quaternion tagsView;float tagsLens,tagsAt;bool tagsStood;
-    // The names go with the camera. In the whole view all fifty have room; close to the gate those that
+    // The names go with the camera. In the whole view all have room; close to the gate those that
     // would leave the clear area, or lie on another name, fade away.
     void PlaceTags(){
         var c=world.camera;var eye=c.transform.position;var view=c.transform.rotation;
-        if(!tagsStood||eye!=tagsEye||Abs(Quaternion.Dot(view,tagsView))<.9999999f||c.fieldOfView!=tagsLens){
+        if(!tagsStood||eye!=tagsEye||Abs(Quaternion.Dot(view,tagsView))<.9999999f||c.fieldOfView!=tagsLens||noticeWas!=NoticeUp||giftWas!=GiftUp){
             bool still=!tagsStood;
-            tagsStood=true;tagsEye=eye;tagsView=view;tagsLens=c.fieldOfView;
+            tagsStood=true;tagsEye=eye;tagsView=view;tagsLens=c.fieldOfView;noticeWas=NoticeUp;giftWas=GiftUp;
             var clear=BattleLayout.Clear;order.Clear();
             foreach(var line in tags){
                 inside.Clear();
@@ -232,7 +237,7 @@ public partial class Siege {
                 Spread(inside);order.AddRange(inside);
             }
             // Yours first, then the towers, then the front rows.
-            int Rank(Tag t)=>t.owner==posts[0]?0:t.owner.star?1:7-t.owner.row;
+            int Rank(Tag t)=>t.owner==posts[0]?0:t.owner.star?1:Frame.Rows.Length+1-t.owner.row;
             for(int i=1;i<order.Count;i++){
                 var t=order[i];int j=i;
                 for(;j>0&&Rank(order[j-1])>Rank(t);j--)order[j]=order[j-1];
@@ -240,9 +245,7 @@ public partial class Siege {
             }
             for(int i=0;i<order.Count;i++){
                 var t=order[i];
-                t.shown=t.box.yMin>=clear.yMin&&t.box.yMax<=clear.yMax&&Abs(t.box.center.x-t.want)<=MostSlide;
-                foreach(var r in taken)t.shown&=!r.Overlaps(t.box);
-                foreach(var r in BattleLayout.Masks)t.shown&=!r.Overlaps(t.box);
+                t.shown=t.box.yMin>=clear.yMin&&t.box.yMax<=clear.yMax&&Abs(t.box.center.x-t.want)<=MostSlide&&!Covered(t.box);
                 for(int j=0;j<i&&t.shown;j++)t.shown=!order[j].shown||!order[j].box.Overlaps(t.box);
             }
             if(still&&hudNow-tagsAt>1)foreach(var t in order)t.alpha=t.shown?1:0;
@@ -256,7 +259,7 @@ public partial class Siege {
         PlaceTags();
         big.Clear();
         foreach(var row in tags)foreach(var t in row)if(t.alpha>.01f&&Swell(t.owner)>1.01f)big.Add((t,Swollen(t)));
-        for(int row=0;row<6;row++)foreach(var t in tags[row]){
+        for(int row=0;row<Frame.Rows.Length;row++)foreach(var t in tags[row]){
             float alpha=t.alpha;
             // The small ones step back where a big one lies over them.
             foreach(var (other,box) in big)if(other==t)alpha=0;else if(box.Overlaps(t.box))alpha*=.30f;
@@ -274,7 +277,9 @@ public partial class Siege {
         float room=(t.owner==posts[0]?CrestRoom:t.owner.star?StarRoom:0)*k;
         float w=Min(420,tagStyle.CalcSize(new GUIContent(Plain(t.owner.name))).x+14*k+room),h=TagHeight*k;
         var clear=BattleLayout.Clear;
-        return new Rect(Clamp(t.box.center.x-w/2,clear.xMin+2,clear.xMax-2-w),t.box.center.y-h/2,w,h);
+        var box=new Rect(Clamp(t.box.center.x-w/2,clear.xMin+2,clear.xMax-2-w),t.box.center.y-h/2,w,h);
+        if(box.Overlaps(BattleLayout.Panel))box.y=BattleLayout.Panel.yMax+2;
+        return box;
     }
     void DrawTag(Tag t,Rect box,string text,float k,float alpha){
         bool own=t.owner==posts[0],star=!own&&t.owner.star,loud=k>1.01f&&t.owner.lit>Lit.Shot;
@@ -304,14 +309,13 @@ public partial class Siege {
     void CheckTags(){
         int shown=0;var clear=BattleLayout.Clear;
         if(!tagsReady){Debug.LogError("Wall names regression: not drawn");return;}
-        for(int row=0;row<6;row++){
+        for(int row=0;row<Frame.Rows.Length;row++){
             var line=tags[row];
             for(int i=0;i<line.Count;i++){
                 var a=line[i];shown++;
                 if(a.text.Length==0||a.box.width<=0)Debug.LogError("Wall names regression: empty name");
-                if(!a.shown||a.box.xMin<clear.xMin||a.box.xMax>clear.xMax||a.box.yMin<BattleLayout.Notice.yMax||a.box.yMax>clear.yMax)
+                if(a.shown==Covered(a.box)||a.box.xMin<clear.xMin||a.box.xMax>clear.xMax||BattleLayout.Panel.Overlaps(a.box)||a.box.yMax>clear.yMax)
                     Debug.LogError("Wall names regression: outside the clear area "+a.text+" "+a.box);
-                foreach(var mask in BattleLayout.Masks)if(mask.Overlaps(a.box))Debug.LogError("Wall names regression: covered "+a.text);
                 foreach(var other in tags)foreach(var b in other)if(b!=a&&b.box.Overlaps(a.box))
                     Debug.LogError("Wall names regression: overlap "+a.text+" / "+b.text);
             }

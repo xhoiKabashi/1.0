@@ -1,5 +1,5 @@
 """The engines of the great attacks, the ram of wave 14 and the siege tower of wave 21, and what the castle
-gains as it holds out (Rise0 to Rise4, one after waves 3, 7, 11, 15 and 19).
+gains as it holds out (Rise0 to Rise2, one after waves 3, 7 and 15).
 
 python3 Art/Works.py         (from the project root; needs neither Blender nor packages)
 
@@ -10,6 +10,8 @@ match Assets/Scripts/Engine.cs, which moves them and puts the crew in their plac
 import random, struct
 from math import cos, pi, sin
 from pathlib import Path
+
+import Flag
 
 random.seed(21)
 parts = []
@@ -258,7 +260,7 @@ wheel('TowerWheel', .80, .36)
 
 
 # ---- The castle grows -------------------------------------------------------------------------------
-# The places are those of Castle.py and District.py: the wooden galleries, the long roof, the arch, the posts
+# The places are those of Castle.py and District.py: the wooden galleries, the back wall, the arch, the posts
 # of the bridge, the turrets of the keep. Nothing here may stand in front of the archers.
 RED, DEEP, TILE, WHITE = (200, 34, 38), (138, 20, 30), (176, 72, 48), (238, 232, 218)
 BRIGHT = (246, 200, 104)
@@ -268,103 +270,29 @@ def ball(at, r, ink, n=10, squash=1.):
     pole([(add(at, (0, squash * r * sin(a), 0)), max(.004, r * cos(a))) for a in (-1.5, -.9, -.3, .3, .9, 1.5)], ink, n)
 
 
-def banner(x, top, z, w, h, turn=0.):
-    """A long red cloth with gold borders and a black eagle, on a gilded rod; turn is its slope round a tower."""
-    c, q = cos(turn), sin(turn)
-    P = lambda u, y, out=0.: (x + u * c - out * q, y, z - u * q - out * c)
-    pole([(P(-w * .66, top), .05), (P(w * .66, top), .05)], BRIGHT, 8)
-    for s in (-1, 1): ball(P(s * w * .68, top), .09, BRIGHT, 8)
-    n, m = 8, 10
-    def cloth(u, v):
-        tip = .16 * h * (1 - abs(u) * 2) if v > .999 else 0
-        return P(u * w, top - .04 - v * h * .86 - tip, .05 + .045 * sin(u * 9 + 1) * (.3 + v) + .05 * v)
-    for i in range(n):
-        for j in range(m):
-            u0, u1, v0, v1 = i / n - .5, (i + 1) / n - .5, j / m, (j + 1) / m
-            edge = i in (0, n - 1) or j == m - 1
-            k = len(verts)
-            verts.extend((cloth(u0, v1), cloth(u0, v0), cloth(u1, v0), cloth(u1, v1)))
-            face([k, k + 1, k + 2, k + 3], BRIGHT if edge else shade(RED, 1.08 if i % 2 else .92))
-    crest(P(0, top - h * .42, .17), w * .36, .03, (30, 22, 26), turn)
+def banner(x, top, z, w, h):
+    """The long banner with the eagle of Skënderbeu's shield, from Art/Flag.py, on a gilded rod."""
+    pole([((x - w * .62, top, z), .055), ((x + w * .62, top, z), .055)], BRIGHT, 8)
+    for s in (-1, 1): ball((x + s * w * .64, top, z), .10, BRIGHT, 8)
+    known = {}
+    for ink, layer, shape in Flag.banner(Path(__file__).resolve().parents[1], h / w):
+        for u, v in shape:
+            if (layer, u, v) not in known:
+                known[layer, u, v] = len(verts)
+                verts.append((x + u * w, top + v * w, z - Flag.fold(u, v) * w - .015 * layer))
+        face([known[layer, u, v] for u, v in shape[::-1]], ink)
 
 
-def outline():
-    """Half of the double eagle, from Assets/Scripts/Emblem.cs."""
-    text = (Path(__file__).resolve().parents[1] / 'Assets/Scripts/Emblem.cs').read_text(encoding='utf-8')
-    row = [int(q) for q in text.split('half={')[1].split('}')[0].replace('\n', ' ').split(',')]
-    return [(row[i] / 1000, row[i + 1] / 1000) for i in range(0, len(row), 2)]
-
-
-def ears(points):
-    """Triangles of a simple polygon, by cutting ears."""
-    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, points[1:] + points[:1]))
-    left, out = list(range(len(points))), []
-    if area < 0: left.reverse()
-    turn = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-    while len(left) > 3:
-        for i in range(len(left)):
-            a, b, c = left[i - 1], left[i], left[(i + 1) % len(left)]
-            A, B, C = points[a], points[b], points[c]
-            if turn(A, B, C) <= 0: continue
-            if any(turn(A, B, points[q]) >= 0 and turn(B, C, points[q]) >= 0 and turn(C, A, points[q]) >= 0
-                   for q in left if q not in (a, b, c) and points[q] not in (A, B, C)): continue
-            out.append((a, b, c)); left.pop(i); break
-        else: left.pop(0)
-    return out + [tuple(left)]
-
-
-HALF_EAGLE = outline()
-CUTS = ears(HALF_EAGLE)
-
-
-def crest(at, r, thick, ink, turn=0., lit=None):
-    """The double eagle, r high from its middle, raised thick from the wall; it looks towards -z."""
-    c, q = cos(turn), sin(turn)
-    for s in (1, -1):
-        n, k = len(verts), len(HALF_EAGLE)
-        for out in (thick, 0):
-            for x, y in HALF_EAGLE:
-                u = x * r * s
-                verts.append((at[0] + u * c - out * q, at[1] + y * r, at[2] - u * q - out * c))
-        for t in CUTS:
-            t = t if s < 0 else t[::-1]
-            face([n + i for i in t], ink)
-        for i in range(k):
-            j = (i + 1) % k
-            e = [n + i, n + j, n + k + j, n + k + i]
-            face(e if s > 0 else e[::-1], shade(ink, .72))
-            face((e if s < 0 else e[::-1]), shade(ink, .72))
-
-
-# 1. Round shields along both galleries and long banners on the walls below them.
+# 1. A long banner on the wall below each wooden gallery.
 start('Rise0')
-for x0, x1 in ((-12.2, -5.4), (7.1, 11.9)):
-    k = round((x1 - x0) / .92)
-    for i in range(k + 1):
-        x = x0 + (x1 - x0) * i / k
-        ink, rim = ((RED, BRIGHT), ((38, 34, 42), RED), (BRIGHT, DEEP))[i % 3]
-        pole([((x, 5.26, -1.27), .40), ((x, 5.26, -1.36), .39), ((x, 5.26, -1.40), .30), ((x, 5.26, -1.45), .12)], ink, 18, {0: rim, 1: rim})
-        pole([((x, 5.26, -1.43), .12), ((x, 5.26, -1.54), .05)], BRIGHT, 10)
-for x in (-9.95, -7.75, 8.55, 11.15): banner(x, 4.15, -.98, 1.05, 2.5)
+for x in (-9.0, 10.66): banner(x, 4.15, -1.02, 1.0, 2.0)
 
-# 2. The long roof is whole again, its ridge gilded, and so is the arch over the gate.
+# 2. Gilded balls on the parapet of the back wall, and a gilded arch over the gate.
 start('Rise1')
-low, high = (10.10, 13.86), (11.90, 17.02)
-rows = 9
-for j in range(rows):
-    x = -12.02 - .22 * (j % 2)
-    y0, z0 = (low[i] + (high[i] - low[i]) * j / rows for i in (0, 1))
-    y1, z1 = (low[i] + (high[i] - low[i]) * (j + 1.25) / rows for i in (0, 1))
-    while x < 12:
-        w = .62
-        a, b = max(-12.05, x), min(12.05, x + w - .03)
-        if b > a: slab([(a, y0 + .20, z0), (a, y1 + .13, z1), (b, y1 + .13, z1), (b, y0 + .20, z0)], .08, some(TILE, .84, 1.12))
-        x += w
-bar((-12.15, 12.06, 17.0), (12.15, 12.06, 17.0), .26, .20, BRIGHT)
-bar((-12.1, 10.16, 13.76), (12.1, 10.16, 13.76), .12, .16, BRIGHT)
-for i in range(9):
-    x = -12 + i * 3
-    ball((x, 12.32, 17.0), .20, BRIGHT); pole([((x, 12.4, 17), .08), ((x, 12.95, 17), .01)], BRIGHT, 6)
+for i in range(11):                                                                         # one on every merlon of Castle.py
+    x = -11 + (i + .5) * 15.5 / 11
+    bar((x - .30, 10.03, 18.52), (x + .30, 10.03, 18.52), .12, .50, BRIGHT)
+    ball((x, 10.24, 18.52), .17, BRIGHT); pole([((x, 10.34, 18.52), .06), ((x, 10.70, 18.52), .01)], BRIGHT, 6)
 for i in range(18):                                                                         # the arch
     a, b = pi * i / 18, pi * (i + 1) / 18
     for r, w, ink in ((2.52, .17, BRIGHT), (2.10, .10, GOLD)):
@@ -373,26 +301,8 @@ for i in range(18):                                                             
 for s in (-1, 1):
     for r, w, ink in ((2.60, .17, BRIGHT), (2.15, .10, GOLD)): bar((.83 + s * r, .1, -.72), (.83 + s * r, 2.36, -.72), w, .14, ink)
 
-# 3. Two eagles on pillars, on either side of the bridge.
+# 3. Red spires on the four turrets of the keep.
 start('Rise2')
-for x in (-3.72, 5.38):
-    z = -2.45
-    bar((x, -.9, z), (x, .25, z), .84, .84, (150, 142, 130)); bar((x, .25, z), (x, 1.75, z), .62, .62, (206, 198, 182))
-    bar((x, .42, z), (x, .56, z), .70, .70, BRIGHT); bar((x, 1.75, z), (x, 1.95, z), .82, .82, (222, 214, 198)); bar((x, 1.60, z), (x, 1.70, z), .70, .70, BRIGHT)
-    s = 1 if x < 0 else -1                                                                  # they look at the road between them
-    y = 1.95
-    pole([((x, y, z), .16), ((x, y + .25, z - .02), .29), ((x + s * .02, y + .62, z - .05), .33), ((x + s * .05, y + .98, z - .08), .22), ((x + s * .08, y + 1.18, z - .10), .17), ((x + s * .13, y + 1.36, z - .13), .17), ((x + s * .17, y + 1.48, z - .15), .08)], BRIGHT, 12)
-    pole([((x + s * .24, y + 1.36, z - .20), .09), ((x + s * .40, y + 1.30, z - .28), .05), ((x + s * .43, y + 1.20, z - .29), .01)], (238, 160, 60), 6)
-    for w in (-1, 1):
-        for k in range(6):                                                                  # half-open wings, feather by feather
-            a = .35 + k * .24
-            root_, tip = (x + w * .22, y + .92 - k * .07, z + .06), (x + w * (.42 + .62 * cos(a * .8) + .05 * k), y + 1.72 - .29 * k, z + .22 - .03 * k)
-            d = unit(sub(tip, root_)); side = unit(cross(d, (0, 0, 1)))
-            q = [add(root_, side, .09), add(tip, side, .07), add(tip, d, .16), add(tip, side, -.07), add(root_, side, -.09)]
-            slab(q if cross(sub(q[1], q[0]), sub(q[2], q[0]))[2] < 0 else q[::-1], .05, shade(BRIGHT, 1.06 - .07 * k))
-
-# 4. Red spires on the four turrets of the keep, and banners on the outer towers.
-start('Rise3')
 for x in (5.56, 11.67):
     for z in (20.0, 26.73):
         y, n = 19.05, 12
@@ -402,25 +312,6 @@ for x in (5.56, 11.67):
                 slab([(x + r0 * cos(a), y + h0, z + r0 * sin(a)), (x + r1 * cos(a), y + h1, z + r1 * sin(a)), (x + r1 * cos(b), y + h1, z + r1 * sin(b)), (x + r0 * cos(b), y + h0, z + r0 * sin(b))], .06, some(RED if j % 2 == 0 else shade(RED, .86), .93, 1.05))
             pole([((x, y + h0 - .05, z), r0 + .04), ((x, y + h0 + .07, z), r0 + .02)], BRIGHT, n)
         ball((x, y + 3.05, z), .18, BRIGHT); pole([((x, y + 3.15, z), .06), ((x, y + 3.9, z), .01)], BRIGHT, 6)
-for x, turn in ((-13.72, .42), (13.72, -.42)): banner(x, 5.35, -1.32, 1.25, 3.9, turn)
-
-# 5. The golden double eagle over the gate, in a wreath, with a lantern on each side.
-start('Rise4')
-pole([((.83, 5.66, -.80), 1.36), ((.83, 5.66, -.92), 1.36), ((.83, 5.66, -.98), 1.24), ((.83, 5.66, -.95), 1.20)], DEEP, 32, {0: BRIGHT, 1: BRIGHT, 2: DEEP})
-crest((.83, 5.66, -.97), 1.08, .12, BRIGHT)
-for k in range(26):
-    a = -pi * .92 + k * (pi * .84) / 25
-    p = (.83 + 1.48 * cos(a), 5.66 + 1.48 * sin(a), -.92)
-    d = (-sin(a), cos(a), 0) if cos(a) > 0 else (sin(a), -cos(a), 0)
-    pole([(p, .03), (add(p, d, .14), .085), (add(p, d, .32), .01)], (86, 132, 58) if k % 2 else (112, 156, 70), 6)
-ball((.83, 4.16, -1.02), .16, RED)
-
-
-# The pole of the flags that go up when the match is won; the cloth is woven in Splendour.cs.
-start('FlagPole')
-pole([((0, 0, 0), .10), ((0, 5.6, 0), .07)], OLD, 8)
-ball((0, 5.68, 0), .15, BRIGHT); pole([((0, 5.75, 0), .06), ((0, 6.2, 0), .01)], BRIGHT, 6)
-
 
 def write(path):
     with path.open('wb') as f:

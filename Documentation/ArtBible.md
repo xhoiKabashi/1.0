@@ -54,8 +54,8 @@ see [SoftLight.html](../Review/SoftLight.html). The earlier production page is k
   ridges. The wall of archers and the gatehouse are the two anchors of every battle frame.
 - **Moment.** A disciplined blue assault against the crimson Albanian defenders. The player fires
   from the wall; Skënderbeu and the five lancers arrive as rewards. Heraldry is the double-headed
-  eagle: fork-tailed red standards with a black eagle, brass trim and a hammered bronze finial
-  (`Art/District.py` `flag()`, `Art/Legends.py` `Standard`).
+  eagle: long fork-tailed red banners with a thin gold hem and the black eagle of Skënderbeu's
+  shield (`Art/Flag.py` `banner()`). Four at most: two at the gate, one on each wall. No other flags.
 - **References, not copies.** Skënderbeu is an original 3D interpretation: the profile and grey
   beard draw on the Uffizi portrait reproduction, the steel skull/six rosettes/riveted band/gilded
   goat on the Kunsthistorisches Museum helmet, the crimson mantle and dark mail on the supplied
@@ -335,8 +335,8 @@ callout; keep the plume in frame and the feet on the road.
 - **Current.** `Frame.At(570, 1221)`; two oak leaves (`DoorWest`, `DoorEast`) swing ±98°; jamb
   `#1C1622`; iron straps `#39202A`/`#211622` with `#ECA53E` studs and ring knocker; coursed
   limestone surround with a carved arch (`Masonry`: `#C2A677`, `#6B5B4A`, `#453738`, studs
-  `#96713D`), ivy `#3D4624`–`#656532`; flanked by two fork-tailed red standards (`#C9232D` cloth,
-  eagle `#241922`, brass `#EFAD42` trim, light `#F9DD98`) and two torch hazes at ±3.014 m.
+  `#96713D`), ivy `#3D4624`–`#656532`; flanked by two long fork-tailed red banners (`#CE1820` cloth,
+  eagle `#1A1116`, brass `#EFAD42` trim, light `#F9DD98`) and two torch hazes at ±3.014 m.
 - **States.** `Fracture` appears when the closed gate is at ≤60% health, `Breach` at ≤25%. Each gate
   strike shudders the door ±18 px at 98 rad/s decaying over 0.2 s. During a charge the leaves open
   as the lead goes −6→−2 m and close at 22→26 m, then return to closed.
@@ -354,7 +354,7 @@ callout; keep the plume in frame and the feet on the road.
 ### 5.1 Composition
 
 - **Canvas and camera.** 1080×1920 design; battle camera in perspective with a long lens: 22°, pitch 25°,
-  127 m from the gate (`main` in the Direction asset), so that all fifty names fit between the panel and the chat.
+  127 m from the gate (`main` in the Direction asset), so that all 67 names fit between the panel and the chat.
   `Frame` is the map the scene was laid out on: 36 px per world metre in x,
   18 px per metre along road z, 31.18 px per metre of height. The wall runs across mid-screen, the
   town, keep and ridges stack above it, the road sweeps up from bottom-left to the gate, and
