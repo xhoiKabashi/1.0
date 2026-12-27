@@ -21,18 +21,18 @@ MonoBehaviour:
     distance: 127
   fight:
     at: {x: 0.8, y: 0, z: 0}
-    screen: {x: 550, y: 985}
+    screen: {x: 550, y: 1020}
     pitch: 21
     yaw: -8
     lens: 30
-    distance: 68
+    distance: 84
   giant:
     at: {x: 0.8, y: 0, z: 0}
-    screen: {x: 560, y: 1010}
+    screen: {x: 560, y: 1035}
     pitch: 20
     yaw: -7
     lens: 27
-    distance: 86
+    distance: 102
   useFight: 1
   fightEnemies: 3
   fightReach: 12

@@ -34,9 +34,9 @@ public sealed class Direction:ScriptableObject {
     [Tooltip("The whole castle with all fifty names, and the road.")]
     public View main=new(){at=new Vector3(.8f,0,0),screen=new Vector2(560,1090),pitch=25,yaw=0,lens=22,distance=127};
     [Tooltip("Close on the gate while the enemy stands before it.")]
-    public View fight=new(){at=new Vector3(.8f,0,0),screen=new Vector2(550,985),pitch=21,yaw=-8,lens=30,distance=68};
+    public View fight=new(){at=new Vector3(.8f,0,0),screen=new Vector2(550,1020),pitch=21,yaw=-8,lens=30,distance=84};
     [Tooltip("The same moment with a great enemy, who has to fit under the panel.")]
-    public View giant=new(){at=new Vector3(.8f,0,0),screen=new Vector2(560,1010),pitch=20,yaw=-7,lens=27,distance=86};
+    public View giant=new(){at=new Vector3(.8f,0,0),screen=new Vector2(560,1035),pitch=20,yaw=-7,lens=27,distance=102};
     [Tooltip("Off: the camera stays on the whole castle all the time.")] public bool useFight=true;
     [Tooltip("So many enemies must be near the gate before the camera moves in. A boss is enough alone.")] [Min(1)] public int fightEnemies=3;
     [Tooltip("Near the gate means nearer than this, in metres of road.")] public float fightReach=12;
