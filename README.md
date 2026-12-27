@@ -132,7 +132,9 @@ The combat panel occupies x 20–704 and y 190–480 in the 1080 × 1920 design.
 
 The solo preview occupies 42 of the 50 places with one local player and 41 simulated allies. Manual orders contribute 10 points times the scene's Credit Scale, currently 10 for testing. Set it to 1 for the reference rate. Every third wave includes a commander.
 
-Heroes and the hound come one after another, six seconds apart, so a big gift shows every one of them. A second call for somebody who is already waiting gives him four more seconds, eight at most. From 110,000 points on, Isa, Skënderbeu and Adem take turns every 15,000 points. An arrow whose target has already fallen drops to the ground there and stands for a moment.
+Heroes and the hound come one after another, six seconds apart, so a big gift shows every one of them. A second call for somebody who is already waiting gives him four more seconds, eight at most. From 110,000 points on, Isa, Skënderbeu and Adem take turns every 15,000 points. An arrow whose target has already fallen drops to the ground there and stays in the road.
+
+Every arrow upgrade looks different (`Arrows.cs`): wood, silver with glints, gold that sheds dust and strikes with a ring, blood that drips, fire with smoke and embers, black arrows wound in violet, and musket balls with a flash and powder smoke. Each has its own glow at the bow, trail and hit, and spent arrows keep their colours. When the castle earns a new kind, one of them rises above every archer in a wave from the middle of the wall. Damage and flight times do not depend on any of this. Reduced motion shows fewer sparks and no flicker.
 
 The difficulty curve is `Toughness`, `Fury` and `Pause` in **Assets/Scripts/Army.cs**. It was set by running the scripts outside Unity with fire held and Credit Scale 10: about 6 minutes without gifts, 10 with 500 points every ten seconds, 15 with 500 every five seconds and 17 with 500 every two seconds.
 

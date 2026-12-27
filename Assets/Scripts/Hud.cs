@@ -322,27 +322,6 @@ public partial class Siege{
     readonly List<Rect> damageLabels=new();
     void Effects(){
         ChargeEffects();
-        foreach(var arrow in arrows){
-            if(arrow.rifle!=null)continue; // bullets have tracers of their own
-            float u=(clock-arrow.start)/arrow.time;
-            if(u<0)continue;
-            if(u>1){
-                // It missed: it stands in the ground for a moment and fades.
-                float age=clock-arrow.start-arrow.time;
-                if(arrow.lost<0||age>stuckTime)continue;
-                var back=arrow.origin-arrow.ground;back.y=0;
-                var tip=OnScreen(arrow.ground);var nock=OnScreen(arrow.ground+back.normalized*.55f+Vector3.up*1.15f);
-                float left=Clamp01((stuckTime-age)*2);
-                Color shaft=Hex("8F4B16"),core=Hex("FFEA91");shaft.a=core.a=left;
-                Line(nock,tip,6,shaft);Line(nock,tip,3,core);
-                continue;
-            }
-            var end=arrow.End(u);
-            Vector2 Curve(float t)=>OnScreen(Vector3.LerpUnclamped(arrow.origin,end,t)+Vector3.up*(11*t*(1-t)));
-            var a=Curve(Max(0,u-.125f));var b=Curve(u);
-            Line(Curve(Max(0,u-.23f)),a,3,new Color(1,.86f,.46f,.63f));
-            Line(a,b,7,Hex("8F4B16"));Line(a,b,4,Hex("FFEA91"));Gem(b.x,b.y,12,white);
-        }
         damageLabels.Clear();
         foreach(var p in pops){
             float t=(clock-p.at)/.58f;if(t>1)continue;

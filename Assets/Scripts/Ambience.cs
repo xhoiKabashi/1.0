@@ -16,6 +16,7 @@ public sealed partial class Valley {
         plume.renderQueue=2690;
         return plume;
     }
+    public Material Soft=>PlumeMaterial();
     ParticleSystem Motes(string name,int max,float rate,float sizeMin,float sizeMax,
                          float lifeMin,float lifeMax,Color tint,Vector3 box,float rise,float noiseStrength){
         var go=new GameObject(name);

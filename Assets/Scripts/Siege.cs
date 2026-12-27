@@ -35,8 +35,9 @@ public partial class Siege:MonoBehaviour {
     class Arrow{
         public Fighter f;public Archer archer;public Rifle rifle;
         public Vector3 origin;
-        public float start,time;
-        public int dmg;
+        public float start,time,arc=2.75f; // arc is how high it climbs above the straight line
+        public int dmg,seed;
+        public Barb barb;
         // Where it is heading, and the ground below. Once its target has fallen, 'lost' is the share of
         // the flight already behind it: the arrow drops on to the ground there instead of vanishing.
         public Vector3 to,ground;
@@ -191,7 +192,7 @@ public partial class Siege:MonoBehaviour {
     void Clear(){
         EndCast(false);followUntil=0;RetireQeni();
         foreach(var e in army)Destroy(e.a.root.gameObject);
-        ClearRuins();calls.Clear();squadDue=false;army.Clear();arrows.Clear();pops.Clear();ClearBombs();RetireSquad();RetireEagle();
+        ClearRuins();calls.Clear();squadDue=false;army.Clear();arrows.Clear();quiver?.Clear();gainedAt=-9;pops.Clear();ClearBombs();RetireSquad();RetireEagle();
         RetireMarksman();
     }
     void ResetMatch(bool preview=false){
@@ -244,7 +245,7 @@ public partial class Siege:MonoBehaviour {
     }
     void Say(string text,float seconds=2){notice=text;noticeUntil=clock+seconds;}
     void Award(int amount){
-        int old=points,oldHp=hp;points+=amount;
+        int old=points,oldHp=hp,oldTier=tier;points+=amount;
         for(int at=(old/2500+1)*2500;at<=points;at+=2500){
             int i=Array.IndexOf(upgrades,at);
             HudReward(Reward(at));Play(AudioCue.Bell);
@@ -268,6 +269,7 @@ public partial class Siege:MonoBehaviour {
                 if(at>=110000&&(at-110000)%15000==0)hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));
             }
         }
+        Better(oldTier);
         if(hp!=oldHp)HudGateHit(oldHp,hp);
     }
     // Heroes and the hound wait for each other, so that a big gift shows every one of them. A call for
@@ -323,15 +325,16 @@ public partial class Siege:MonoBehaviour {
         for(int j=0;j<(manual?3:1);j++){
             var e=Target(j);
             if(e==null)continue;
-            Loose(new Arrow{archer=p,f=e,origin=p.a.root.position+Vector3.up*1.17f,start=clock+.22f+j*.035f,time=tier>=11?.12f:.31f+.007f*(route.length-e.t),dmg=RoundToInt(Damage(tier,e.total,e.boss)*Ward(e))});
+            var barb=BarbOf(tier);
+            Loose(new Arrow{archer=p,f=e,barb=barb,arc=barb==Barb.Ball?0:2.75f,seed=shots++%997,origin=p.a.root.position+Vector3.up*(barb==Barb.Ball?1.7f:1.17f),start=clock+.22f+j*.035f,time=tier>=11?.12f:.31f+.007f*(route.length-e.t),dmg=RoundToInt(Damage(tier,e.total,e.boss)*Ward(e))});
         }
     }
+    int shots;
     void Loose(Arrow a){Follow(a);arrows.Add(a);}
     void Follow(Arrow a){
         a.to=a.f.At(1.94f);var p=a.f.position;
         a.ground=new Vector3(p.x,world.Ground(p.x,p.z)+.05f,p.z);
     }
-    const float stuckTime=1.6f; // an arrow stands in the ground this long
     void Volley(){
         for(int i=arrows.Count-1;i>=0;i--){
             var a=arrows[i];
@@ -340,11 +343,14 @@ public partial class Siege:MonoBehaviour {
                 else a.lost=Clamp((clock-a.start)/a.time,0,.8f);
             }
             if(a.rifle!=null)Crack(a);
-            else if(clock-dt<a.start&&clock>=a.start)Play(AudioCue.BowRelease,.8f);
+            else if(clock-dt<a.start&&clock>=a.start){
+                Play(AudioCue.BowRelease,.8f);
+                if(a.barb==Barb.Ball)quiver?.Muzzle(a.origin+(a.to-a.origin).normalized*1.1f,a.to,clock,a.seed);
+            }
             if(clock<a.start+a.time)continue;
+            Struck(a);
             if(a.lost<0)Hit(a.f,a.dmg,a.archer);
-            else if(a.rifle==null&&clock-dt<a.start+a.time+stuckTime&&clock>=a.start+a.time+stuckTime)world.StickArrow(a.ground,a.ground-a.origin);
-            else if(a.rifle==null&&clock<a.start+a.time+stuckTime)continue;
+            else if(a.rifle==null&&a.barb!=Barb.Ball)world.StickArrow(a.ground,a.ground-a.origin,a.barb);
             arrows.RemoveAt(i);
         }
     }
@@ -578,6 +584,7 @@ public partial class Siege:MonoBehaviour {
         float alive=clock+(CastHolds?castTime:0);
         wake?.Draw(clock,world.camera,stage,stage<0?0:stepTime/duration[stage],
             mark+Vector3.up*(2.61f*heroGrowth+elevation));
+        DrawArrows();
         foreach(var e in army){
             e.a.Pose(e.phase,e.step,Act(e),e.hit/.23f,alive);
             if(e.a.flag){
