@@ -1,26 +1,28 @@
 """The castle, for Art/District.py, which runs this file with its own helpers in scope. It follows the
 castle sheet: a gatehouse with two round towers behind a moat, corner towers, curtain walls round a
-paved courtyard, a covered timber gallery and a great keep with corner turrets.
+paved courtyard, a terrace, a high back wall and a great keep with corner turrets.
 
-Fifty people stand in it, each at a fixed place: on the towers and walls, in the courtyard, on the
-terrace and in the gallery. The places are in Frame (Valley.cs) and the same numbers are here in
+Sixty-seven people stand in it, each at a fixed place: on the towers and walls, in the courtyard, on
+the terrace, on the gallery and the step above it, and on top of the back wall. The places are in Frame (Valley.cs) and the same numbers are here in
 PLACES, so change both. The battle camera looks north and 30 degrees down: a thing h high hides what stands
-up to 1.7 h behind it, so nothing tall stands in front of a place. The front galleries have no roof
+up to 1.7 h behind it, so nothing tall stands in front of a place. The castle has no roof over anybody
 for that reason, and the keep stands to the right of the battle panel.
 
 The group names are the ones the saved Unity scene knows; a new name would not appear there without
 rebuilding the scene."""
 hand=random.Random(1443)
 gate=30/36
-WALK,DECK,YARD,SIDE,TERRACE,GALLERY=5.12,6.86,4.2,6.4,5.6,6.7
-# Design-space x of everybody in the six rows from the back to the front, as in Frame.Columns.
+WALK,DECK,YARD,SIDE,TERRACE,GALLERY,STEP,WALL=5.12,6.86,4.2,6.4,5.6,6.7,7.9,9.1
+# Design-space x of everybody in the eight rows from the back to the front, as in Frame.Columns.
 PLACES=[[86,184,297,411,524,638,751,865,994],
+        [128,241,354,468,581,695,808,921],
+        [86,184,297,411,524,638,751,865,994],
         [86,216,329,443,556,670,783,897,994],
         [86,184,297,411,524,638,751,865,994],
         [86,216,329,443,556,670,783,897,994],
         [86,196,304,414,522,632,746,862,994],
         [200,306,518,622,857]]
-FEET=[629,691,754,816,879,941]
+FEET=[504,567,629,691,754,816,879,941]
 def across(px):return (px-540)/36
 def deep(row,h):return (1109-FEET[row]-31.176915*h)/18
 wallstone=['d5b994','cfb48e','dabf9b','c9ad87']
@@ -148,7 +150,7 @@ for k in range(6):
     w=(2*G-2.6)/6;block(gate+(k-2.5)*w,.86,WALK-.05,w-.03,1.9,.10,tint(wallstone,.03),.015)
 # Machicolation over the arch.
 for k in range(9):block(gate+(k-4)*.66,-.32,4.93,.22,.55,.30,tint('b89d79'),.04)
-crenel(gate-G+1.35,gate+G-1.35,-.42,WALK-.06,1.0,.60,[across(v) for v in PLACES[5]])
+crenel(gate-G+1.35,gate+G-1.35,-.42,WALK-.06,1.0,.60,[across(v) for v in PLACES[7]])
 # The portcullis is drawn up. Isa and Adem come through 4.3 tall and the arch is 4.4 high, so the
 # middle stays open and only the side teeth show, short enough for riders with their lances.
 for k in (-4,-3,-2,2,3,4):
@@ -226,7 +228,7 @@ block(0,15.2,3.4,23.6,4.1,4.36,'8c7a62')
 ashlar(-11.8,11.8,edge+.18,YARD-.05,TERRACE-.14,.36,1.5,.63,stones=['fdeccb','f8e5c2','fff0d2'])
 for k in range(17):
     w=23.6/17;block((k-8)*w,edge+.62,TERRACE-.07,w-.03,1.3,.15,tint(coping_,.03),.03)
-flights=[across((PLACES[2][k]+PLACES[2][k+1])/2) for k in (2,5)]
+flights=[across((PLACES[4][k]+PLACES[4][k+1])/2) for k in (2,5)]
 for x in flights:
     for k in range(4):
         h=(TERRACE-YARD)*(4-k)/5;block(x,edge-.14-k*.30,YARD+h/2,1.7,.34,h,tint(wallstone,.04),.025)
@@ -251,8 +253,8 @@ def well(x,y,z):
             a=(k+.5*j)*2*pi/10;block(x+cos(a)*.62,y+sin(a)*.62,z+.17+j*.31,.40,.24,.30,tint(wallstone),.03,a+pi/2)
     beam((x,y,z),(x,y,z+.40),.55,'2f4148',n=12)
 between=lambda row,k:across((PLACES[row][k]+PLACES[row][k+1])/2)
-well(between(3,4),deep(3,YARD)+.3,YARD)
-butt(between(3,1),deep(3,YARD)+.5,YARD);butt(between(3,6),deep(3,YARD)+.5,YARD)
+well(between(5,4),deep(5,YARD)+.3,YARD)
+butt(between(5,1),deep(5,YARD)+.5,YARD);butt(between(5,6),deep(5,YARD)+.5,YARD)
 for x,y,q in ((-11.2,3.6,.34),(-11.3,4.4,.30),(11.3,7.2,.34),(11.2,3.4,.30),(-11.2,10.8,.33)):cask(x,y,YARD,q)
 crate(-11.2,6.5,YARD,.55,.2);crate(11.2,10.9,YARD,.62,-.15);crate(11.25,11.7,YARD,.5,.3)
 
@@ -303,64 +305,45 @@ def firebasket(x,y):
     for k in range(6):
         a=k*1.1;beam((x+cos(a)*.18,y+sin(a)*.18,YARD+.74),(x-cos(a)*.16,y-sin(a)*.16,YARD+1.04),.055,'3a2a20',n=5)
     print('BEACON new(%.2ff,%.2ff,%.2ff)'%(x,YARD+1.15,y),flush=True)
-rack(between(3,2),deep(3,YARD)+.7);rack(between(3,5),deep(3,YARD)+.7)
+rack(between(5,2),deep(5,YARD)+.7);rack(between(5,5),deep(5,YARD)+.7)
 tent(-10.72,9.7,1.55,2.1,1.35);tent(11.2,8.9,1.05,1.7,1.10)
-firebasket(between(2,1),deep(2,YARD)-.25);firebasket(between(2,6),deep(2,YARD)-.25)
-for x,y,r,n in ((-10.7,8.2,1.3,70),(11.0,7.6,1.0,45),(between(4,1),6.9,1.5,90),(between(3,3),deep(3,YARD)+.4,1.1,60),(between(2,3),deep(2,YARD)+.1,1.0,50),(6.6,7.2,1.2,60),(9.0,11.6,1.1,50)):strewn(x,y,r,n)
-bale(between(4,1)-.1,7.35,YARD,.12);bale(between(4,1)+.65,7.75,YARD,-.5);bale(between(4,1)+.05,7.38,YARD+.41,-.16)
-bale(between(2,3),deep(2,YARD)+.25,YARD,.1);bale(9.05,11.9,YARD,.3)
+firebasket(between(4,1),deep(4,YARD)-.25);firebasket(between(4,6),deep(4,YARD)-.25)
+for x,y,r,n in ((-10.7,8.2,1.3,70),(11.0,7.6,1.0,45),(between(6,1),6.9,1.5,90),(between(5,3),deep(5,YARD)+.4,1.1,60),(between(4,3),deep(4,YARD)+.1,1.0,50),(6.6,7.2,1.2,60),(9.0,11.6,1.1,50)):strewn(x,y,r,n)
+bale(between(6,1)-.1,7.35,YARD,.12);bale(between(6,1)+.65,7.75,YARD,-.5);bale(between(6,1)+.05,7.38,YARD+.41,-.16)
+bale(between(4,3),deep(4,YARD)+.25,YARD,.1);bale(9.05,11.9,YARD,.3)
 
-# ---- The covered gallery along the back ----
+# ---- The gallery, the step above it and the back wall, one behind the other and open to the sky ----
+def paved(y0,y1,z,run):
+    """Slabs from one side wall to the other."""
+    n=round(23.5/run)
+    for k in range(n):
+        w=23.5/n;block((k+.5)*w-11.75,(y0+y1)/2,z-.06,w-.03,y1-y0,.12,tint(paving,.03),.015)
+def flight(x,y,z0,z1,n,w=1.5):
+    """Steps against a wall whose face is at y."""
+    for k in range(n):
+        h=(z1-z0)*(n-k)/(n+1);block(x,y-.12-k*.24,z0+h/2,w,.28,h,tint(wallstone,.04),.025)
+paving=['ead9b8','e2cfac','efdfc0']
+pale=['fdeccb','f8e5c2','fff0d2'] # behind the heads of the row in front
 group('Ramparts / Terrace 03')
-front,back=14.42,17.0
-block(0,(front+back)/2+.25,GALLERY-.75,23.4,back-front-.3,1.3,'d8c19c') # light, behind the heads of the terrace
-boards(-11.75,11.75,front,back,GALLERY,.46,paleboards)
-ashlar(-11.7,11.7,front+.16,TERRACE,GALLERY-.12,.24,1.5,.5,stones=['fdeccb','f8e5c2','fff0d2'])
-block(0,front+.0,GALLERY-.10,23.6,.2,.16,tint(paleboards),.02)
-stands=[across(v) for v in PLACES[0][1:-1]]
-posts=[-11.6]+[(a+b)/2 for a,b in zip(stands,stands[1:])]+[11.6]
-posts=[posts[0]]+[(-11.6+stands[0]-.3)/2-.9]+posts[1:-1]+[(stands[-1]+11.6)/2]+[posts[-1]]
-eave=9.98
-for x in posts:
-    block(x,front+.18,(GALLERY+eave)/2,.20,.20,eave-GALLERY,tint(oldwood),.02)
-for a,b in zip(posts,posts[1:]):
-    n=5;arc=[Vector((a+(b-a)*k/n,front+.18,eave-.06-.42*abs(2*k/n-1)**2.2)) for k in range(n+1)]
-    for p,q in zip(arc,arc[1:]):beam(p,q,.075,tint(oldwood),n=4)
-block(0,front+.18,eave,23.7,.24,.22,tint(oldwood),.02)
-rise=(1.62,3.05) # the roof goes up this much over this depth
-# Hand-split shingles that have weathered unevenly, with moss from the ridge down. A storm has torn open the eastern
-# end: there the laths and rafters show. The moss is olive, because the shader takes anything greener for leaves.
-shingles=['875433','7f4e2e','8d5937','744628','9a6440','6b4128']
-def slope(u):return front-.42+rise[1]*u,eave+.12+rise[0]*u
-def torn(x,u):return (x-9.3)/2.5+.55*noise.noise(Vector((x*1.3,u*3,5)))+.45*abs(u-.42)*-1.6>.0 and x<11.55
-courses=7
-for j in range(courses):
-    x=-11.95-hand.uniform(0,.3)
-    while x<11.95:
-        w=hand.uniform(.30,.62);a,b=max(x,-11.95),min(x+w,11.95);x+=w
-        if b-a<.08:continue
-        u=j/courses;mid=(a+b)/2;gone=torn(mid,u+.07)
-        if gone and hand.random()<.86:continue
-        slip=hand.uniform(-.022,.012)-(.05 if hand.random()<.06 else 0);v=(j+1.22)/courses
-        p,q=slope(max(-.02,u+slip)),slope(min(1.01,v+slip));lift=.05+hand.uniform(0,.035);yaw=hand.uniform(-.02,.02)
-        damp=noise.noise(Vector((mid*.42,u*1.6,2)))+.45*noise.noise(Vector((mid*1.7,u*4,9)))+.30*(u-.5)
-        c=tint(shingles,.09)
-        if damp>.10:c=blend(c,'5f571c',min(.62,(damp-.10)*1.7))
-        quad=[(a+.01,p[0],p[1]+lift),(b-.01,p[0]+yaw,p[1]+lift),(b-.01,q[0]+yaw,q[1]+.02),(a+.01,q[0],q[1]+.02)]
-        panel(quad,c);panel([(quad[0][0],quad[0][1],quad[0][2]-.09),(quad[1][0],quad[1][1],quad[1][2]-.09),quad[1],quad[0]],mul(c,.50))
-        if damp>.34 and hand.random()<.35: # a cushion of moss
-            r=hand.uniform(.07,.15);t=slope(hand.uniform(u,min(1,v)));lump(mid,t[0],t[1]+.06,r*1.3,r,r*.5,tint('6e6622',.12),6)
-for k in range(24): # rafters and laths, seen through the hole
-    x=-11.7+23.4*k/23;p,q=slope(0),slope(1);beam((x,p[0],p[1]-.10),(x,q[0],q[1]-.10),.06,tint(oldwood),n=4)
-for k in range(1,7):
-    p=slope(k/7);beam((7.2,p[0],p[1]-.02),(11.5,p[0],p[1]-.02),.032,tint(oldwood),n=4)
-panel([(-11.9,front-.40,eave-.12),(-11.9,front-.42+rise[1],eave-.12+rise[0]),(11.9,front-.42+rise[1],eave-.12+rise[0]),(11.9,front-.40,eave-.12)],'2f211a')
-block(0,front-.42+rise[1],eave+rise[0]+.16,24,.26,.22,tint(oldwood),.03)
+front,rise,face=14.42,15.86,17.06
+block(0,(front+rise)/2+.2,GALLERY-.75,23.4,rise-front-.1,1.3,'d8c19c')
+ashlar(-11.7,11.7,front+.16,TERRACE,GALLERY-.12,.24,1.5,.5,stones=pale)
+paved(front,rise+.1,GALLERY,1.3)
+block(0,(rise+face)/2+.2,STEP-.95,23.4,face-rise-.1,1.7,'d8c19c')
+ashlar(-11.7,11.7,rise+.16,GALLERY,STEP-.12,.24,1.5,.54,stones=pale)
+paved(rise,face+.1,STEP,1.5)
+for x in flights:flight(x,rise,GALLERY,STEP,4)
 group('Ramparts / Terrace 02')
-block(0,17.75,5.2,24,1.3,11.4,'8c7a62')
-ashlar(-11.8,11.8,17.06,GALLERY,10.9,.24,1.5,.62,stones=['fff6e4','fbf0dc','fff8ea'])
-for a,b in zip(posts[1:],posts[2:-1]):slit((a+b)/2+.75,16.94,GALLERY+1.75,.17,.8)
-for s in (-1,1):drum(s*12.75,18.7,2.0,4.4,9.5,11)
+block(0,17.75,(WALL-.5)/2-.1,24,1.3,WALL-.1,'8c7a62')
+ashlar(-11.8,11.8,face+.10,STEP,WALL-.14,.24,1.5,.53,stones=['fff6e4','fbf0dc','fff8ea'])
+paved(face-.06,18.45,WALL,1.4)
+for k in (3,5):flight(across(PLACES[0][k]),face,STEP,WALL,3)
+# The parapet runs as far as the keep, which closes the rest.
+crenel(-11.0,4.5,18.52,WALL-.04,1.45,.88)
+for s in (-1,1):drum(s*12.75,18.7,2.0,4.4,WALL,11)
+
+# A long roof stood over the gallery. Its random numbers are still drawn, or the whole town would change.
+for _ in range(3867):random.getrandbits(32)
 
 # ---- The great keep ----
 # Only the front has worn edges: the battle camera sees nothing else, and they cost five times as much.

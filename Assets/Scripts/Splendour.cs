@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using static UnityEngine.Mathf;
 
-// The castle grows with every few waves it holds out: shields and banners, a new roof and a gilded arch, eagles
+// The castle grows with every few waves it holds out: shields and banners, a gilded parapet and arch, eagles
 // at the bridge and at last red spires on the keep. The pieces are the Rise
 // parts of Art/Works.py, already in their places. When the gate is losing, it burns.
 public sealed partial class Valley {
@@ -24,7 +24,7 @@ public sealed partial class Valley {
     }
     // Where dust and sparks fly when a piece lands.
     static readonly Vector3[][] landing={
-        new[]{new Vector3(-9,5.2f,-1.6f),new Vector3(9.5f,5.2f,-1.6f)},new[]{new Vector3(-6,11,15),new Vector3(6,11,15),new Vector3(.83f,4.8f,-1)},
+        new[]{new Vector3(-9,5.2f,-1.6f),new Vector3(9.5f,5.2f,-1.6f)},new[]{new Vector3(-7,10,18.2f),new Vector3(1.5f,10,18.2f),new Vector3(.83f,4.8f,-1)},
         new[]{new Vector3(-3.7f,2,-2.8f),new Vector3(5.4f,2,-2.8f)},new[]{new Vector3(5.6f,19,19),new Vector3(11.7f,19,19)}};
     public Vector3[] Landing(int stage)=>landing[Clamp(stage-1,0,landing.Length-1)];
 }
@@ -54,7 +54,7 @@ public partial class Siege {
     }
     // Fires: two when half the gate is gone, five when a quarter is left, all of them when it has fallen.
     static readonly (Vector3 at,float size)[] fires={
-        (new(-8.6f,5.8f,-1.1f),1.6f),(new(10.4f,5.8f,-1.1f),1.6f),(new(-7.2f,11.5f,15.4f),2.1f),(new(3.4f,5.2f,.2f),1.1f),(new(7.6f,11.5f,15.4f),2.1f),
+        (new(-8.6f,5.8f,-1.1f),1.6f),(new(10.4f,5.8f,-1.1f),1.6f),(new(-8.3f,9.7f,18.3f),2.1f),(new(3.4f,5.2f,.2f),1.1f),(new(7.4f,9.7f,18.2f),2.1f),
         (new(-12.2f,7.0f,.2f),1.5f),(new(12.9f,7.0f,.2f),1.5f),(new(8.6f,19.4f,21.5f),2.4f)};
     readonly float[] burning=new float[8];
     void Burn(float seconds){

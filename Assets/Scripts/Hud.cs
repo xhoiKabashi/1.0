@@ -378,7 +378,7 @@ public partial class Siege{
     void Guide(){
         foreach(Rect r in BattleLayout.Masks)Fill(r.x,r.y,r.width,r.height,deep);
         foreach(var g in Frame.Guide){var p=OnScreen(Frame.At(g.x,g.y));Gem(p.x,p.y,15,gold);}
-        for(int row=0;row<6;row++)for(int i=0;i<Frame.Columns[row].Length;i++){var p=OnScreen(Frame.Slot(row,i));Gem(p.x,p.y,12,Color.cyan);}
+        for(int row=0;row<Frame.Rows.Length;row++)for(int i=0;i<Frame.Columns[row].Length;i++){var p=OnScreen(Frame.Slot(row,i));Gem(p.x,p.y,12,Color.cyan);}
         float top=OnScreen(new Vector3(.83f,4.9f,0)).y;
         Fill(498,top,144,3,gold);Fill(498,top+142,144,3,gold);Fill(498,top,3,145,gold);Fill(639,top,3,145,gold);
     }

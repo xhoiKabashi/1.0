@@ -165,8 +165,6 @@ public sealed partial class Valley {
             // Sculpted and coloured in Art/Nature.py and Art/Landscape.py.
             if(id.Contains("Pines")||id.Contains("Cypress"))continue;
             if(id.Contains("outcrops")){Scans(m);continue;}
-            // The roof of the gallery throws no shadow: the row of people under it would be lost in it.
-            if(id.Contains("Terrace 03"))m.GetComponent<Renderer>().shadowCastingMode=ShadowCastingMode.Off;
             var geo=m.mesh;var pigment=geo.colors32;var v=geo.vertices;var facing=geo.normals;
             bool walls=id.Contains("Gate")||id.Contains("Rampart");
             for(int j=0;j<pigment.Length;j++){
@@ -221,10 +219,12 @@ public sealed partial class Valley {
     }
     // The stone and boards that the people of the castle stand on or in front of, by the heights in Art/Castle.py.
     static bool Underfoot(string id,Vector3 p,Vector3 n){
-        if(id.Contains("Terrace 01")||id.Contains("Terrace 03")||id.Contains("Terrace 04"))return p.y<6.85f&&p.z>1.8f;
+        if(id.Contains("Terrace 03"))return p.y<8;
+        if(id.Contains("Terrace 01")||id.Contains("Terrace 04"))return p.y<6.85f&&p.z>1.8f;
         if(n.y<=.7f)return false;
         if(id.Contains("Forward bastion"))return Abs(p.y-6.84f)<.06f;
         if(id.Contains("Terrace 05"))return Abs(p.y-6.4f)<.09f;
+        if(id.Contains("Terrace 02"))return Abs(p.y-9.1f)<.09f;
         return (id.Contains("Terrace 06")||id.Contains("Coursed"))&&Abs(p.y-5.12f)<.09f;
     }
     // Quiet grey stone: no glare in the sun, less difference between the slabs and softer joints.

@@ -260,7 +260,7 @@ wheel('TowerWheel', .80, .36)
 
 
 # ---- The castle grows -------------------------------------------------------------------------------
-# The places are those of Castle.py and District.py: the wooden galleries, the long roof, the arch, the posts
+# The places are those of Castle.py and District.py: the wooden galleries, the back wall, the arch, the posts
 # of the bridge, the turrets of the keep. Nothing here may stand in front of the archers.
 RED, DEEP, TILE, WHITE = (200, 34, 38), (138, 20, 30), (176, 72, 48), (238, 232, 218)
 BRIGHT = (246, 200, 104)
@@ -294,24 +294,12 @@ for x0, x1 in ((-12.2, -5.4), (7.1, 11.9)):
         pole([((x, 5.26, -1.43), .12), ((x, 5.26, -1.54), .05)], BRIGHT, 10)
 for x in (-9.0, 10.66): banner(x, 4.15, -1.02, 1.0, 2.0)
 
-# 2. The long roof is whole again, its ridge gilded, and so is the arch over the gate.
+# 2. Gilded balls on the parapet of the back wall, and a gilded arch over the gate.
 start('Rise1')
-low, high = (10.10, 13.86), (11.90, 17.02)
-rows = 9
-for j in range(rows):
-    x = -12.02 - .22 * (j % 2)
-    y0, z0 = (low[i] + (high[i] - low[i]) * j / rows for i in (0, 1))
-    y1, z1 = (low[i] + (high[i] - low[i]) * (j + 1.25) / rows for i in (0, 1))
-    while x < 12:
-        w = .62
-        a, b = max(-12.05, x), min(12.05, x + w - .03)
-        if b > a: slab([(a, y0 + .20, z0), (a, y1 + .13, z1), (b, y1 + .13, z1), (b, y0 + .20, z0)], .08, some(TILE, .84, 1.12))
-        x += w
-bar((-12.15, 12.06, 17.0), (12.15, 12.06, 17.0), .26, .20, BRIGHT)
-bar((-12.1, 10.16, 13.76), (12.1, 10.16, 13.76), .12, .16, BRIGHT)
-for i in range(9):
-    x = -12 + i * 3
-    ball((x, 12.32, 17.0), .20, BRIGHT); pole([((x, 12.4, 17), .08), ((x, 12.95, 17), .01)], BRIGHT, 6)
+for i in range(11):                                                                         # one on every merlon of Castle.py
+    x = -11 + (i + .5) * 15.5 / 11
+    bar((x - .30, 10.03, 18.52), (x + .30, 10.03, 18.52), .12, .50, BRIGHT)
+    ball((x, 10.24, 18.52), .17, BRIGHT); pole([((x, 10.34, 18.52), .06), ((x, 10.70, 18.52), .01)], BRIGHT, 6)
 for i in range(18):                                                                         # the arch
     a, b = pi * i / 18, pi * (i + 1) / 18
     for r, w, ink in ((2.52, .17, BRIGHT), (2.10, .10, GOLD)):

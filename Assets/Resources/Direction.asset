@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   main:
     at: {x: 0.8, y: 0, z: 0}
-    screen: {x: 560, y: 1090}
+    screen: {x: 560, y: 1128}
     pitch: 25
     yaw: 0
     lens: 22

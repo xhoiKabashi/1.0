@@ -354,7 +354,7 @@ callout; keep the plume in frame and the feet on the road.
 ### 5.1 Composition
 
 - **Canvas and camera.** 1080×1920 design; battle camera in perspective with a long lens: 22°, pitch 25°,
-  127 m from the gate (`main` in the Direction asset), so that all fifty names fit between the panel and the chat.
+  127 m from the gate (`main` in the Direction asset), so that all 67 names fit between the panel and the chat.
   `Frame` is the map the scene was laid out on: 36 px per world metre in x,
   18 px per metre along road z, 31.18 px per metre of height. The wall runs across mid-screen, the
   town, keep and ridges stack above it, the road sweeps up from bottom-left to the gate, and
