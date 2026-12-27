@@ -121,3 +121,95 @@ def eagle(root):
     side = [[((x - 256) * k, (middle - y) * k) for x, y in loop] for loop in half]
     halves = [side, [[(-x, y) for x, y in reversed(loop)] for loop in side]]
     return [(h[0], h[1:]) for h in halves]
+
+
+# ---- The whole flag, as cloth ----------------------------------------------------------------------
+# Red without any trim, seven long and five high, with the eagle in the middle. Art/Castle.py and
+# Art/Works.py make every flag of the castle from this, so that they all carry the eagle of the shield.
+RATIO = 7 / 5
+TALL = .76        # height of the eagle in heights of the flag
+RED, BLACK = (206, 24, 32), (26, 17, 22)
+
+
+def _thin(points, slack):
+    """The outline without the points that lie closer than slack to the line between their neighbours."""
+    def run(a, b):
+        (x0, y0), (x1, y1) = points[a], points[b % len(points)]
+        dx, dy = x1 - x0, y1 - y0
+        size = sqrt(dx * dx + dy * dy) or 1e-9
+        far, at = max(((abs(dx * (points[i][1] - y0) - dy * (points[i][0] - x0)) / size, i) for i in range(a + 1, b)), default=(0, 0))
+        return run(a, at) + run(at, b) if far > slack else [points[a]]
+    half = max(range(len(points)), key=lambda i: (points[i][0] - points[0][0]) ** 2 + (points[i][1] - points[0][1]) ** 2)
+    return run(0, half) + run(half, len(points))
+
+
+def _turn(a, b, c):
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def _area(loop):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(loop, loop[1:] + loop[:1])) / 2
+
+
+def _triangles(outline, holes):
+    """Counter-clockwise triangles of a polygon with holes, by cutting ears."""
+    ring = outline if _area(outline) > 0 else outline[::-1]
+    for hole in holes:
+        hole = hole if _area(hole) < 0 else hole[::-1]
+        i, j = min(((i, j) for i in range(len(ring)) for j in range(len(hole))),
+                   key=lambda p: (ring[p[0]][0] - hole[p[1]][0]) ** 2 + (ring[p[0]][1] - hole[p[1]][1]) ** 2)
+        ring = ring[:i + 1] + hole[j:] + hole[:j + 1] + ring[i:]
+    ring, out = list(ring), []
+    while len(ring) > 3:
+        for i in range(len(ring)):
+            a, b, c = ring[i - 1], ring[i], ring[(i + 1) % len(ring)]
+            if _turn(a, b, c) <= 1e-12:
+                continue
+            if any(q not in (a, b, c) and _turn(a, b, q) >= 0 and _turn(b, c, q) >= 0 and _turn(c, a, q) >= 0 for q in ring):
+                continue
+            out.append((a, b, c))
+            ring.pop(i)
+            break
+        else:
+            # Only points in one line are left over here; they have no area.
+            ring.pop(min(range(len(ring)), key=lambda i: abs(_turn(ring[i - 1], ring[i], ring[(i + 1) % len(ring)]))))
+    return out + [tuple(ring)]
+
+
+def _cut(poly, axis, low, high):
+    """The part of a convex polygon between two lines across an axis."""
+    for limit, side in ((low, 1), (high, -1)):
+        kept = []
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            da, db = (a[axis] - limit) * side, (b[axis] - limit) * side
+            if da >= 0:
+                kept.append(a)
+            if (da > 0 > db) or (da < 0 < db):
+                t = da / (da - db)
+                kept.append(tuple(p + (q - p) * t for p, q in zip(a, b)))
+        poly = kept
+        if len(poly) < 3:
+            return []
+    return poly
+
+
+def cloth(root, across=16, down=8):
+    """(red cells, pieces of the eagle), counter-clockwise polygons with x and y from -.5 to .5.
+
+    The eagle is cut along the edges of the cells, so that both can be laid in the same folds."""
+    xs, ys = [i / across - .5 for i in range(across + 1)], [j / down - .5 for j in range(down + 1)]
+    cells = [[(x0, y0), (x1, y0), (x1, y1), (x0, y1)] for x0, x1 in zip(xs, xs[1:]) for y0, y1 in zip(ys, ys[1:])]
+    bird = eagle(root)
+    low, high = (f(y for _, y in bird[0][0]) for f in (min, max))
+    k, middle = TALL / (high - low), (low + high) / 2
+    pieces = []
+    for outline, holes in bird:
+        loops = [[(x * k / RATIO, (y - middle) * k) for x, y in _thin(loop, .0035)] for loop in [outline] + holes]
+        for tri in _triangles(loops[0], loops[1:]):
+            for x0, x1 in zip(xs, xs[1:]):
+                strip = _cut(list(tri), 0, x0, x1)
+                for y0, y1 in zip(ys, ys[1:]) if strip else ():
+                    piece = _cut(strip, 1, y0, y1)
+                    if piece and _area(piece) > 1e-8:
+                        pieces.append(piece)
+    return cells, pieces

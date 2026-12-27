@@ -60,11 +60,11 @@ Each wave is one army, named in the wave banner. After the seventh the row start
 
 Every seventh wave opens with a great enemy that comes alone, with an entrance of its own and a large health bar under the panel: **Komandanti Gjigant** (wave 7), **Dashi i Hekurt**, an iron ram (wave 14), and **Kulla e Rrethimit**, a siege tower (wave 21). The army waits behind it until it falls. `Bosses.cs` holds their health, blows and timing, `Engine.cs` the two machines. No single hit can take more than a slice of their health, so one large gift does not end the fight.
 
-The castle grows after waves 3, 7, 11, 15 and 19: shields and banners, a new roof and a gilded arch, golden eagles at the bridge, red spires on the keep, and the golden double eagle over the gate (`Splendour.cs`). The menu shows the castle of the best match. Fires start when half the gate is gone and spread as it gets worse. The colour of a hero lights the ground when he arrives.
+The castle grows after waves 3, 7, 11, 15 and 19: shields and flags, a new roof and a gilded arch, golden eagles at the bridge, red spires on the keep, and the golden double eagle over the gate (`Splendour.cs`). The menu shows the castle of the best match. Fires start when half the gate is gone and spread as it gets worse. The colour of a hero lights the ground when he arrives.
 
 A match has 21 waves. Whoever beats the last one wins: fireworks, flags, cheering defenders and the three best names for 15 seconds, then a new match (`Victory.cs`).
 
-`python3 Art/Works.py` builds the machines and the castle parts and writes `Assets/Resources/Works.bytes`. It needs neither Blender nor any other file.
+`python3 Art/Works.py` builds the machines and the castle parts and writes `Assets/Resources/Works.bytes`. It needs no Blender, only `Art/Flag.py` beside it. Every flag of the castle is the Albanian flag from `cloth()` in `Art/Flag.py`, with the eagle of Skënderbeu's shield: `Art/Castle.py` hangs those that are always there, `Works.py` the ones the castle earns and the cloth of the victory flags.
 
 Soldiers with a skinned body fall in six ways: on their back, on their knees, on their face, on their side, thrown by a heavy blow, or flung aside. They drop their weapon and shield. Every hit makes a man flinch, and a hard one makes him step back. Defenders walk along the wall to a new post, and a man on the move does not shoot.
 

@@ -182,7 +182,7 @@ for s,name in ((1,'East'),(-1,'West')):
     group('Gate / Forward bastion '+name)
     drum(gate+s*G,.9,1.7,-.3,DECK,9,True,(1,))
     drum(across(994 if s>0 else 86),.9,2.0,-.6,DECK,11)
-    flag(gate+s*G,-1.16,DECK-.95,1.5,3.35)
+    flag(gate+s*G,-1.30,DECK-.52,2.7) # above the ivy of Art/Legends.py
 
 # ---- The courtyard and its walls ----
 group('Ramparts / Terrace 05')
@@ -390,14 +390,15 @@ for yaw,w,d in ((0,W,D),(pi/2,D,W),(-pi/2,D,W),(pi,W,D)):
 orient(X,Y,0,0)
 for u in (-1,1):
     for v in (-1,1):turret(u*(W/2-.42),v*(D/2-.42),1.75,8.5,TOP+1.55)
-flag(0,-D/2-.66,TOP-.75,1.75,3.3)
+flag(0,-D/2-.66,TOP-.75,2.6)
 orient(X,Y,0,0);roof(W-2.6,D-2.6,TOP+.35,2.35)
 z=TOP+2.7;beam((0,0,z),(0,0,z+2.5),.071,oldwood);lump(0,0,z+2.5,.145,.145,.159,brass)
 def pennon(at):
-    for i in range(22):
-        def knot(j,k):
-            t=j/22;return (-t*3.0,.244*sin(7*t),at-.19*t+.137*sin(7*t)-k*(.95-.60*t**3))
-        panel([knot(i,0),knot(i+1,0),knot(i+1,1),knot(i,1)],red)
+    # The flag flies from the pole to the left; Enamel.shader waves it. The eagle is on both sides.
+    for side in (1,-1):
+        def place(u,v,out):
+            t=.5-u*side;return (-t*3.0,.244*sin(7*t)-out*side,at-.19*t+.137*sin(7*t)-(.5-v)*3.0*5/7)
+        banner(place,side<0)
 group('Pennant / 8.58');orient(X,Y,0,0);pennon(z+2.35)
 # The chapel wing beside the keep.
 group('Keep / Gallery -10.965');orient(X+W/2+1.0,Y+.2,0,0)

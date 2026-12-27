@@ -3,14 +3,14 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using static UnityEngine.Mathf;
 
-// The castle grows with every few waves it holds out: shields and banners, a new roof and a gilded arch, eagles
+// The castle grows with every few waves it holds out: shields and flags, a new roof and a gilded arch, eagles
 // at the bridge, red spires on the keep and at last the golden double eagle over the gate. The pieces are the Rise
 // parts of Art/Works.py, already in their places. When the gate is losing, it burns.
 public sealed partial class Valley {
     static readonly int[] riseAfter={3,7,11,15,19};
     public static int StageAfter(int waves){int n=0;foreach(int w in riseAfter)if(waves>=w)n++;return n;}
     readonly Transform[] rises=new Transform[5],poles=new Transform[6];
-    Mesh cloth;Vector3[] weave;const int across=36,down=24;const float clothWide=3.5f,clothHigh=2.3f;
+    Mesh cloth;Vector3[] flat,weave;const float clothWide=3.5f,clothHigh=2.5f;
     // The gate towers, the outer towers and the ridge of the long roof.
     static readonly (Vector3 at,float size,float yaw)[] poleAt={
         (new(-3.1f,6.9f,3.1f),1,0),(new(4.6f,6.9f,3.1f),1,0),(new(-12.9f,6.8f,3.9f),.95f,0),(new(11.2f,6.8f,3.9f),.95f,0),
@@ -20,19 +20,9 @@ public sealed partial class Valley {
         for(int i=0;i<rises.Length;i++){
             rises[i]=Part("Rise"+i,null);rises[i].GetComponent<MeshRenderer>().sharedMaterial=built;rises[i].gameObject.SetActive(false);
         }
-        // The flag of the castle: a red cloth, a gold hem and the black eagle, all woven of small patches.
-        int n=across*down;weave=new Vector3[n*4];
-        var ink=new Color32[n*4];var way=new Vector3[n*4];var tri=new int[n*6];
-        for(int j=0;j<down;j++)for(int i=0;i<across;i++){
-            int c=j*across+i,k=c*4,t=c*6;
-            float x=((i+.5f)/across-.5f)*clothWide,y=((j+.5f)/down-.5f)*clothHigh;
-            bool hem=i==across-1||j==0||j==down-1;
-            var colour=hem?new Color32(240,192,92,255):Emblem.Inside(x/.98f,y/.98f)?new Color32(24,16,20,255):new Color32(204,26,32,255);
-            for(int q=0;q<4;q++){ink[k+q]=colour;way[k+q]=Vector3.back;}
-            tri[t]=k;tri[t+1]=k+1;tri[t+2]=k+2;tri[t+3]=k+2;tri[t+4]=k+1;tri[t+5]=k+3;
-        }
-        cloth=new Mesh{name="Castle flag"};cloth.MarkDynamic();
-        cloth.vertices=weave;cloth.normals=way;cloth.colors32=ink;cloth.uv=new Vector2[n*4];cloth.triangles=tri;
+        // The flag of Albania with the eagle of Skënderbeu's shield, from Art/Flag.py. It hangs flat in the library.
+        (cloth,_)=shapes["Flag"];cloth.MarkDynamic();
+        flat=cloth.vertices;weave=new Vector3[flat.Length];
         cloth.bounds=new Bounds(new Vector3(clothWide*.5f,0,0),new Vector3(6,5,4));
         for(int i=0;i<poles.Length;i++){
             var p=poles[i]=Part("FlagPole",null);p.localScale=Vector3.one*poleAt[i].size;
@@ -67,9 +57,9 @@ public sealed partial class Valley {
             float free=u*u*.6f+u*.4f;
             return new Vector3(u*clothWide*(1-.05f*free),(v-.5f)*clothHigh-.22f*free+.13f*free*Sin(u*7-seconds*5.2f),.30f*free*Sin(u*6.5f-seconds*6+v*.9f));
         }
-        for(int j=0;j<down;j++)for(int i=0;i<across;i++){
-            int k=(j*across+i)*4;float u0=(float)i/across,u1=(i+1f)/across,v0=(float)j/down,v1=(j+1f)/down;
-            weave[k]=P(u0,v0);weave[k+1]=P(u0,v1);weave[k+2]=P(u1,v0);weave[k+3]=P(u1,v1);
+        // Many points of the eagle lie on the edges of the same patch; each is moved the same way.
+        for(int i=0;i<flat.Length;i++){
+            var q=flat[i];weave[i]=P(q.x,q.y*clothWide/clothHigh+.5f)+new Vector3(0,0,q.z*clothWide);
         }
         cloth.vertices=weave;
     }
