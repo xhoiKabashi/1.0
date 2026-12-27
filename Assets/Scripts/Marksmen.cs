@@ -130,7 +130,7 @@ public partial class Siege {
             int amount=Max((heavy?1450:3100)*mult[tier],CeilToInt(e.total*fraction*(e.boss?.50f:1)));
             if(e!=target)amount=RoundToInt(amount*.82f);
             damage+=Min(e.hp,amount);
-            Hit(e,amount,null,null,false,true);
+            HitFor(heroDeed,e,amount,null,false,true);
             if(e.hp>0){e.recoil=heavy?.16f:.36f;e.attack=0;}
         }
         gunDamage+=damage;

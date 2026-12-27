@@ -183,7 +183,7 @@ public partial class Siege {
             Fill(34,y+1,38,38,medals[i],rankBadge);
             Text(34,y-1,38,40,(i+1).ToString(),29,deep);
             Text(82,y-3,206,44,p.name,35,p==posts[0]?gold:paper,-1);
-            Text(290,y-3,106,44,Short(p.credit),35,i==0?gold:paper,1);
+            Text(290,y-3,106,44,Short(p.kills),35,i==0?gold:paper,1);
         }
     }
     void MatchHud(){

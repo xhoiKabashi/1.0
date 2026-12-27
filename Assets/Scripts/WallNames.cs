@@ -52,15 +52,15 @@ public partial class Siege {
         int rank=0;
         foreach(var p in ranking){
             if(p==posts[0])continue;
-            if(p.credit==0||rank==towers.Length)return;
+            if(p.kills==0||rank==towers.Length)return;
             if(System.Array.IndexOf(towers,p.place)<0){
                 Archer weakest=null;
                 foreach(int place in towers){
                     var there=posts.Find(o=>o.place==place);
                     if(there==null){p.star=true;Go(p,place);Light(p,Lit.Tower);return;}
-                    if(weakest==null||there.credit<weakest.credit)weakest=there;
+                    if(weakest==null||there.kills<weakest.kills)weakest=there;
                 }
-                if(p.credit<=weakest.credit*1.15f)return;
+                if(p.kills<=weakest.kills*1.15f+1)return;
                 int up=weakest.place;weakest.star=false;Go(weakest,p.place);Go(p,up);
                 p.star=true;Light(p,Lit.Tower);return;
             }
@@ -149,7 +149,7 @@ public partial class Siege {
         if(Viewer(name)==null&&!Join(name)){Thank(name,worth);Award(worth);return;}
         var p=Viewer(name);
         p.credit+=worth;if(p.first==int.MaxValue)p.first=serial++;Sort();
-        p.a.Cheer(1);Light(p,Lit.Gift);Thank(p.name,worth);Award(worth);
+        p.a.Cheer(1);Light(p,Lit.Gift);Thank(p.name,worth);Award(worth,p);
     }
 
     // Fancy letters become plain ones; emoji and signs the font lacks are left out.

@@ -25,7 +25,7 @@ public partial class Siege:MonoBehaviour {
     }
     class Archer{
         public Actor a;public string name,given;public int row,place;
-        public int credit,first=int.MaxValue;
+        public int kills,credit,first=int.MaxValue; // credit is damage and gifts; it decides between equals
         public float draw=-3,cool;
         public Vector3 from;public float walkAt,walkFor,phase; // on the way to another place
         // The big name: from when, until when (on the clock of the HUD), how big, and for what.
@@ -33,7 +33,7 @@ public partial class Siege:MonoBehaviour {
         public bool star; // one of the four best, on a tower
     }
     class Arrow{
-        public Fighter f;public Archer archer;public Rifle rifle;
+        public Fighter f;public Archer archer;public Deed deed;public Rifle rifle;
         public Vector3 origin;
         public float start,time;
         public int dmg;
@@ -197,12 +197,12 @@ public partial class Siege:MonoBehaviour {
     }
     void ResetMatch(bool preview=false){
         CutToMain();
-        Clear();ClearCharge();serial=points=tier=wave=orders=0;used=dronesSeen=false;maxHp=hp=limits[0];
+        Clear();ClearCharge();ClearDeeds();serial=points=tier=wave=orders=0;used=dronesSeen=false;maxHp=hp=limits[0];
         risen=0;risenAt=wonAt=greatFell=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
         world.ClearMarks();presents.Clear();
-        foreach(var p in posts){if(p.walkFor>0)Post(p,p.place);p.credit=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
+        foreach(var p in posts){if(p.walkFor>0)Post(p,p.place);p.kills=p.credit=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
         posts[0].name=user;
         for(int i=1;i<posts.Count;i++)posts[i].name=string.Equals(posts[i].given,user,StringComparison.OrdinalIgnoreCase)?posts[i].given+" II":posts[i].given;
         tagsReady=false;
@@ -244,45 +244,46 @@ public partial class Siege:MonoBehaviour {
         e.a.root.rotation=Quaternion.LookRotation(Vector3.Lerp(route.Forward(e.t),Vector3.forward,InverseLerp(route.length-5,route.length,e.t)));
     }
     void Say(string text,float seconds=2){notice=text;noticeUntil=clock+seconds;}
-    void Award(int amount){
+    void Award(int amount,Archer by=null){
         int old=points,oldHp=hp;points+=amount;
         for(int at=(old/2500+1)*2500;at<=points;at+=2500){
             int i=Array.IndexOf(upgrades,at);
             HudReward(Reward(at));Play(AudioCue.Bell);
             if(i>0){tier=i;hp+=limits[i]-maxHp;maxHp=limits[i];}
             if(i==2)rain=clock+5;
-            if(i==6)hp=maxHp;
+            if(i==4)oilBy=by;
+            if(i==6){hp=maxHp;Repaired(by);}
             if(i==11)foreach(var p in posts)p.a.Rifle(true);
-            if(Reward(at)=="Kalorësia"){QueueCharge();continue;}
-            if(Reward(at)=="Skuadra e Lirisë"){Reinforce();continue;}
+            if(Reward(at)=="Kalorësia"){QueueCharge(by);continue;}
+            if(Reward(at)=="Skuadra e Lirisë"){Reinforce(by);continue;}
             if(i==8||i==10||i==12||i<0){
                 if(Reward(at)=="Skënderbeu"){
-                    Send(Cast.Skenderbeu);
-                    if(at>=125000)hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));
+                    Send(Cast.Skenderbeu,by);
+                    if(at>=125000){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));Repaired(by);}
                     continue;
                 }
                 if(Reward(at)=="Qeni i Sharrit"){
-                    Send(Cast.Qeni);
+                    Send(Cast.Qeni,by);
                     continue;
                 }
-                Send(Reward(at)==titles[12]?Cast.Adem:Cast.Isa);
-                if(at>=110000&&(at-110000)%15000==0)hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));
+                Send(Reward(at)==titles[12]?Cast.Adem:Cast.Isa,by);
+                if(at>=110000&&(at-110000)%15000==0){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));Repaired(by);}
             }
         }
         if(hp!=oldHp)HudGateHit(oldHp,hp);
     }
     // Heroes and the hound wait for each other, so that a big gift shows every one of them. A call for
     // somebody who already waits lengthens his stay instead.
-    sealed class Call{public Cast who;public float extra;}
+    sealed class Call{public Cast who;public float extra;public Deed deed;}
     readonly List<Call> calls=new();
     const float callBonus=4,callBonusMax=8;
     const float rest=6; // seconds between two of them, for the enemy to come up again
     float restUntil;
     bool squadDue;
-    void Send(Cast who){
+    void Send(Cast who,Archer by=null){
         var same=calls.Find(c=>c.who==who);
-        if(same!=null)same.extra=Min(callBonusMax,same.extra+callBonus);
-        else calls.Add(new Call{who=who});
+        if(same!=null){same.extra=Min(callBonusMax,same.extra+callBonus);Share(same.deed,by);}
+        else calls.Add(new Call{who=who,deed=Share(null,by)});
         NextCall();
     }
     void NextCall(){
@@ -296,8 +297,11 @@ public partial class Siege:MonoBehaviour {
             case Cast.Qeni:SummonQeni();qeniUntil+=next.extra;break;
             default:CallMarksman(next.who==Cast.Adem);heroEnd+=next.extra;break;
         }
+        heroDeed=next.deed;
     }
-    void Reinforce(){
+    void Reinforce(Archer by=null){
+        if(squad.Count==0&&!squadDue)squadDeed=null;
+        squadDeed=Share(squadDeed,by);
         if(squad.Count>0)squadEnd=Min(clock+24.4f,squadEnd+12.2f);
         else if(mode==Mode.March)Deploy();
         else squadDue=true;
@@ -343,13 +347,13 @@ public partial class Siege:MonoBehaviour {
             if(a.rifle!=null)Crack(a);
             else if(clock-dt<a.start&&clock>=a.start)Play(AudioCue.BowRelease,.8f);
             if(clock<a.start+a.time)continue;
-            if(a.lost<0)Hit(a.f,a.dmg,a.archer);
+            if(a.lost<0){if(a.deed!=null)HitFor(a.deed,a.f,a.dmg);else Hit(a.f,a.dmg,a.archer);}
             else if(a.rifle==null&&clock-dt<a.start+a.time+stuckTime&&clock>=a.start+a.time+stuckTime)world.StickArrow(a.ground,a.ground-a.origin);
             else if(a.rifle==null&&clock<a.start+a.time+stuckTime)continue;
             arrows.RemoveAt(i);
         }
     }
-    void Sort()=>ranking.Sort((a,b)=>a.credit!=b.credit?b.credit.CompareTo(a.credit):a.first!=b.first?a.first.CompareTo(b.first):posts.IndexOf(a).CompareTo(posts.IndexOf(b)));
+    void Sort()=>ranking.Sort((a,b)=>a.kills!=b.kills?b.kills.CompareTo(a.kills):a.credit!=b.credit?b.credit.CompareTo(a.credit):a.first!=b.first?a.first.CompareTo(b.first):posts.IndexOf(a).CompareTo(posts.IndexOf(b)));
     void Hit(Fighter e,int amount,Archer source,Lancer lancer=null,bool sword=false,bool hush=false){
         if(e.hp<=0)return;
         amount=Min(Slice(e,amount,sword,lancer,hush),e.hp);e.hp-=amount;e.hit=.23f;
@@ -363,7 +367,7 @@ public partial class Siege:MonoBehaviour {
             if(!hush)Play(AudioCue.ArrowImpact,.58f);
         }
         if(e.hp<=0){
-            army.Remove(e);
+            army.Remove(e);Fell(source,acting);
             if(e.a==bearer)PassFlag();
             if(e.kind.great)Topple(e);
             if(e.a.engine!=null){}
@@ -477,12 +481,12 @@ public partial class Siege:MonoBehaviour {
             for(int i=1;i<posts.Count&&posts[k].walkFor>0;i++)k=1+k%(posts.Count-1);
             Fire(posts[k],false);autoFire=clock+(rain>clock?.09f:.48f);
         }
-        NextCall();
+        CloseDeeds();NextCall();
         Duel();MarksmanTick();Climb();WalkPosts();
         UpdateQeni();
         Skirmish();
         if(tier>=4&&clock>=oil){
-            oil=clock+2;for(int i=army.Count-1;i>=0;i--)if(!army[i].air&&army[i].t>route.length-5)Hit(army[i],450,null);
+            oil=clock+2;for(int i=army.Count-1;i>=0;i--)if(!army[i].air&&army[i].t>route.length-5)Hit(army[i],450,oilBy);
         }
         Volley();
         if(reserve==0&&army.Count==0&&mode==Mode.March){

@@ -472,7 +472,7 @@ the gold wall bracket at x 498–642, y 1085–1230. Use it as the layout author
 | Pause button | (586, 196, 108, 62); icon 58×58 centred; replaces Health % while the pointer is on the panel | Rim `#E9BE73`, inset `#15212E`, face `#384C58`, bars `#FFF0CB` |
 | Stat row | y 252; text only, no badges | Label 33 `#E2D5C0`, value 48 white right; `Sulmi` x36 w210, `Armiq` x272 w194, `Rekordi` x492 w200 |
 | Dividers | x 258 & 478 (y 262–298), x 404 (y 318–436) | 2 px `#FFE5A856` |
-| Three leaders | rows of 42 from y 315 (347 in the result panel) | medal 38×38 `#F3C978`/`#C9D2DC`/`#D49A72`, rank 29 `#19161C`, name 35 (own gold, others paper), credit 35 right |
+| Three leaders | rows of 42 from y 315 (347 in the result panel) | medal 38×38 `#F3C978`/`#C9D2DC`/`#D49A72`, rank 29 `#19161C`, name 35 (own gold, others paper), enemies beaten 35 right |
 | Next reward | name (412, 311, 280, 68); track (412, 383, 280, 54), 5 divisions; no label or star | Name Almendra 54 `#E6BC7E` centred, auto-shrink; brass ramp with the figures 40 white |
 | Notice strip | 684×52 at (20, 456), clipped group; icon 34×34 in a 42×42 disc at (20, +5); text at (66, +2), 600 wide | Styles info / alarm / reward / wave / boss. Info & wave use the notice plate with a flag badge; alarm & boss use the alarm plate `#963629`→`#5E1C22` with the crossed-swords badge and a warm inner beat/flash; reward uses the star badge and gold ink. Noto 30, 2 px `#19161C` shadow. Slide-in 0.20 s (boss 0.28 s), slide-out 0.22 s, ±14/12 px (reduced motion 0.08/0.10 s, no slide); hidden when empty |
 

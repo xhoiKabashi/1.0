@@ -232,7 +232,7 @@ public partial class Siege {
         dust.Pause();
     }
     void ClearCharge(){
-        charging=follow=false;waiting=deployed=departed=impacts=inflicted=0;
+        rides.Clear();rideDeed=null;charging=follow=false;waiting=deployed=departed=impacts=inflicted=0;
         foreach(var r in riders){r.root.gameObject.SetActive(false);r.struck.Clear();}
         foreach(var body in falling)Destroy(body.root.gameObject);
         falling.Clear();
@@ -240,9 +240,9 @@ public partial class Siege {
         fragments.Clear();
         world.Gate(0);sparks.Clear();dust.Clear();
     }
-    void QueueCharge(){waiting++;}
+    void QueueCharge(Archer by=null){waiting++;rides.Enqueue(Share(null,by));}
     void DeployCharge(){
-        waiting--;charging=true;lead=-6;pace=6.5f;lastCrash=-1;
+        waiting--;charging=true;rideDeed=rides.Dequeue();lead=-6;pace=6.5f;lastCrash=-1;
         foreach(var r in riders){
             r.struck.Clear();r.distance=lead-r.file;r.stride=r.file*.314f;
             r.turn=r.thrust=0;r.previous=Road(r,r.distance)+Vector3.back*1.55f;
@@ -276,7 +276,7 @@ public partial class Siege {
             var at=foe.position;
             int damage=RoundToInt(720*mult[tier]+foe.total*(foe.boss?.025f:.12f));
             impacts++;inflicted+=Min(foe.hp,damage);
-            Hit(foe,damage,null,r);
+            HitFor(rideDeed,foe,damage,r);
             if(foe.hp>0){foe.recoil=foe.boss?.74f:1.63f;foe.attack=0;foe.a.Flinch(.85f);}
             Scatter(at+Vector3.up*1.28f);
             sparks.Add((at+Vector3.up*1.28f,clock));
