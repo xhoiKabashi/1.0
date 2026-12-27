@@ -49,11 +49,11 @@ public static class BattleLayout {
 }
 
 public partial class Siege {
-    Texture2D plate,menuPlate,noticePlate,alarmPlate,giftPlate,gateBadge,flagBadge,enemyBadge,starBadge,rankBadge,holdBadge,brassBar,ghostBar;
+    Texture2D plate,menuPlate,noticePlate,alarmPlate,giftPlate,gateBadge,flagBadge,enemyBadge,starBadge,skullBadge,rankBadge,holdBadge,brassBar,ghostBar;
     static readonly Color[] medals={Hex("F3C978"),Hex("C9D2DC"),Hex("D49A72")};
     static readonly Color paper=Hex("FFF5E6"),quiet=Hex("E2D5C0"),mint=Hex("B8E4C4"),scarlet=Hex("F6A58C");
     // Notice strip treatments: ordinary info, alarm, reward, wave start and boss warning.
-    const int HudNoteInfo=0,HudNoteAlarm=1,HudNoteReward=2,HudNoteWave=3,HudNoteBoss=4;
+    const int HudNoteInfo=0,HudNoteAlarm=1,HudNoteReward=2,HudNoteWave=3,HudNoteBoss=4,HudNoteFell=5;
     // Rasterize the enamel badges once. Vertex lists are in a 100-unit square.
     sealed class Insignia {
         const int N=200;
@@ -138,6 +138,17 @@ public partial class Siege {
         icon.Shape("FFCB5F",50,0,65,32,100,37,75,62,81,97,50,80,19,97,25,62,0,37,35,32);
         icon.Shape("FFF3AE",50,0,50,53,0,37,35,32);
         starBadge=icon.Bake("Team points");
+        // Enemies beaten: a plain, friendly skull, without bones, blood or anything of a uniform.
+        icon=new Insignia();
+        icon.Shape("FFF5E6",95,41,93,51,89,60,82,68,72,74,62,78,50,79,38,78,28,74,18,68,11,60,7,51,5,41,7,31,11,22,18,14,27,8,38,4,50,3,62,4,72,8,82,14,89,22,93,31);
+        icon.Shape("FFF5E6",26,66,74,66,74,90,68,96,32,96,26,90);
+        icon.Shape("DCC9AE",26,80,74,80,74,90,68,96,32,96,26,90);
+        icon.Shape("1B2730",44,49,43,54,40,58,36,61,31,62,26,61,22,58,19,54,18,49,19,44,22,40,26,37,31,36,36,37,40,40,43,44);
+        icon.Shape("1B2730",82,49,81,54,78,58,74,61,69,62,64,61,60,58,57,54,56,49,57,44,60,40,64,37,69,36,74,37,78,40,81,44);
+        icon.Shape("1B2730",50,58,58,72,42,72);
+        icon.Shape("1B2730",39,82,43,82,43,97,39,97);
+        icon.Shape("1B2730",57,82,61,82,61,97,57,97);
+        skullBadge=icon.Bake("Enemies beaten");
         icon=new Insignia();
         icon.Shape("FFFFFF",50,0,98,23,93,76,50,100,7,76,2,23);
         rankBadge=icon.Bake("Rank");
@@ -183,7 +194,7 @@ public partial class Siege {
             Fill(34,y+1,38,38,medals[i],rankBadge);
             Text(34,y-1,38,40,(i+1).ToString(),29,deep);
             Text(82,y-3,206,44,p.name,35,p==posts[0]?gold:paper,-1);
-            Text(290,y-3,106,44,Short(p.kills),35,i==0?gold:paper,1);
+            Text(280,y-3,80,44,Short(p.kills),35,i==0?gold:paper,1);Fill(366,y+4,32,32,white,skullBadge);
         }
     }
     void MatchHud(){
@@ -295,7 +306,7 @@ public partial class Siege {
         float offset=ReducedMotion||staged?0f:(1f-SmoothStep(0f,1f,enter))*14f-exit*12f;
         bool alarm=hudStripStyle==HudNoteAlarm||hudStripStyle==HudNoteBoss;
         Texture2D frame=alarm?alarmPlate:noticePlate;
-        Texture2D badge=hudStripStyle==HudNoteReward?starBadge:(alarm?enemyBadge:flagBadge);
+        Texture2D badge=hudStripStyle==HudNoteReward?starBadge:hudStripStyle==HudNoteFell?skullBadge:(alarm?enemyBadge:flagBadge);
         Color ink=hudStripStyle==HudNoteReward?gold:cream;
         GUI.BeginGroup(strip);
         Fill(0,offset,strip.width,strip.height,new Color(1,1,1,alpha),frame);

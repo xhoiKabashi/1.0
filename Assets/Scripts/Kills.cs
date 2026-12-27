@@ -27,7 +27,7 @@ public partial class Siege {
     void Repaired(Archer by){
         if(by==null)return;
         Count(by,repairWorth);
-        HudNotice(Plain(by.name)+" riparoi portën  +"+repairWorth,false,5.5f); // the name of the reward goes first
+        HudNotice(Plain(by.name)+" riparoi portën  +"+repairWorth,false,5.5f);hudNoticeFell=true; // the name of the reward goes first
     }
     // When they have left, everybody reads what the gift has done.
     void CloseDeeds(){
@@ -39,7 +39,7 @@ public partial class Siege {
         if(d.felled==0||d.by.Count==0)return;
         string who=Plain(d.by[0].name);
         if(d.by.Count==2)who+=" + "+Plain(d.by[1].name);else if(d.by.Count>2)who+=" + "+(d.by.Count-1);
-        HudNotice(who+(d.by.Count>1?" mundën ":" mundi ")+d.felled+(d.felled==1?" armik":" armiq"),false,3.4f);
+        HudNotice(who+(d.by.Count>1?" mundën ":" mundi ")+d.felled+(d.felled==1?" armik":" armiq"),false,3.4f);hudNoticeFell=true;
         foreach(var p in d.by)Light(p,Lit.Tower);
     }
     void ClearDeeds(){heroDeed=squadDeed=rideDeed=acting=null;oilBy=null;rides.Clear();}

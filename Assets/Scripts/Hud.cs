@@ -31,7 +31,7 @@ public partial class Siege{
     bool hudHookSet;
     float hudPointsShown;int hudSeenPoints=-1;
     float hudBannerAt=-999f,hudBannerEnd=-999f;int hudBannerWave;bool hudBannerBoss;string hudBannerArmy="";
-    float hudNoticeAt=-999f,hudNoticeEnd=-999f;string hudNoticeText="";bool hudNoticeAlarm;
+    float hudNoticeAt=-999f,hudNoticeEnd=-999f;string hudNoticeText="";bool hudNoticeAlarm,hudNoticeFell;
     float hudRewardAt=-999f,hudRewardEnd=-999f;string hudRewardText="";
     string hudLegacyText="";float hudLegacyAt=-999f,hudLegacyEnd=-999f,hudLegacyUntil=-999f;
     string hudStripKey="",hudStripText="";int hudStripStyle;float hudStripAt=-999f,hudStripEnd=float.PositiveInfinity;bool hudStripEvent;
@@ -60,7 +60,7 @@ public partial class Siege{
     public void HudNotice(string text,bool alarm=false,float seconds=2.8f){
         if(string.IsNullOrEmpty(text))return;
         float now=hudNow;
-        hudNoticeAt=now;hudNoticeEnd=now+Max(.4f,seconds);hudNoticeText=text;hudNoticeAlarm=alarm;
+        hudNoticeAt=now;hudNoticeEnd=now+Max(.4f,seconds);hudNoticeText=text;hudNoticeAlarm=alarm;hudNoticeFell=false;
     }
     public void HudReward(string text,float seconds=3f){
         if(string.IsNullOrEmpty(text))return;
@@ -280,7 +280,7 @@ public partial class Siege{
                 float score=hudNoticeAt*100f+(hudNoticeAlarm?4f:0f);
                 if(score>best){
                     best=score;key="notice:"+hudNoticeAt.ToString("R");
-                    text=hudNoticeText;style=hudNoticeAlarm?HudNoteAlarm:HudNoteInfo;end=hudNoticeEnd;
+                    text=hudNoticeText;style=hudNoticeAlarm?HudNoteAlarm:hudNoticeFell?HudNoteFell:HudNoteInfo;end=hudNoticeEnd;
                     isEvent=true;urgent=hudNoticeAlarm;
                 }
             }
