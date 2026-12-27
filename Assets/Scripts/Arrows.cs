@@ -3,7 +3,7 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 // What the castle shoots with. Every upgrade has a colour, a trail and a hit of its own.
-public enum Barb{Wood,Silver,Gold,Blood,Fire,Black,Ball}
+public enum Barb{Wood,Silver,Gold,Red,Fire,Black,Ball}
 
 // Draws the arrows, their trails and their hits into one mesh with one material. Nothing here has a state
 // of its own: every picture follows from the siege clock, so a pause or a slow motion holds it too.
@@ -25,14 +25,14 @@ public sealed class ArrowEffects {
     static readonly Color outline=new(.10f,.06f,.04f),smoke=new(.17f,.14f,.13f),
         flameRed=new(1,.24f,.03f),flame=new(1,.52f,.06f),flameCore=new(1,.93f,.60f),
         steel=new(.72f,.85f,1),shine=new(.97f,.99f,1),goldDeep=new(1,.62f,.05f),goldLight=new(1,.93f,.55f),
-        blood=new(.72f,.015f,.035f),bloodDark=new(.27f,0,.02f),bloodWet=new(1,.20f,.20f),
+        red=new(1,.10f,.12f),redDeep=new(.62f,.02f,.07f),redLight=new(1,.66f,.56f),
         night=new(.045f,.015f,.085f),violet=new(.60f,.20f,1),violetLight=new(.86f,.62f,1);
     struct Look{public Color shaft,head,feather,glow;}
     static readonly Look[] looks={
         new Look{shaft=new(.56f,.34f,.15f),head=new(.62f,.62f,.60f),feather=new(.97f,.93f,.83f),glow=new(1,.93f,.78f)},
         new Look{shaft=new(.80f,.86f,.93f),head=shine,feather=new(.55f,.74f,.98f),glow=steel},
         new Look{shaft=new(1,.74f,.16f),head=goldLight,feather=new(1,.60f,.04f),glow=new(1,.78f,.22f)},
-        new Look{shaft=new(.42f,.02f,.04f),head=new(.92f,.05f,.07f),feather=new(.80f,.03f,.06f),glow=new(.90f,.05f,.08f)},
+        new Look{shaft=new(.62f,.05f,.07f),head=redLight,feather=new(.95f,.08f,.10f),glow=red},
         new Look{shaft=new(.30f,.13f,.06f),head=flameCore,feather=new(1,.42f,.04f),glow=flame},
         new Look{shaft=new(.07f,.04f,.11f),head=new(.13f,.06f,.20f),feather=new(.42f,.12f,.75f),glow=violet},
         new Look{shaft=goldLight,head=goldLight,feather=goldLight,glow=new(1,.80f,.42f)}};
@@ -118,7 +118,7 @@ public sealed class ArrowEffects {
         var side=Vector3.Cross(ahead,way).normalized*size;
         var nock=tip-way*(length*size);
         // A soft dark edge keeps a bright arrow readable on the sunlit road, a violet one the black arrow at night.
-        var edge=kind==Barb.Black?violet:kind==Barb.Blood?bloodDark:outline;
+        var edge=kind==Barb.Black?violet:kind==Barb.Red?redDeep:outline;
         Band(nock-way*.1f,tip+way*.12f,side*.27f,side*.27f,edge,edge,(kind==Barb.Black?.7f:.6f)*alpha,(kind==Barb.Black?.7f:.6f)*alpha,true);
         Band(nock,tip-way*(.35f*size),side*.058f,side*.058f,look.shaft,look.shaft,alpha,alpha,false);
         // Two vanes, swept back.
@@ -155,13 +155,12 @@ public sealed class ArrowEffects {
                     Star(p,.30f*(1-.55f*old),goldLight,strength*(1-.5f*old),i);
                 }
                 break;
-            case Barb.Blood:
-                Ribbon(.12f,.72f,bloodDark,0,.60f*strength,.16f,11,-15,seed);
-                Ribbon(.05f,.42f,blood,.1f,.95f*strength,.16f,11,-15,seed);
-                Ribbon(.0f,.10f,bloodWet,0,.8f*strength,.16f,11,-15,seed);
+            case Barb.Red:
+                Ribbon(.12f,.66f,redDeep,0,.60f*strength);Ribbon(.05f,.34f,red,0,.95f*strength);Ribbon(0,.10f,redLight,0,strength);
+                // Sparks fly off to both sides of the trail.
                 for(int i=0;i<(calm?3:7);i++){
                     float r=Repeat(i*.618f+seed*.21f,1),old=1-r;
-                    Drop(Along(r)+Vector3.down*(2.6f*old*old+.1f),.13f+.06f*Hash(i+seed),strength*Clamp01(1.5f-old));
+                    Star(Along(r)+(right*Sin(i*2.4f+seed)+up*Cos(i*2.4f+seed))*(.7f*old),.30f*(1-.5f*old),i%2==0?redLight:red,strength*(1-.4f*old),i);
                 }
                 break;
             case Barb.Fire:
@@ -209,9 +208,9 @@ public sealed class ArrowEffects {
                 Ring(s.at,(.25f+1.05f*Sqrt(t))*size,.22f*left,goldDeep,goldLight,left);
                 for(int i=0;i<n;i++)Star(Thrown(s,i,age,3.6f,7),.40f*left*size,goldLight,left,i);
                 break;
-            case Barb.Blood:
-                Disc(s.at,(.5f+.6f*Sqrt(t))*size,bloodDark,.75f*left);Disc(s.at,.75f*size,blood,.95f*quick);
-                for(int i=0;i<n+2;i++)Drop(Thrown(s,i,age,4.4f,13),(.16f+.12f*Hash(i+s.seed))*size*(1-.4f*t),Clamp01(left*2));
+            case Barb.Red:
+                Disc(s.at,1.1f*size,red,.8f*quick);Disc(s.at,.45f*size,redLight,quick);
+                for(int i=0;i<n;i++)Spark(s.at+Spray(s,i)*(1.7f*size*Sqrt(t)),Spray(s,i),.48f*left*size,.075f,i%2==0?redLight:red,left);
                 break;
             case Barb.Fire:
                 Disc(s.at,1.9f*size,flame,.75f*quick);
@@ -296,10 +295,6 @@ public sealed class ArrowEffects {
         Spark(at,a,r,r*.13f,c,alpha);Spark(at,Vector3.Cross(ahead,a),r,r*.13f,c,alpha);
         Disc(at,r*.42f,c,.8f*alpha);
     }
-    void Drop(Vector3 at,float r,float alpha){
-        Face(at+up*(r*2.1f),at-right*r,at+right*r,at-up*r,blood,alpha);
-        Disc(at+up*(r*.3f)-right*(r*.25f),r*.5f,bloodWet,alpha);
-    }
     void Ring(Vector3 at,float r,float wide,Color outer,Color inner,float alpha){
         if(wide<=.01f||alpha<=.01f)return;
         const int n=20;
@@ -319,7 +314,7 @@ public partial class Siege {
     ArrowEffects quiver;
     float gainedAt=-9;
     const float gainWave=.045f; // seconds a new kind of arrow takes for each metre along the wall
-    static Barb BarbOf(int tier)=>tier>=11?Barb.Ball:tier>=9?Barb.Black:tier>=7?Barb.Fire:tier>=5?Barb.Blood:tier>=3?Barb.Gold:tier>=1?Barb.Silver:Barb.Wood;
+    static Barb BarbOf(int tier)=>tier>=11?Barb.Ball:tier>=9?Barb.Black:tier>=7?Barb.Fire:tier>=5?Barb.Red:tier>=3?Barb.Gold:tier>=1?Barb.Silver:Barb.Wood;
     void Better(int before){if(BarbOf(before)!=BarbOf(tier))gainedAt=clock;}
     void Struck(Arrow a){
         if(a.rifle!=null)return;

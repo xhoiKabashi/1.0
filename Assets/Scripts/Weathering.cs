@@ -118,7 +118,7 @@ public sealed partial class Valley {
                 float wild=SmoothStep(0,1,InverseLerp(4.45f,5.35f,d));
                 float variation=PerlinNoise(p.x*.44f,p.z*.44f);
                 if(surface==1){
-                    c=Color.Lerp(new Color(.80f,.67f,.53f),new Color(1,.90f,.74f),variation);
+                    c=Color.Lerp(new Color(.92f,.77f,.61f),new Color(1,.94f,.80f),variation);
                     alpha*=1-wild;
                 }else{
                     c=Color.Lerp(new Color(.29f,.39f,.25f),new Color(.46f,.55f,.34f),variation);
