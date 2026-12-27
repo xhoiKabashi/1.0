@@ -283,15 +283,8 @@ def banner(x, top, z, w, h):
         face([known[layer, u, v] for u, v in shape[::-1]], ink)
 
 
-# 1. Round shields along both galleries and a long banner on the wall below each.
+# 1. A long banner on the wall below each wooden gallery.
 start('Rise0')
-for x0, x1 in ((-12.2, -5.4), (7.1, 11.9)):
-    k = round((x1 - x0) / .92)
-    for i in range(k + 1):
-        x = x0 + (x1 - x0) * i / k
-        ink, rim = ((RED, BRIGHT), ((38, 34, 42), RED), (BRIGHT, DEEP))[i % 3]
-        pole([((x, 5.26, -1.27), .40), ((x, 5.26, -1.36), .39), ((x, 5.26, -1.40), .30), ((x, 5.26, -1.45), .12)], ink, 18, {0: rim, 1: rim})
-        pole([((x, 5.26, -1.43), .12), ((x, 5.26, -1.54), .05)], BRIGHT, 10)
 for x in (-9.0, 10.66): banner(x, 4.15, -1.02, 1.0, 2.0)
 
 # 2. Gilded balls on the parapet of the back wall, and a gilded arch over the gate.
