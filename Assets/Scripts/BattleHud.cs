@@ -230,15 +230,14 @@ public partial class Siege {
         Stat(318,234,enemyBadge,"Armiq",(reserve+army.Count).ToString());
         Stat(576,118,cupBadge,"",record.ToString());
         Fill(306,262,2,36,Hex("FFE5A856"));Fill(563,262,2,36,Hex("FFE5A856"));
-        Fill(408,318,2,118,Hex("FFE5A856"));
+        Fill(404,318,2,118,Hex("FFE5A856"));
         Ranks(315);
         int tierBase=(points/2500)*2500;
         int shown=Clamp(RoundToInt(hudPointsShown)-tierBase,0,2500);
-        Fill(420,314,40,40,white,starBadge);
-        Text(467,312,218,44,"Shpërblimi",31,gold,-1);
-        Text(420,353,264,46,Reward((points/2500+1)*2500),40,cream,-1,true);
-        Track(420,401,264,36,shown/2500f,brassBar,5);
-        Text(422,402,264,36,shown+" / 2500",27,deep);Text(420,400,264,36,shown+" / 2500",27,white);
+        // The next team reward: its name fills the column, and the bar below it carries the points.
+        Text(412,311,280,68,Reward((points/2500+1)*2500),54,gold,0,true);
+        Track(412,383,280,54,shown/2500f,brassBar,5);
+        Text(414,384,280,54,shown+" / 2500",40,deep);Text(412,382,280,54,shown+" / 2500",40,white);
         // While a great enemy fights, its bar comes back after a moment, whatever message is still running.
         bool read=hudNow-hudStripAt>1.8f;
         if(great!=null&&great.t>greatSpotShown&&(hudStripKey.Length==0||read))GreatBar(BattleLayout.Notice);
