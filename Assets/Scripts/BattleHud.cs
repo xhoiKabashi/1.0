@@ -49,7 +49,7 @@ public static class BattleLayout {
 }
 
 public partial class Siege {
-    Texture2D plate,menuPlate,noticePlate,alarmPlate,giftPlate,gateBadge,flagBadge,enemyBadge,cupBadge,starBadge,rankBadge,holdBadge,brassBar,ghostBar;
+    Texture2D plate,menuPlate,noticePlate,alarmPlate,giftPlate,gateBadge,flagBadge,enemyBadge,starBadge,rankBadge,holdBadge,brassBar,ghostBar;
     static readonly Color[] medals={Hex("F3C978"),Hex("C9D2DC"),Hex("D49A72")};
     static readonly Color paper=Hex("FFF5E6"),quiet=Hex("E2D5C0"),mint=Hex("B8E4C4"),scarlet=Hex("F6A58C");
     // Notice strip treatments: ordinary info, alarm, reward, wave start and boss warning.
@@ -135,12 +135,6 @@ public partial class Siege {
         icon.Shape("DE9756",93,60,85,52,52,85,60,93,71,83,85,97,96,86,82,72);
         enemyBadge=icon.Bake("Crossed swords");
         icon=new Insignia();
-        icon.Shape("E9A344",8,16,92,16,92,40,80,55,50,66,20,55,8,40);
-        icon.Shape("183040",16,24,84,24,84,37,75,49,50,55,25,49,16,37);
-        icon.Shape("FFCF6C",22,9,78,9,74,44,65,59,55,64,55,77,72,82,72,92,28,92,28,82,45,77,45,64,35,59,26,44);
-        icon.Shape("FFF0AC",22,9,49,9,49,61,37,54,30,40);
-        cupBadge=icon.Bake("Best wave");
-        icon=new Insignia();
         icon.Shape("FFCB5F",50,0,65,32,100,37,75,62,81,97,50,80,19,97,25,62,0,37,35,32);
         icon.Shape("FFF3AE",50,0,50,53,0,37,35,32);
         starBadge=icon.Bake("Team points");
@@ -177,11 +171,9 @@ public partial class Siege {
     }
     // Everything here is read on a phone, where the whole picture is as wide as three fingers: few words, big
     // figures. At 390 points across, the smallest letters are still 11 points high.
-    void Stat(int x,int w,Texture2D badge,string name,string count){
-        Fill(x,258,45,45,white,badge);
-        float room=name.Length==0?0:95;
-        if(room>0)Text(x+53,256,room,49,name,31,quiet,-1);
-        Text(x+53+room,252,w-53-room,55,count,48,white,name.Length==0?-1:1);
+    void Stat(int x,int w,int label,string name,string count){
+        Text(x,256,label,49,name,33,quiet,-1);
+        Text(x+label+4,252,w-label-4,55,count,48,white,1);
     }
     // 1 234 567 does not fit beside a name; 1,2 M does.
     static string Short(int n)=>n>=1000000?$"{n/1000000},{n/100000%10} M":n>=100000?n/1000+"k":n>=10000?$"{n/1000},{n/100%10}k":n.ToString();
@@ -226,10 +218,10 @@ public partial class Siege {
             float jump=ReducedMotion?0:hudFlash*7;
             Text(546,196-jump*.5f,144,62+jump,percent+"%",56+jump,pct,1);
         }
-        Stat(34,262,flagBadge,"Sulmi",Story?wave+"/"+lastWave:wave.ToString());
-        Stat(318,234,enemyBadge,"Armiq",(reserve+army.Count).ToString());
-        Stat(576,118,cupBadge,"",record.ToString());
-        Fill(306,262,2,36,Hex("FFE5A856"));Fill(563,262,2,36,Hex("FFE5A856"));
+        Stat(36,210,92,"Sulmi",Story?wave+"/"+lastWave:wave.ToString());
+        Stat(272,194,100,"Armiq",(reserve+army.Count).ToString());
+        Stat(492,200,132,"Rekordi",record.ToString());
+        Fill(258,262,2,36,Hex("FFE5A856"));Fill(478,262,2,36,Hex("FFE5A856"));
         Fill(404,318,2,118,Hex("FFE5A856"));
         Ranks(315);
         int tierBase=(points/2500)*2500;
