@@ -1,0 +1,108 @@
+using System;
+using UnityEngine;
+
+// The settings of the picture, in one asset: Assets/Resources/Direction.asset. Select it in the Project
+// window and change the numbers in the Inspector, also while the game runs. Without the asset the game
+// uses the values written here.
+[CreateAssetMenu(menuName="Krujë/Direction")]
+public sealed class Direction:ScriptableObject {
+    // One camera position, described by what it shows instead of where it stands.
+    [Serializable] public struct View {
+        [Tooltip("The spot in the world that the picture is built around. The gate is at 0.8, 0, 0.")] public Vector3 at;
+        [Tooltip("Where that spot lies in the 1080 x 1920 picture. TikTok leaves y 190 to 1150 clear.")] public Vector2 screen;
+        [Tooltip("How far the camera looks down, in degrees.")] public float pitch;
+        [Tooltip("How far it is turned, in degrees. Minus looks from the right side.")] public float yaw;
+        [Tooltip("The lens, in degrees from the top to the bottom of the picture. Small is flat and calm.")] public float lens;
+        [Tooltip("Metres between the camera and the spot.")] public float distance;
+        // Put the camera where the spot falls on its place in the picture.
+        public void Place(Camera camera){
+            var rotation=Quaternion.Euler(pitch,yaw,0);
+            float high=Mathf.Tan(lens*.5f*Mathf.Deg2Rad)*distance,wide=high*9/16;
+            var spot=new Vector3((screen.x/540-1)*wide,(1-screen.y/960)*high,distance);
+            camera.transform.SetPositionAndRotation(at-rotation*spot,rotation);
+            camera.orthographic=false;camera.fieldOfView=lens;
+            camera.nearClipPlane=Mathf.Max(.17f,distance-75);camera.farClipPlane=distance+162;
+            camera.ResetProjectionMatrix();
+        }
+        // Moves of the camera go through here. The distance changes in even proportions, so a push never jumps.
+        public static View Between(View a,View b,float u)=>new(){
+            at=Vector3.Lerp(a.at,b.at,u),screen=Vector2.Lerp(a.screen,b.screen,u),pitch=Mathf.Lerp(a.pitch,b.pitch,u),
+            yaw=Mathf.LerpAngle(a.yaw,b.yaw,u),lens=Mathf.Lerp(a.lens,b.lens,u),
+            distance=Mathf.Exp(Mathf.Lerp(Mathf.Log(a.distance),Mathf.Log(b.distance),u))};
+    }
+    [Header("Battle camera")]
+    [Tooltip("The whole castle with all fifty names, and the road.")]
+    public View main=new(){at=new Vector3(.8f,0,0),screen=new Vector2(560,1090),pitch=25,yaw=0,lens=22,distance=127};
+    [Tooltip("Close on the gate while the enemy stands before it.")]
+    public View fight=new(){at=new Vector3(.8f,0,0),screen=new Vector2(550,985),pitch=21,yaw=-8,lens=30,distance=68};
+    [Tooltip("The same moment with a great enemy, who has to fit under the panel.")]
+    public View giant=new(){at=new Vector3(.8f,0,0),screen=new Vector2(560,1010),pitch=20,yaw=-7,lens=27,distance=86};
+    [Tooltip("Off: the camera stays on the whole castle all the time.")] public bool useFight=true;
+    [Tooltip("So many enemies must be near the gate before the camera moves in. A boss is enough alone.")] [Min(1)] public int fightEnemies=3;
+    [Tooltip("Near the gate means nearer than this, in metres of road.")] public float fightReach=12;
+    [Tooltip("Shortest and longest time close to the gate, in seconds.")] public Vector2 fightTime=new(6,14);
+    [Tooltip("Shortest time on the whole castle between two close views, in seconds.")] public float mainTime=8;
+    [Tooltip("Seconds that a move between the two views takes.")] [Min(.1f)] public float moveTime=1.3f;
+    [Tooltip("Seconds of the way back from a hero to the battle.")] [Min(.1f)] public float returnTime=1.1f;
+    [Tooltip("How much nearer the close view creeps while it lasts. 0.06 is six percent.")] [Range(0,.2f)] public float push=.06f;
+
+    [Header("Shake when the gate is hit")]
+    [Tooltip("Sideways, upwards (metres) and roll (degrees), for the hardest blow.")] public Vector3 shake=new(.16f,.12f,.22f);
+    [Tooltip("The share that is left with 'reduced motion'.")] [Range(0,1)] public float calmShake=.28f;
+
+    // The light, the weather and the colour of one hour. The colours are factors on the light of the shaders:
+    // white is a neutral afternoon.
+    [Serializable] public struct Look {
+        public Hour hour;
+        [Tooltip("The way to the sun. x: minus is left. y: height. z: minus is towards the camera.")] public Vector3 sun;
+        [ColorUsage(false,true)] public Color light;
+        [Tooltip("The light of the sky fills the shadows.")] [ColorUsage(false,true)] public Color sky;
+        [ColorUsage(false)] public Color clouds;
+        [Range(0,1)] public float wet;
+        [Tooltip("Torches, fires and windows.")] [Range(0,1)] public float lamps;
+        [Range(0,2)] public float wind;
+        [Range(0,1)] public float mist,snow;
+        [Tooltip("Brightness, in steps of the lens.")] [Range(-1,1)] public float exposure;
+        [Range(-50,50)] public float contrast,saturation;
+        [Tooltip("Plus is warm, minus is cold.")] [Range(-50,50)] public float warmth;
+        public static Look Between(Look a,Look b,float u)=>new(){
+            hour=b.hour,sun=Vector3.Lerp(a.sun.normalized,b.sun.normalized,u).normalized,light=Color.Lerp(a.light,b.light,u),sky=Color.Lerp(a.sky,b.sky,u),
+            clouds=Color.Lerp(a.clouds,b.clouds,u),wet=Mathf.Lerp(a.wet,b.wet,u),lamps=Mathf.Lerp(a.lamps,b.lamps,u),
+            wind=Mathf.Lerp(a.wind,b.wind,u),mist=Mathf.Lerp(a.mist,b.mist,u),snow=Mathf.Lerp(a.snow,b.snow,u),
+            exposure=Mathf.Lerp(a.exposure,b.exposure,u),contrast=Mathf.Lerp(a.contrast,b.contrast,u),
+            saturation=Mathf.Lerp(a.saturation,b.saturation,u),warmth=Mathf.Lerp(a.warmth,b.warmth,u)};
+    }
+    // A soldier has to stand out on a phone at every hour, so even the night is a bright, blue one.
+    [Header("Light of every hour")]
+    public Look[] hours={
+        new(){hour=Hour.Day,sun=new(-1,.66f,-.42f),light=new(1.60f,1.26f,.86f),sky=new(.86f,.89f,.98f),clouds=new(1,.93f,.82f),wind=.6f,exposure=.30f,contrast=9,saturation=5,warmth=7},
+        new(){hour=Hour.Sunset,sun=new(-.95f,.46f,-.40f),light=new(1.60f,.92f,.48f),sky=new(.80f,.74f,.86f),clouds=new(1,.72f,.54f),lamps=.45f,wind=.4f,exposure=.26f,contrast=10,saturation=4,warmth=12},
+        new(){hour=Hour.Night,sun=new(-.45f,1,-.62f),light=new(.34f,.46f,.80f),sky=new(.36f,.45f,.72f),clouds=new(.17f,.22f,.38f),lamps=1,wind=.35f,exposure=.46f,contrast=12,saturation=6,warmth=-4},
+        new(){hour=Hour.Morning,sun=new(1,.56f,-.36f),light=new(1.26f,.94f,.66f),sky=new(.86f,.86f,1),clouds=new(1,.88f,.82f),lamps=.12f,wind=.3f,exposure=.32f,contrast=10,saturation=4,warmth=3},
+        new(){hour=Hour.Rain,sun=new(.77f,1,-.47f),light=new(.26f,.27f,.29f),sky=new(.80f,.86f,.95f),clouds=new(.52f,.57f,.63f),wet=1,lamps=.45f,wind=1.5f,exposure=.40f,contrast=14,saturation=2,warmth=-4},
+        // Both are drawn so that the soldiers, the names and the gate stay as clear as by day.
+        new(){hour=Hour.Fog,sun=new(.9f,.8f,-.40f),light=new(.66f,.60f,.50f),sky=new(.82f,.86f,.92f),clouds=new(.80f,.81f,.82f),lamps=.70f,wind=.15f,mist=.58f,exposure=.18f,contrast=12,saturation=4,warmth=0},
+        new(){hour=Hour.Snow,sun=new(-.80f,.80f,-.47f),light=new(.74f,.70f,.68f),sky=new(.80f,.88f,1.04f),clouds=new(.78f,.82f,.88f),lamps=.55f,wind=.5f,mist=.16f,snow=1,exposure=.12f,contrast=10,saturation=6,warmth=-2}
+    };
+    public Look Of(Hour hour){
+        foreach(var look in hours)if(look.hour==hour)return look;
+        return Plain;
+    }
+    // The even light of the portrait room, and the light the scene was painted in.
+    public static Look Plain=>new(){sun=new(.77f,1,-.47f),light=Color.white,sky=Color.white,clouds=Color.white,wind=.6f,exposure=.09f,contrast=8,saturation=3,warmth=10};
+
+    [Header("Air and depth")]
+    [Tooltip("The warm light of the two torches at the gate, at every hour. It leads the eye to the gate.")] [Range(0,1.5f)] public float gateLight=.55f;
+    [Tooltip("Haze behind the castle: where it starts and where it is full, in metres behind the gate.")] public Vector2 haze=new(9,42);
+    [Range(0,1)] public float hazeStrength=.56f;
+    [ColorUsage(false)] public Color hazeColour=new(.66f,.76f,.86f);
+    [Tooltip("How much darker the ground nearest to the camera is, and where that begins and ends, in metres before the gate.")] [Range(0,.6f)] public float foreground=.18f;
+    public Vector2 foregroundReach=new(16,40);
+
+    static Direction loaded;
+    public static Direction Current{get{
+        if(!loaded)loaded=Resources.Load<Direction>("Direction");
+        if(!loaded)loaded=CreateInstance<Direction>();
+        return loaded;
+    }}
+}

@@ -161,8 +161,8 @@ Shader "Kruje/Enamel"{
             rgb=lerp(horizon(i.p.xy).rgb*skyTint(),rgb*skyTint(),smoothstep(4,22,p.y)*(1-smoothstep(.19,.46,abs(UNITY_MATRIX_V[2][1]))));
         }
     }else{
-        float fog=smoothstep(11,39,p.z)*.49;
-        rgb=lerp(rgb,float3(.62,.758,.83)*skyTint(),fog);
+        if(_Surface<5&&_Surface!=3)rgb=grounded(rgb,p);
+        rgb=hazed(rgb,p);
     }
     rgb=misted(rgb,p,_Surface>=5?.45:1);
     // The two torches light the ground before the gate, where the wall takes the sun away. The attackers

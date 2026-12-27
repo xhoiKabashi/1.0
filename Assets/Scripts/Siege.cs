@@ -44,7 +44,7 @@ public partial class Siege:MonoBehaviour {
         public Vector3 End(float u)=>lost<0?to:Vector3.Lerp(to,ground,SmoothStep(0,1,InverseLerp(lost,1,u)));
     }
     class Pop{
-        public Vector2 point;public float at;public int damage,id;
+        public Vector3 point;public float at;public int damage,id;
     }
     readonly List<Fighter> army=new();
     readonly List<Archer> posts=new(),ranking=new();
@@ -195,6 +195,7 @@ public partial class Siege:MonoBehaviour {
         RetireMarksman();
     }
     void ResetMatch(bool preview=false){
+        CutToMain();
         Clear();ClearCharge();serial=points=tier=wave=orders=0;used=dronesSeen=false;maxHp=hp=limits[0];
         risen=0;risenAt=wonAt=greatFell=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
@@ -354,7 +355,7 @@ public partial class Siege:MonoBehaviour {
         e.a.Flinch(Clamp01(amount/(float)Mathf.Max(1,e.total)*2.4f));
         if(source!=null){source.credit+=amount;if(source.first==int.MaxValue)source.first=serial++;Sort();}
         if(!sword){
-            var pt=Frame.Project(e.crown);
+            var pt=e.crown;
             var recent=pops.Find(p=>p.id==e.number&&clock-p.at<.16f);
             if(recent!=null){recent.damage+=amount;recent.at=clock;recent.point=pt;}
             else pops.Add(new Pop{id=e.number,point=pt,at=clock,damage=amount});
@@ -558,7 +559,8 @@ public partial class Siege:MonoBehaviour {
         world.Hoist(mode==Mode.Victory?Clamp01((clock-wonAt)/2.4f):0);
         world.Living(viewTime,paused&&!inspecting?0:cameraDt,ReducedMotion);
         ClearLens(Vector3.zero,0);
-        world.View(viewBlend,viewTime,turn,tilt,zoom);
+        DirectBattle(paused||inspecting?0:cameraDt);
+        world.View(viewBlend,viewTime,turn,tilt,zoom,shotNow);
         if(inspecting&&bearer!=null&&bearer.flag)bearer.flag.gameObject.SetActive(true);
         if(!inspecting&&!portraitView&&paused)FollowCharge(0);
         if(paused||inspecting)DuelCamera(0);
@@ -613,12 +615,13 @@ public partial class Siege:MonoBehaviour {
         audio.Tick(udt);
         bool high=eagle!=null||shooter!=null||qeni!=null||charging||(mode==Mode.March&&(wave%3==0||GreatWave)&&(army.Count>0||reserve>0));
         audio.SetState(mode==Mode.Ready?AudioState.Menu:high?AudioState.HighIntensity:AudioState.Battle);
+        if(!study&&!inspecting)GlideBack(paused?0:smoke||capture?1f/30:udt);
         if(impactShake>0f){
             if(!study&&!CastHolds){
-                float s=impactShake*impactShake*(ReducedMotion?.28f:1f);
+                var hard=Style.shake*(impactShake*impactShake*(ReducedMotion?Style.calmShake:1f));
                 var c=world.camera.transform;
-                c.position+=c.right*(Sin(clock*91f)*.16f*s)+c.up*(Cos(clock*113f)*.12f*s);
-                c.Rotate(0,0,Sin(clock*77f)*.22f*s);
+                c.position+=c.right*(Sin(clock*91f)*hard.x)+c.up*(Cos(clock*113f)*hard.y);
+                c.Rotate(0,0,Sin(clock*77f)*hard.z);
             }
             impactShake=MoveTowards(impactShake,0f,udt*3.6f);
         }

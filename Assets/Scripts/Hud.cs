@@ -331,14 +331,14 @@ public partial class Siege{
                 float age=clock-arrow.start-arrow.time;
                 if(arrow.lost<0||age>stuckTime)continue;
                 var back=arrow.origin-arrow.ground;back.y=0;
-                var tip=Frame.Project(arrow.ground);var nock=Frame.Project(arrow.ground+back.normalized*.55f+Vector3.up*1.15f);
+                var tip=OnScreen(arrow.ground);var nock=OnScreen(arrow.ground+back.normalized*.55f+Vector3.up*1.15f);
                 float left=Clamp01((stuckTime-age)*2);
                 Color shaft=Hex("8F4B16"),core=Hex("FFEA91");shaft.a=core.a=left;
                 Line(nock,tip,6,shaft);Line(nock,tip,3,core);
                 continue;
             }
             var end=arrow.End(u);
-            Vector2 Curve(float t)=>Frame.Project(Vector3.LerpUnclamped(arrow.origin,end,t)+Vector3.up*(11*t*(1-t)));
+            Vector2 Curve(float t)=>OnScreen(Vector3.LerpUnclamped(arrow.origin,end,t)+Vector3.up*(11*t*(1-t)));
             var a=Curve(Max(0,u-.125f));var b=Curve(u);
             Line(Curve(Max(0,u-.23f)),a,3,new Color(1,.86f,.46f,.63f));
             Line(a,b,7,Hex("8F4B16"));Line(a,b,4,Hex("FFEA91"));Gem(b.x,b.y,12,white);
@@ -350,8 +350,9 @@ public partial class Siege{
             string number=p.damage.ToString();
             int size=sweep?34:27;
             float width=number.Length*size*.62f+10;
-            float x=Clamp(p.point.x,width/2,1080-width/2);
-            var box=new Rect(x-width/2,p.point.y-50*t-62,width,39);
+            var from=OnScreen(p.point);if(from.y<-60)continue;
+            float x=Clamp(from.x,width/2,1080-width/2);
+            var box=new Rect(x-width/2,from.y-50*t-62,width,39);
             // Reserve space for older labels first and keep the health bar clear.
             for(int i=0;i<damageLabels.Count;i++){
                 var other=damageLabels[i];
@@ -361,23 +362,24 @@ public partial class Siege{
             Text(box.x+2,box.y+3,width,39,number,size,deep);
             Text(box.x-1,box.y-1,width,39,number,size,deep);
             Text(box.x,box.y,width,39,number,size,sweep?gold:cream);
-            for(int k=0;k<5;k++)Gem(x+Cos(5*k)*74*t,p.point.y+40+Sin(5*k)*60*t,10*(1-t),gold);
+            for(int k=0;k<5;k++)Gem(x+Cos(5*k)*74*t,from.y+40+Sin(5*k)*60*t,10*(1-t),gold);
         }
         foreach(var e in army)if(e.boss||e.hp<e.total){
             if(e.kind.great)continue; // it has a bar of its own
-            var pt=Frame.Project(e.crown);Bar(pt.x-37,pt.y,74,12,(float)e.hp/e.total,red);
+            var pt=OnScreen(e.crown);float k=Nearness(e.crown);Bar(pt.x-37*k,pt.y,74*k,12,(float)e.hp/e.total,red);
         }
     }
     // A gold mark over your own archer. The crest itself stands beside your name (WallNames.cs).
     void OwnMark(){
-        var pos=Frame.Project(posts[0].a.root.position);
-        Gem(pos.x,pos.y-68,17,deep);Gem(pos.x,pos.y-68,12,gold);
+        var pos=OnScreen(posts[0].a.root.position+Vector3.up*2.2f);
+        if(!BattleLayout.Wall.Contains(pos))return;
+        Gem(pos.x,pos.y,17,deep);Gem(pos.x,pos.y,12,gold);
     }
     void Guide(){
         foreach(Rect r in BattleLayout.Masks)Fill(r.x,r.y,r.width,r.height,deep);
-        foreach(var p in Frame.Guide)Gem(p.x,p.y-Frame.Lift,15,gold);
-        for(int row=0;row<6;row++)for(int i=0;i<Frame.Columns[row].Length;i++){var p=Frame.Project(Frame.Slot(row,i));Gem(p.x,p.y-20,12,Color.cyan);}
-        const float top=1085-Frame.Lift;
+        foreach(var g in Frame.Guide){var p=OnScreen(Frame.At(g.x,g.y));Gem(p.x,p.y,15,gold);}
+        for(int row=0;row<6;row++)for(int i=0;i<Frame.Columns[row].Length;i++){var p=OnScreen(Frame.Slot(row,i));Gem(p.x,p.y,12,Color.cyan);}
+        float top=OnScreen(new Vector3(.83f,4.9f,0)).y;
         Fill(498,top,144,3,gold);Fill(498,top+142,144,3,gold);Fill(498,top,3,145,gold);Fill(639,top,3,145,gold);
     }
     void OnGUI(){

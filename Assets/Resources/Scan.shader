@@ -74,8 +74,8 @@ Shader "Kruje/Scan"{
     float spec=pow(saturate(dot(N,normalize(v+sun))),26);
     rgb+=spec*shadow*_Smoothness*float3(1,.862f,.66f)*sunTint()*2.2f;
     rgb+=albedo*_Smoothness*.22f*pow(1-saturate(dot(N,v)),3);
-    float fog=smoothstep(11,39,i.ws.z)*.49;
-    rgb=lerp(rgb,float3(.62f,.758f,.83f)*skyTint(),fog);
+    if(_Veil<1.5)rgb=grounded(rgb,i.ws);
+    rgb=hazed(rgb,i.ws);
     rgb=misted(rgb,i.ws,_Veil>1.5?.45:1);
     float alpha=saturate(i.c.a*_Alpha);
     return half4(rgb,alpha);

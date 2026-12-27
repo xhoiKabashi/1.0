@@ -1,0 +1,69 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+// The camera of the battle itself: the whole castle, and the close view of the gate while the enemy stands
+// before it. The shots, times and limits are in the Direction asset. The heroes have cameras of their own
+// (Director.cs, BattleCamera.cs, Cavalry.cs, Qeni.cs); from those the picture glides back to this one.
+public partial class Siege {
+    static Direction Style=>Direction.Current;
+    Direction.View shotFrom,shotNow;
+    bool closeUp,shotReady;
+    float tall,shotAge,shotMove=1,crowdFor,quietFor;
+    // The last picture of a hero's camera, to glide back from.
+    Vector3 lastEye;Quaternion lastView;float lastLens;
+    bool wasClose;float glide=1;
+
+    // Enemies on foot before the gate; a boss counts for a whole group.
+    int AtTheGate(){
+        int n=0;float near=route.length-Style.fightReach;
+        foreach(var e in army)if(!e.air&&e.hp>0&&e.t>near)n+=e.boss||e.kind.great?Style.fightEnemies:1;
+        return n;
+    }
+    bool CloseAllowed=>Style.useFight&&!ReducedMotion&&!crowd&&!mask&&mode==Mode.March&&!CastHolds;
+    void DirectBattle(float seconds){
+        var style=Style;
+        if(!shotReady){shotReady=true;closeUp=false;tall=great!=null?1:0;shotNow=shotFrom=style.main;shotMove=1;shotAge=0;}
+        shotAge+=seconds;
+        bool fighting=AtTheGate()>=style.fightEnemies;
+        crowdFor=fighting?crowdFor+seconds:0;quietFor=fighting?0:quietFor+seconds;
+        bool want=closeUp;
+        if(!CloseAllowed)want=false;
+        else if(!closeUp)want=crowdFor>.5f&&shotAge>=style.mainTime;
+        // A viewer who comes in or sends a gift wants to see his name: back to the wall.
+        else if(shotAge>=style.fightTime.x)want=quietFor<2.5f&&shotAge<style.fightTime.y&&!Greeted;
+        if(want!=closeUp){closeUp=want;shotFrom=shotNow;shotMove=0;shotAge=0;}
+        shotMove=ReducedMotion?1:MoveTowards(shotMove,1,seconds/style.moveTime);
+        // A great enemy needs a wider picture; when he has fallen the camera comes nearer.
+        tall=MoveTowards(tall,great!=null?1:0,seconds/style.moveTime);
+        var to=style.main;
+        if(closeUp){to=Direction.View.Between(style.fight,style.giant,SmoothStep(0,1,tall));to.distance*=1-style.push*SmoothStep(0,1,shotAge/Max(1,style.fightTime.y));}
+        shotNow=Direction.View.Between(shotFrom,to,SmoothStep(0,1,shotMove));
+    }
+    bool Greeted=>posts.Exists(p=>p.lit>=Lit.Join&&hudNow<p.litEnd-.25f);
+    void CutToMain(){shotReady=false;wasClose=false;glide=1;}
+
+    // After the battle camera stands: come back from the close view of a hero without a jump.
+    void GlideBack(float seconds){
+        bool close=portraitView||CastHolds||rideLock;
+        var c=world.camera;var t=c.transform;
+        if(close){wasClose=true;lastEye=t.position;lastView=t.rotation;lastLens=c.fieldOfView;return;}
+        if(wasClose){wasClose=false;glide=ReducedMotion||mode!=Mode.March?1:0;}
+        if(glide>=1)return;
+        glide=MoveTowards(glide,1,seconds/Style.returnTime);
+        float u=SmoothStep(0,1,glide);
+        float near=Lerp(.3f,c.nearClipPlane,u);
+        t.SetPositionAndRotation(Vector3.Lerp(lastEye,t.position,u),Quaternion.Slerp(lastView,t.rotation,u));
+        c.fieldOfView=Lerp(lastLens,c.fieldOfView,u);c.nearClipPlane=near;
+    }
+
+    // ---- From the world to the 1080 x 1920 design of the overlay ----
+    Vector2 OnScreen(Vector3 at){
+        var v=world.camera.WorldToViewportPoint(at);
+        return v.z<=.01f?new Vector2(-999,-999):new Vector2(v.x*1080,(1-v.y)*1920);
+    }
+    // How large things are there, against the whole view of the castle.
+    float Nearness(Vector3 at){
+        var c=world.camera;float depth=c.WorldToViewportPoint(at).z;
+        return depth<=.01f?1:Clamp(960/(Tan(c.fieldOfView*.5f*Deg2Rad)*depth)/39f,.8f,1.7f);
+    }
+}
