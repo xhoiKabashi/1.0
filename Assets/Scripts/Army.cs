@@ -44,13 +44,15 @@ public partial class Siege {
         new(){name="Grekët",leader="GREK",flag="StandardGreek",officer=Officer("GreekChief",1.1f,1.1f),ranks=new[]{greek}},
         new(){name="Italianët",leader="ITALIAN",flag="StandardItalian",officer=Officer("ItalianChief",1.25f),ranks=new[]{italian}},
         new(){name="Nazistët",leader="NAZIST",flag="StandardNazi",officer=Officer("NaziChief",.9f,rifle:true),ranks=new[]{nazi}},
-        new(){name="Romakët",leader="ROMAK",flag="StandardRoman",officer=Officer("RomanChief",.9f,ward:.8f),ranks=new[]{roman}},
-        // Seven armies and a commander every third wave: each commander gets his turn.
-        new(){name="Të gjithë bashkë",leader="ARMIK",flag="Standard",officer=Officer("Chief"),
-            ranks=new[]{serb,roman,greek,guard,nazi,italian,raider,roman,serb,greek,pike,nazi,italian}}
+        new(){name="Romakët",leader="ROMAK",flag="StandardRoman",officer=Officer("RomanChief",.9f,ward:.8f),ranks=new[]{roman}}
     };
     bool drill,armyReview,dronesSeen;
     Legion Host=>drill?Legions[0]:Legions[(wave-1)%Legions.Length];
+    // Two of the six armies bring their commander each time round, and every round it is two others:
+    // waves 3, 6, 8, 11, 13, 16 and 21. The drill keeps to every third wave.
+    bool Commander=>drill?wave%3==0:(wave-1)%3==2-(wave-1)/Legions.Length%3;
+    // The men who push an engine and shoot from it belong to the army of the wave.
+    string[] Crew=>Array.ConvertAll(Host.ranks,r=>r.role);
     Kind Muster(){
         if(!drill&&wave>=5&&number%13==9)return bomber;
         if(!drill&&wave>=2&&number%7==5)return scout;
@@ -189,13 +191,13 @@ public partial class Siege {
         for(int k=0;k<Legions.Length;k++){
             StartPlay();
             // The first turn of this army that brings its commander and both drones.
-            wave=k+8;while(wave%3!=0)wave+=7;
+            wave=k+1;while(wave<5||!Commander)wave+=Legions.Length;
             wave--;Begin();tier=6;hp=maxHp=limits[tier]*4;
             var seen=new HashSet<string>();int start=hp;
             for(int i=0;i<21;i++)Spawn(30-3.3f*(i/3));
             for(frame=0;frame<420;frame++){
                 foreach(var e in army)seen.Add(e.kind.role);
-                if(frame==40||frame==200){yield return new WaitForEndOfFrame();Shot(Legions[k].flag+(k==6?"Mixed":"")+(frame==40?"March":"Gate"));}
+                if(frame==40||frame==200){yield return new WaitForEndOfFrame();Shot(Legions[k].flag+(frame==40?"March":"Gate"));}
                 else yield return null;
             }
             bool whole=seen.Contains(Host.officer.role)&&seen.Contains("Scout")&&seen.Contains("Bomber")&&Array.TrueForAll(Host.ranks,r=>seen.Contains(r.role));

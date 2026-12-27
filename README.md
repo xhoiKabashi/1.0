@@ -44,21 +44,20 @@ Press **F9** while a hero is active to follow the fight in slow motion, or durin
 
 ## The enemy armies
 
-Each wave is one army, named in the wave banner. After the seventh the row starts again, and every third wave brings that army's commander. Each army has one cloth colour that a small phone can tell apart: Ottomans green, Serbs amber, Greeks blue, Italians sand, Nazis grey-blue, Romans purple (`liveries` in `HeroModel.cs`, `_Dress` in `Hero.shader`). Red belongs to the defenders alone.
+Each wave is one army, named in the wave banner. Armies never mix: after the sixth the row starts again. In waves 3, 6, 8, 11, 13, 16 and 21 the army brings its commander, so each of the six gets a turn (`Commander` in `Army.cs`). Only the drones fly with every army. Each army has one cloth colour that a small phone can tell apart: Ottomans green, Serbs amber, Greeks blue, Italians sand, Nazis grey-blue, Romans purple (`liveries` in `HeroModel.cs`, `_Dress` in `Hero.shader`). Red belongs to the defenders alone.
 
 | Wave | Army | How it fights |
 | --- | --- | --- |
-| 1, 8, … | Ottomans | Sabres, spears and raiders, as before |
-| 2, 9, … | Serbs, medieval | Crossbowmen in mail and red tunics: those stuck in the queue shoot bolts at the gate |
-| 3, 10, … | Greeks, hoplites | Quick on the road and quick to strike, with spear or sword behind a round bronze shield |
-| 4, 11, … | Italians, bersaglieri | They run and attack with the bayonet, but fall sooner |
-| 5, 12, … | Nazis, 1943 | Slow riflemen; the commander carries a machine gun |
-| 6, 13, … | Romans | Slow, with gladius or pilum; the tall shields stop part of every arrow until you have muskets |
-| 7, 14, 21 | All together | Every kind mixed, behind a great enemy |
+| 1, 7, 13, 19 | Ottomans | Sabres, spears and raiders, as before |
+| 2, 8, 14, 20 | Serbs, medieval | Crossbowmen in mail and red tunics: those stuck in the queue shoot bolts at the gate |
+| 3, 9, 15, 21 | Greeks, hoplites | Quick on the road and quick to strike, with spear or sword behind a round bronze shield |
+| 4, 10, 16 | Italians, bersaglieri | They run and attack with the bayonet, but fall sooner |
+| 5, 11, 17 | Nazis, 1943 | Slow riflemen; the commander carries a machine gun |
+| 6, 12, 18 | Romans | Slow, with gladius or pilum; the tall shields stop part of every arrow until you have muskets |
 
 ### The great enemies, the castle and the win
 
-Every seventh wave opens with a great enemy that comes alone, with an entrance of its own and a large health bar under the panel: **Komandanti Gjigant** (wave 7), **Dashi i Hekurt**, an iron ram (wave 14), and **Kulla e Rrethimit**, a siege tower (wave 21). The army waits behind it until it falls. `Bosses.cs` holds their health, blows and timing, `Engine.cs` the two machines. No single hit can take more than a slice of their health, so one large gift does not end the fight.
+Every seventh wave opens with a great enemy that comes alone, with an entrance of its own and a large health bar under the panel: **Komandanti Gjigant** (wave 7), **Dashi i Hekurt**, an iron ram (wave 14), and **Kulla e Rrethimit**, a siege tower (wave 21). The army waits behind it until it falls, and the men who push and man the machines belong to that army. `Bosses.cs` holds their health, blows and timing, `Engine.cs` the two machines. No single hit can take more than a slice of their health, so one large gift does not end the fight.
 
 The castle grows after waves 3, 7 and 15: two banners, a gilded parapet and arch, and red spires on the keep (`Splendour.cs`). The menu shows the castle of the best match. Fires start when half the gate is gone and spread as it gets worse. The colour of a hero lights the ground when he arrives.
 
@@ -70,7 +69,7 @@ Soldiers with a skinned body fall in six ways: on their back, on their knees, on
 
 Drones fly over the queue. Orange scouts come from wave 2 and blow themselves up at the gate; green bombers come from wave 5 and drop bombs until they are shot down. Archers and heroes can hit them; the cavalry, the hound and the hot oil cannot.
 
-Everything that sets a kind apart is in the table at the top of **Assets/Scripts/Army.cs**. The soldiers are built by the scripts in Art/Hero (see below), the banners and drones by `blender -b -P Art/Armies.py`, which writes `Assets/Resources/Armies.bytes` and leaves `Legends.bytes` alone. No army carries a party symbol; the Italians wear the small tricolour badge of their model sheet. Press **F4** during a wave to jump to the next army. Run the player with `-armies` to check all seven and save two pictures of each in `Review/Armies`; the older checks still use the first army alone.
+Everything that sets a kind apart is in the table at the top of **Assets/Scripts/Army.cs**. The soldiers are built by the scripts in Art/Hero (see below), the banners and drones by `blender -b -P Art/Armies.py`, which writes `Assets/Resources/Armies.bytes` and leaves `Legends.bytes` alone. No army carries a party symbol; the Italians wear the small tricolour badge of their model sheet. Press **F4** during a wave to jump to the next army. Run the player with `-armies` to check all six and save two pictures of each in `Review/Armies`; the older checks still use the first army alone.
 
 ## Skuadra e Lirisë
 
@@ -132,13 +131,13 @@ The combat panel occupies x 20–704 and y 190–448 in the 1080 × 1920 design;
 
 The ranking counts enemies beaten (**Assets/Scripts/Kills.cs**). An archer counts his own. What a hero, the hound, the riders, the squad or the hot oil beats counts for the viewer whose gift reached that reward, and for everybody who called the same hero while he waited; when they leave, a notice says how many it was. A gift that repairs the gate counts as three. Damage and gift points only decide between equals. Rewards reached by shooting count for nobody. The four best stand on the front towers.
 
-The solo preview occupies 42 of the 50 places with one local player and 41 simulated allies. Manual orders contribute 10 points times the scene's Credit Scale, currently 10 for testing. Set it to 1 for the reference rate. Every third wave includes a commander.
+The solo preview occupies 42 of the 50 places with one local player and 41 simulated allies. Manual orders contribute 10 points times the scene's Credit Scale, currently 10 for testing. Set it to 1 for the reference rate. Waves 3, 6, 8, 11, 13, 16 and 21 include a commander.
 
 Heroes and the hound come one after another, six seconds apart, so a big gift shows every one of them. A second call for somebody who is already waiting gives him four more seconds, eight at most. From 110,000 points on, Isa, Skënderbeu and Adem take turns every 15,000 points. An arrow whose target has already fallen drops to the ground there and stays in the road.
 
 Every arrow upgrade looks different (`Arrows.cs`): wood, silver with glints, gold that sheds dust and strikes with a ring, blood that drips, fire with smoke and embers, black arrows wound in violet, and musket balls with a flash and powder smoke. Each has its own glow at the bow, trail and hit, and spent arrows keep their colours. When the castle earns a new kind, one of them rises above every archer in a wave from the middle of the wall. Damage and flight times do not depend on any of this. Reduced motion shows fewer sparks and no flicker.
 
-The difficulty curve is `Toughness`, `Fury` and `Pause` in **Assets/Scripts/Army.cs**. It was set by running the scripts outside Unity with fire held and Credit Scale 10: about 6 minutes without gifts, 10 with 500 points every ten seconds, 15 with 500 every five seconds and 17 with 500 every two seconds.
+The difficulty curve is `Toughness`, `Fury` and `Pause` in **Assets/Scripts/Army.cs**. It was set by running the scripts outside Unity with fire held and Credit Scale 10: about 6 minutes without gifts, 9 with 500 points every ten seconds, 16 with 500 every five seconds and 17 with 500 every two seconds.
 
 ### Test keys
 
