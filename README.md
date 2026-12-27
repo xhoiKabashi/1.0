@@ -60,7 +60,7 @@ Each wave is one army, named in the wave banner. After the seventh the row start
 
 Every seventh wave opens with a great enemy that comes alone, with an entrance of its own and a large health bar under the panel: **Komandanti Gjigant** (wave 7), **Dashi i Hekurt**, an iron ram (wave 14), and **Kulla e Rrethimit**, a siege tower (wave 21). The army waits behind it until it falls. `Bosses.cs` holds their health, blows and timing, `Engine.cs` the two machines. No single hit can take more than a slice of their health, so one large gift does not end the fight.
 
-The castle grows after waves 3, 7, 11 and 15: shields and banners, a gilded parapet and arch, golden eagles at the bridge, and red spires on the keep (`Splendour.cs`). The menu shows the castle of the best match. Fires start when half the gate is gone and spread as it gets worse. The colour of a hero lights the ground when he arrives.
+The castle grows after waves 3, 7 and 15: shields and banners, a gilded parapet and arch, and red spires on the keep (`Splendour.cs`). The menu shows the castle of the best match. Fires start when half the gate is gone and spread as it gets worse. The colour of a hero lights the ground when he arrives.
 
 A match has 21 waves. Whoever beats the last one wins: fireworks, cheering defenders and the three best names for 15 seconds, then a new match (`Victory.cs`).
 

@@ -1,5 +1,5 @@
 """The engines of the great attacks, the ram of wave 14 and the siege tower of wave 21, and what the castle
-gains as it holds out (Rise0 to Rise3, one after waves 3, 7, 11 and 15).
+gains as it holds out (Rise0 to Rise2, one after waves 3, 7 and 15).
 
 python3 Art/Works.py         (from the project root; needs neither Blender nor packages)
 
@@ -308,26 +308,8 @@ for i in range(18):                                                             
 for s in (-1, 1):
     for r, w, ink in ((2.60, .17, BRIGHT), (2.15, .10, GOLD)): bar((.83 + s * r, .1, -.72), (.83 + s * r, 2.36, -.72), w, .14, ink)
 
-# 3. Two eagles on pillars, on either side of the bridge.
+# 3. Red spires on the four turrets of the keep.
 start('Rise2')
-for x in (-3.72, 5.38):
-    z = -2.45
-    bar((x, -.9, z), (x, .25, z), .84, .84, (150, 142, 130)); bar((x, .25, z), (x, 1.75, z), .62, .62, (206, 198, 182))
-    bar((x, .42, z), (x, .56, z), .70, .70, BRIGHT); bar((x, 1.75, z), (x, 1.95, z), .82, .82, (222, 214, 198)); bar((x, 1.60, z), (x, 1.70, z), .70, .70, BRIGHT)
-    s = 1 if x < 0 else -1                                                                  # they look at the road between them
-    y = 1.95
-    pole([((x, y, z), .16), ((x, y + .25, z - .02), .29), ((x + s * .02, y + .62, z - .05), .33), ((x + s * .05, y + .98, z - .08), .22), ((x + s * .08, y + 1.18, z - .10), .17), ((x + s * .13, y + 1.36, z - .13), .17), ((x + s * .17, y + 1.48, z - .15), .08)], BRIGHT, 12)
-    pole([((x + s * .24, y + 1.36, z - .20), .09), ((x + s * .40, y + 1.30, z - .28), .05), ((x + s * .43, y + 1.20, z - .29), .01)], (238, 160, 60), 6)
-    for w in (-1, 1):
-        for k in range(6):                                                                  # half-open wings, feather by feather
-            a = .35 + k * .24
-            root_, tip = (x + w * .22, y + .92 - k * .07, z + .06), (x + w * (.42 + .62 * cos(a * .8) + .05 * k), y + 1.72 - .29 * k, z + .22 - .03 * k)
-            d = unit(sub(tip, root_)); side = unit(cross(d, (0, 0, 1)))
-            q = [add(root_, side, .09), add(tip, side, .07), add(tip, d, .16), add(tip, side, -.07), add(root_, side, -.09)]
-            slab(q if cross(sub(q[1], q[0]), sub(q[2], q[0]))[2] < 0 else q[::-1], .05, shade(BRIGHT, 1.06 - .07 * k))
-
-# 4. Red spires on the four turrets of the keep.
-start('Rise3')
 for x in (5.56, 11.67):
     for z in (20.0, 26.73):
         y, n = 19.05, 12

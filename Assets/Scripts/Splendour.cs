@@ -3,11 +3,11 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using static UnityEngine.Mathf;
 
-// The castle grows with every few waves it holds out: shields and banners, a gilded parapet and arch, eagles
-// at the bridge and at last red spires on the keep. The pieces are the Rise
+// The castle grows with every few waves it holds out: shields and banners, a gilded parapet and arch,
+// and at last red spires on the keep. The pieces are the Rise
 // parts of Art/Works.py, already in their places. When the gate is losing, it burns.
 public sealed partial class Valley {
-    static readonly int[] riseAfter={3,7,11,15};
+    static readonly int[] riseAfter={3,7,15};
     public static int StageAfter(int waves){int n=0;foreach(int w in riseAfter)if(waves>=w)n++;return n;}
     readonly Transform[] rises=new Transform[riseAfter.Length];
     void Raise(){
@@ -25,7 +25,7 @@ public sealed partial class Valley {
     // Where dust and sparks fly when a piece lands.
     static readonly Vector3[][] landing={
         new[]{new Vector3(-9,5.2f,-1.6f),new Vector3(9.5f,5.2f,-1.6f)},new[]{new Vector3(-7,10,18.2f),new Vector3(1.5f,10,18.2f),new Vector3(.83f,4.8f,-1)},
-        new[]{new Vector3(-3.7f,2,-2.8f),new Vector3(5.4f,2,-2.8f)},new[]{new Vector3(5.6f,19,19),new Vector3(11.7f,19,19)}};
+        new[]{new Vector3(5.6f,19,19),new Vector3(11.7f,19,19)}};
     public Vector3[] Landing(int stage)=>landing[Clamp(stage-1,0,landing.Length-1)];
 }
 
