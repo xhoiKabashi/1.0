@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 public partial class Siege{
     Font body,title;
-    Texture2D disc,navy,red,metal,green,veil,haze;
+    Texture2D disc,navy,red,metal,green,veil,haze,veilBand;
     GUIStyle label,input;
     float scale;
     static Color Hex(string str){ColorUtility.TryParseHtmlString("#"+str,out var c);return c;}
@@ -77,7 +77,7 @@ public partial class Siege{
         }
         disc.Apply();
         navy=Ramp("253640","172631");red=Ramp("A83A34","6B2327");metal=Ramp("F1D5A0","AE7C45");PrepareBattleHud();
-        veil=Ramp("08132300","10121CFD");haze=Ramp("0517268C","09182900");
+        veil=Ramp("08132300","10121CFD");haze=Ramp("0517268C","09182900");veilBand=Texture2D.whiteTexture;
         // Capture and smoke runs stay deterministic; the pause toggle persists for real play.
         ReducedMotion=!capture&&!smoke&&PlayerPrefs.GetInt("ReducedMotion",0)==1;
     }
@@ -175,7 +175,7 @@ public partial class Siege{
         Rect box=BattleLayout.Panel;
         Fill(box.x,box.y,box.width,box.height,white,plate);
         Fill(48,215,87,87,white,gateBadge);
-        Text(153,198,510,69,paused?"Pauzë":"Porta ra",53,cream,-1,true);
+        Text(153,198,510,69,paused?"Pauzë":mode==Mode.Victory?"Kështjella fitoi":"Porta ra",53,cream,-1,true);
         if(paused){
             Text(153,267,518,48,"Mbaj shtypur murin ose tastin Space",28,quiet,-1);
             Rect resume=BattleLayout.PauseToggles[0],voice=BattleLayout.PauseToggles[1],motion=BattleLayout.PauseToggles[2];
@@ -194,11 +194,11 @@ public partial class Siege{
                 if(!capture&&!smoke){PlayerPrefs.SetInt("ReducedMotion",ReducedMotion?1:0);PlayerPrefs.Save();}
             }
         }else{
-            Text(153,269,525,48,"Sulme të përballuara  "+(wave-1)+"    ·    Rekordi  "+record,29,gold,-1);
+            Text(153,269,525,48,"Sulme të përballuara  "+(mode==Mode.Victory?wave:wave-1)+"    ·    Rekordi  "+record,29,gold,-1);
             Ranks();
-            Fill(334,354,2,110,Hex("FFE5A856"));
-            Text(347,358,330,44,"Loja rifillon pas",30,cream);
-            Text(347,398,330,62,CeilToInt(timer)+" s",46,gold);
+            Fill(408,354,2,110,Hex("FFE5A856"));
+            Text(420,352,264,44,"Loja rifillon pas",31,cream);
+            Text(420,394,264,76,CeilToInt(timer)+" s",64,gold);
         }
     }
     void UpdateHudMotion(float dt){
@@ -364,6 +364,7 @@ public partial class Siege{
             for(int k=0;k<5;k++)Gem(x+Cos(5*k)*74*t,p.point.y+40+Sin(5*k)*60*t,10*(1-t),gold);
         }
         foreach(var e in army)if(e.boss||e.hp<e.total){
+            if(e.kind.great)continue; // it has a bar of its own
             var pt=Frame.Project(e.crown);Bar(pt.x-37,pt.y,74,12,(float)e.hp/e.total,red);
         }
     }
@@ -400,8 +401,9 @@ public partial class Siege{
             float dt=capture||smoke?1f/30f:Clamp(Time.unscaledDeltaTime,0f,.1f);
             hudNow+=dt;UpdateHudMotion(dt);
         }
-        if(mode!=Mode.Ready){WallNames();OwnMark();Effects();}
-        if(paused||mode==Mode.Result)Overlay();
+        if(mode!=Mode.Ready&&mode!=Mode.Victory){WallNames();OwnMark();Effects();}
+        if(mode==Mode.Victory&&!paused)VictoryScreen();
+        if(paused||mode==Mode.Result||mode==Mode.Victory)Overlay();
         else if(mode==Mode.Ready)Lobby();else MatchHud();
         if(mask)Guide();
         GUI.matrix=save;

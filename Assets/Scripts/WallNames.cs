@@ -145,10 +145,10 @@ public partial class Siege {
         Light(p,Lit.Join);return true;
     }
     public void Gift(string name,int worth){
-        if(Viewer(name)==null&&!Join(name)){Award(worth);return;}
+        if(Viewer(name)==null&&!Join(name)){Thank(name,worth);Award(worth);return;}
         var p=Viewer(name);
         p.credit+=worth;if(p.first==int.MaxValue)p.first=serial++;Sort();
-        p.a.Cheer(1);Light(p,Lit.Gift);Award(worth);
+        p.a.Cheer(1);Light(p,Lit.Gift);Thank(p.name,worth);Award(worth);
     }
 
     // Fancy letters become plain ones; emoji and signs the font lacks are left out.

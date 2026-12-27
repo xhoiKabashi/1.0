@@ -74,7 +74,7 @@ public partial class Siege {
         float raised=sword?crown+elevation:crown;
         while(true){
             subjects.Clear();Hold(hero,right,1.5f*heroStep,0,raised);
-            foreach(var f in rank)Hold(f.position,right,.8f,0,f.boss?4.9f:3.3f);
+            foreach(var f in rank)Hold(f.position,right,.8f,0,f.kind.great?6.5f:f.boss?4.9f:3.3f);
             if(rank.Count==0)subjects.Add(hero+axis.normalized*4.5f);
             eye=Compose(view,fov,clear,58*pullback,out range);
             if(range+3<=far||rank.Count==0)break;

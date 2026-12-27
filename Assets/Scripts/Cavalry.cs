@@ -270,7 +270,7 @@ public partial class Siege {
             var offset=foe.position-r.previous;
             if(offset.sqrMagnitude<49&&Vector3.Dot(offset,r.root.forward)>0)ready=1;
             var near=r.previous+sweep*Clamp01(Vector3.Dot(offset,sweep)/Max(.00001f,sweep.sqrMagnitude));
-            float radius=foe.boss?1.94f:1.45f;
+            float radius=foe.kind.great?2.7f:foe.boss?1.94f:1.45f;
             if((foe.position-near).sqrMagnitude>radius*radius)continue;
             r.struck.Add(foe);
             var at=foe.position;

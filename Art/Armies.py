@@ -31,7 +31,7 @@ def pennon(name,kind,a,b,c=BRASSl):
 
 # The soldiers themselves are made like the heroes: see SerbSculpt.py, NaziSculpt.py, OttomanSculpt.py,
 # GreekSculpt.py, ItalianSculpt.py and RomanSculpt.py in Art/Hero.
-pennon('Serb','edge','4a5058','8e2f38',STEEL);pennon('Greek','edge','2f4f86','d9b45a');pennon('Italian','edge','3f6240','2a2f2c')
+pennon('Serb','edge','d98f24','4a3a2c',STEEL);pennon('Greek','edge','2f4f86','d9b45a');pennon('Italian','edge','c2ab7c','3f6240')
 pennon('Nazi','edge','4a504e','23242a',STEEL);pennon('Roman','square',VIOLET,VIOLETd)
 wear(0)
 

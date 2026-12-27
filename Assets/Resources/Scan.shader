@@ -67,6 +67,7 @@ Shader "Kruje/Scan"{
     float shadow=SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(i.ws),false);
     float3 ambient=lerp(float3(.43f,.38f,.42f),float3(.62f,.70f,.83f),N.y*.5+.5)*skyTint();
     albedo*=1-.30*_Weather.x*saturate(n.y*2-1)*(_Metal<.3);
+    if(_Veil<1.5)albedo=snowOn(albedo,n,.80);
     float3 light=ambient*(.78+.22*ndl)+ndl*float3(.71f,.58f,.40f)*sunTint()*shadow+lampLight(i.ws,N);
     float3 rgb=albedo*light*1.03f;
     float3 v=GetWorldSpaceNormalizeViewDir(i.ws);
@@ -75,6 +76,7 @@ Shader "Kruje/Scan"{
     rgb+=albedo*_Smoothness*.22f*pow(1-saturate(dot(N,v)),3);
     float fog=smoothstep(11,39,i.ws.z)*.49;
     rgb=lerp(rgb,float3(.62f,.758f,.83f)*skyTint(),fog);
+    rgb=misted(rgb,i.ws,_Veil>1.5?.45:1);
     float alpha=saturate(i.c.a*_Alpha);
     return half4(rgb,alpha);
    }

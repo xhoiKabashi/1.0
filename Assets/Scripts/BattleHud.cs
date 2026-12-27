@@ -5,6 +5,8 @@ using static UnityEngine.Mathf;
 public static class BattleLayout {
     public static readonly Rect Panel=new(20,190,684,290);
     public static readonly Rect Notice=new(20,488,684,52);
+    // Who just gave a gift. Nobody's name on the wall reaches up here.
+    public static readonly Rect Gift=new(20,544,684,54);
     public static readonly Rect Pause=new(601,190,103,96);
     public static readonly Rect[] PauseToggles={new(48,354,200,88),new(260,354,200,88),new(472,354,200,88)};
     public static readonly Rect Wall=new(20,600,1040,550);
@@ -21,7 +23,7 @@ public static class BattleLayout {
         var fit=Frame.Fit(screen);
         Rect Pixel(Rect r)=>new(fit.x+r.x*fit.width/1080,fit.y+r.y*fit.height/1920,
                                 r.width*fit.width/1080,r.height*fit.height/1920);
-        foreach(var part in new[]{Panel,Notice,Pause,Wall}){
+        foreach(var part in new[]{Panel,Notice,Gift,Pause,Wall}){
             var p=Pixel(part);
             if(p.xMin<screen.xMin-.01f||p.yMin<screen.yMin-.01f||p.xMax>screen.xMax+.01f||p.yMax>screen.yMax+.01f)
                 throw new System.Exception("Battle HUD exceeds safe screen");
@@ -31,7 +33,7 @@ public static class BattleLayout {
                     throw new System.Exception("Battle HUD intersects a reserved region");
             }
         }
-        if(Panel.yMin!=190||Panel.yMax>Notice.yMin||Notice.yMax>540||Panel.xMax>704)
+        if(Panel.yMin!=190||Panel.yMax>Notice.yMin||Notice.yMax>540||Gift.yMin<Notice.yMax||Gift.yMax>Wall.yMin||Panel.xMax>704)
             throw new System.Exception("Battle HUD spacing");
         foreach(var part in new[]{Action,Title})
             if(part.xMin<Clear.xMin||part.yMin<Clear.yMin||part.xMax>Clear.xMax||part.yMax>Clear.yMax)
@@ -45,7 +47,7 @@ public static class BattleLayout {
 }
 
 public partial class Siege {
-    Texture2D plate,noticePlate,alarmPlate,gateBadge,flagBadge,enemyBadge,cupBadge,starBadge,rankBadge,holdBadge,brassBar,ghostBar;
+    Texture2D plate,noticePlate,alarmPlate,giftPlate,gateBadge,flagBadge,enemyBadge,cupBadge,starBadge,rankBadge,holdBadge,brassBar,ghostBar;
     static readonly Color[] medals={Hex("F3C978"),Hex("C9D2DC"),Hex("D49A72")};
     static readonly Color paper=Hex("FFF5E6"),quiet=Hex("E2D5C0"),mint=Hex("B8E4C4"),scarlet=Hex("F6A58C");
     // Notice strip treatments: ordinary info, alarm, reward, wave start and boss warning.
@@ -107,7 +109,7 @@ public partial class Siege {
         t.Apply(true,true);return t;
     }
     void PrepareBattleHud(){
-        plate=FramePlate(684,290);noticePlate=FramePlate(684,52);alarmPlate=FramePlate(684,52,true);
+        plate=FramePlate(684,290);noticePlate=FramePlate(684,52);alarmPlate=FramePlate(684,52,true);giftPlate=Ramp("FFD98A","D9932F");
         brassBar=Ramp("F0D197","B27F42");ghostBar=Ramp("F08E76","8C3A34");
         green=Ramp("9AD9B0","3A7F63");
         var icon=new Insignia();
@@ -171,19 +173,23 @@ public partial class Siege {
         if(flash>0f)Fill(x+4,y+4,length,h-8,new Color(1f,.95f,.82f,.32f*flash));
         for(int i=1;i<divisions;i++)Fill(x+3+inner*i/divisions,y+4,2,h-8,Hex("0B1A2675"));
     }
-    void Stat(int x,int w,Texture2D badge,string name,int count){
-        Fill(x,294,37,37,white,badge);
-        Text(x+44,289,w-103,45,name,28,quiet,-1);
-        Text(x+w-60,287,60,47,count.ToString(),34,white,1);
+    // Everything here is read on a phone, where the whole picture is as wide as three fingers: few words, big
+    // figures. At 390 points across, the smallest letters are still 11 points high.
+    void Stat(int x,int w,Texture2D badge,string name,string count){
+        Fill(x,290,45,45,white,badge);
+        float room=name.Length==0?0:95;
+        if(room>0)Text(x+53,288,room,49,name,31,quiet,-1);
+        Text(x+53+room,284,w-53-room,55,count,48,white,name.Length==0?-1:1);
     }
+    // 1 234 567 does not fit beside a name; 1,2 M does.
+    static string Short(int n)=>n>=1000000?$"{n/1000000},{n/100000%10} M":n>=100000?n/1000+"k":n>=10000?$"{n/1000},{n/100%10}k":n.ToString();
     void Ranks(){
-        Text(42,346,240,33,"Mbrojtësit",27,gold,-1);
         for(int i=0;i<3;i++){
-            Archer p=ranking[i];int y=381+i*29;
-            Fill(43,y,26,26,medals[i],rankBadge);
-            Text(43,y-2,26,29,(i+1).ToString(),20,deep);
-            Text(80,y-4,150,33,p.name,25,p==posts[0]?gold:paper,-1);
-            Text(229,y-4,87,33,p.credit.ToString(),25,paper,1);
+            Archer p=ranking[i];int y=347+i*42;
+            Fill(34,y+1,38,38,medals[i],rankBadge);
+            Text(34,y-1,38,40,(i+1).ToString(),29,deep);
+            Text(82,y-3,206,44,p.name,35,p==posts[0]?gold:paper,-1);
+            Text(290,y-3,106,44,Short(p.credit),35,i==0?gold:paper,1);
         }
     }
     void MatchHud(){
@@ -194,38 +200,88 @@ public partial class Siege {
         float pulse=danger?(ReducedMotion?.4f:.5f+.5f*Sin(hudNow*7.4f)):0f;
         if(hudFlash>0f){
             // Recent-hit glow: tint the health band and light the panel rim.
-            Fill(44,204,636,82,new Color(1f,.32f,.2f,.17f*hudFlash));
+            Fill(30,198,650,88,new Color(1f,.32f,.2f,.17f*hudFlash));
             var rim=new Color(1f,.86f,.6f,.55f*hudFlash);
             Fill(box.x+18,box.y+1,box.width-36,2,rim);
             Fill(box.x+18,box.y+box.height-3,box.width-36,2,rim);
             Fill(box.x+1,box.y+18,2,box.height-36,rim);
             Fill(box.x+box.width-3,box.y+18,2,box.height-36,rim);
         }
-        if(hudHealFlash>0f)Fill(44,204,636,82,new Color(.6f,1f,.75f,.12f*hudHealFlash));
+        if(hudHealFlash>0f)Fill(30,198,650,88,new Color(.6f,1f,.75f,.12f*hudHealFlash));
         Fill(34,197,89,89,white,gateBadge);
-        Text(137,197,280,49,"Jeta e portës",39,paper,-1,true);
+        Text(133,195,290,52,"Jeta e portës",44,paper,-1,true);
         int percent=Clamp(CeilToInt(100f*Clamp01(hudBar)),0,100);
         Color pct=danger?Color.Lerp(scarlet,cream,.3f*pulse):mint;
         if(hudFlash>0f)pct=Color.Lerp(pct,cream,.55f*hudFlash);
-        Text(466,193,129,55,percent+"%",41,pct,1);
-        Track(138,250,457,28,hudBar,hudBar<=.25f?red:hudBar<=.6f?brassBar:green,10,hudGhost,hudFlash,pulse);
+        // The one number that everybody watches; it jumps with every blow.
+        float jump=ReducedMotion?0:hudFlash*7;
+        Text(424,189-jump*.5f,178,60+jump,percent+"%",62+jump,pct,1);
+        Track(130,248,470,37,hudBar,hudBar<=.25f?red:hudBar<=.6f?brassBar:green,10,hudGhost,hudFlash,pulse);
         var button=BattleLayout.Pause;
         Fill(617,205,68,68,white,holdBadge);
         if(Tap(button.x,button.y,button.width,button.height)){paused=true;audio.Pause(true);}
-        Stat(42,179,flagBadge,"Sulmi",wave);
-        Stat(248,188,enemyBadge,"Armiq",reserve+army.Count);
-        Stat(463,216,cupBadge,"Rekordi",record);
-        Fill(234,297,2,29,Hex("FFE5A856"));Fill(448,297,2,29,Hex("FFE5A856"));
-        Fill(334,354,2,110,Hex("FFE5A856"));
+        Stat(34,262,flagBadge,"Sulmi",Story?wave+"/"+lastWave:wave.ToString());
+        Stat(318,234,enemyBadge,"Armiq",(reserve+army.Count).ToString());
+        Stat(576,118,cupBadge,"",record.ToString());
+        Fill(306,294,2,36,Hex("FFE5A856"));Fill(563,294,2,36,Hex("FFE5A856"));
+        Fill(408,350,2,118,Hex("FFE5A856"));
         Ranks();
-        Fill(352,349,31,31,white,starBadge);
-        Text(391,344,77,40,"Pikë",29,gold,-1);
         int tierBase=(points/2500)*2500;
         int shown=Clamp(RoundToInt(hudPointsShown)-tierBase,0,2500);
-        Text(463,344,215,40,shown+" / 2500",28,paper,1);
-        Track(354,391,324,19,shown/2500f,brassBar,5);
-        Text(355,414,323,52,Reward((points/2500+1)*2500),33,cream,-1,true);
-        if(hudStripKey.Length>0)DrawNotice(BattleLayout.Notice);
+        Fill(420,346,40,40,white,starBadge);
+        Text(467,344,218,44,"Shpërblimi",31,gold,-1);
+        Text(420,385,264,46,Reward((points/2500+1)*2500),40,cream,-1,true);
+        Track(420,433,264,36,shown/2500f,brassBar,5);
+        Text(422,434,264,36,shown+" / 2500",27,deep);Text(420,432,264,36,shown+" / 2500",27,white);
+        // While a great enemy fights, its bar comes back after a moment, whatever message is still running.
+        bool read=hudNow-hudStripAt>1.8f;
+        if(great!=null&&great.t>greatSpotShown&&(hudStripKey.Length==0||read))GreatBar(BattleLayout.Notice);
+        else if(hudStripKey.Length>0)DrawNotice(BattleLayout.Notice);
+        GiftCard(BattleLayout.Gift);
+    }
+    const float greatSpotShown=8;
+    void GreatBar(Rect at){
+        float life=(float)great.hp/Max(1,great.total);
+        greatShown=ReducedMotion||greatShown<life?life:MoveTowards(greatShown,life,.012f);
+        Fill(at.x,at.y,at.width,at.height,white,alarmPlate);
+        Fill(at.x+8,at.y+5,42,42,white,enemyBadge);
+        Fill(at.x+58,at.y+8,at.width-70,at.height-16,Hex("120A10"));
+        float inner=at.width-76;
+        Fill(at.x+61,at.y+11,inner*greatShown,at.height-22,Hex("FFE2B4"));
+        Fill(at.x+61,at.y+11,inner*life,at.height-22,white,greatRed??=Ramp("F2573C","A31624"));
+        Text(at.x+62,at.y+1,inner,at.height,great.kind.title,37,new Color(.06f,.01f,.03f,.9f),0,true);
+        Text(at.x+60,at.y-1,inner,at.height,great.kind.title,37,cream,0,true);
+    }
+    Texture2D greatRed;
+    // ---- Gifts: the name and what it was worth, for a moment, in letters nobody can miss. Several gifts of one
+    // viewer in a row add up on one card; the others wait their turn, a little shorter the more of them there are.
+    sealed class Present{public string name;public int worth;public float at=-1,grew=-9;}
+    readonly System.Collections.Generic.List<Present> presents=new();
+    void Thank(string name,int worth){
+        var same=presents.Find(g=>g.name==name);
+        if(same!=null){
+            same.worth+=worth;same.grew=hudNow;
+            if(same.at>=0)same.at=Max(same.at,hudNow-.4f);
+            return;
+        }
+        if(presents.Count>=8){int least=1;for(int i=2;i<presents.Count;i++)if(presents[i].worth<presents[least].worth)least=i;presents.RemoveAt(least);}
+        presents.Add(new Present{name=name,worth=worth,grew=hudNow});
+    }
+    void GiftCard(Rect at){
+        if(presents.Count==0)return;
+        var g=presents[0];if(g.at<0)g.at=hudNow;
+        float stay=presents.Count>3?1.1f:presents.Count>1?1.7f:2.8f,age=hudNow-g.at;
+        if(age>stay){presents.RemoveAt(0);return;}
+        float enter=ReducedMotion?1:SmoothStep(0,1,age/.16f),leave=1-SmoothStep(0,1,(age-stay+.18f)/.18f),a=enter*leave;
+        float bump=ReducedMotion?0:Max(0,1-(hudNow-g.grew)/.3f);
+        Color F(Color c){c.a*=a;return c;}
+        float x=at.x-(1-enter)*60;
+        Fill(x,at.y,at.width,at.height,F(Hex("2A0D12")));
+        Fill(x+3,at.y+3,at.width-6,at.height-6,F(white),giftPlate);
+        if(bump>0)Fill(x+3,at.y+3,at.width-6,at.height-6,F(new Color(1,1,1,.6f*bump)));
+        Fill(x+3,at.y+3,54,at.height-6,F(Hex("9A1B26")));Fill(x+9,at.y+6,42,42,F(white),starBadge);
+        Text(x+68,at.y-1,352,at.height,Plain(g.name),42,F(deep),-1);
+        Text(x+424,at.y-1-bump*3,248,at.height,"+"+g.worth,46+bump*7,F(Hex("7C0F1C")),1);
     }
     void DrawNotice(Rect strip){
         if(hudStripKey.Length==0||hudStripText.Length==0)return;
@@ -254,10 +310,10 @@ public partial class Siege {
         }else if(hudStripStyle==HudNoteWave||hudStripStyle==HudNoteReward){
             Fill(14,offset+8,strip.width-28,strip.height-16,new Color(1f,.82f,.5f,.09f*alpha));
         }
-        Fill(20,offset+5,42,42,new Color(.03f,.02f,.03f,.55f*alpha),disc);
-        Fill(24,offset+9,34,34,new Color(1,1,1,alpha),badge);
-        Text(66,offset+2,600,strip.height,hudStripText,30,new Color(deep.r,deep.g,deep.b,.72f*alpha));
-        Text(66,offset,600,strip.height,hudStripText,30,new Color(ink.r,ink.g,ink.b,alpha));
+        Fill(14,offset+3,46,46,new Color(.03f,.02f,.03f,.55f*alpha),disc);
+        Fill(18,offset+7,38,38,new Color(1,1,1,alpha),badge);
+        Text(66,offset+2,606,strip.height,hudStripText,38,new Color(deep.r,deep.g,deep.b,.72f*alpha));
+        Text(66,offset,606,strip.height,hudStripText,38,new Color(ink.r,ink.g,ink.b,alpha));
         GUI.EndGroup();
     }
 }

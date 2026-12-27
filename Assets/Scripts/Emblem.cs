@@ -56,6 +56,19 @@ static class Emblem {
             for(int x=Max(0,FloorToInt(cuts[i]));x<Min(size,CeilToInt(cuts[i+1]));x++)
                 row[x]+=gain*(Min(x+1,cuts[i+1])-Max(x,cuts[i]));
     }
+    // Is a point of the unit square on the bird? For flags that are woven instead of painted.
+    public static bool Inside(float x,float y){
+        bool Within(float px){
+            bool odd=false;
+            for(int i=0;i<half.Length;i+=2){
+                int j=(i+2)%half.Length;
+                float a=half[i+1]*.001f,b=half[j+1]*.001f;
+                if((a>y)!=(b>y)&&px<Lerp(half[i],half[j],(y-a)/(b-a))*.001f)odd=!odd;
+            }
+            return odd;
+        }
+        return Within(x)||Within(-x);
+    }
     static Texture2D Draw(){
         var pixels=new Color32[size*size];var row=new float[size];var cuts=new float[half.Length/2];
         for(int j=0;j<size;j++){

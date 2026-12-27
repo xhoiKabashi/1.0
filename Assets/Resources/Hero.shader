@@ -5,6 +5,7 @@ Shader "Kruje/Hero"{
   _Albedo("Albedo",2D)="white"{} _Normal("Normal",2D)="bump"{} _Mask("Metal, smoothness, occlusion",2D)="white"{}
   _Relief("Relief",Float)=1
   _Leaf("Dye of green cloth",Vector)=(1,1,1,0)
+  _Dress("Colour of the army for red cloth, strength",Vector)=(0,0,0,0)
   _Cloth("Cloth: depth, richness of colour",Vector)=(0,0,0,0)
   _Edge("Light edge: strength, falloff",Vector)=(1,3,0,0)
   _Soldier("Dissolves at the lens",Float)=0
@@ -14,7 +15,7 @@ Shader "Kruje/Hero"{
  HLSLINCLUDE
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  CBUFFER_START(UnityPerMaterial)
- float _Relief;float4 _Leaf,_Edge,_Cloth;float _Soldier;
+ float _Relief;float4 _Leaf,_Edge,_Cloth,_Dress;float _Soldier;
  CBUFFER_END
  #include "LensVeil.hlsl"
  #include "Daylight.hlsl"
@@ -56,6 +57,11 @@ Shader "Kruje/Hero"{
     // Green cloth can be dyed away from the grass; skin, leather, wood and steel keep their colour.
     albedo*=lerp(1,_Leaf.rgb,smoothstep(.80,1,albedo.g/max(albedo.r,.004)));
     float3 mask=SAMPLE_TEXTURE2D(_Mask,sampler_Mask,i.uv).rgb;
+    // Only the castle wears red. The red cloth of an attacker takes the colour of his army; skin and leather
+    // are oranger than cloth, so their hue keeps them out of it.
+    float high=max(albedo.r,max(albedo.g,albedo.b)),low=min(albedo.r,min(albedo.g,albedo.b)),hue=(albedo.g-albedo.b)/(albedo.r-low+.004);
+    float red=smoothstep(.30,.46,(high-low)/(high+.004))*(1-smoothstep(.20,.32,hue))*step(albedo.g,albedo.r)*step(albedo.b,albedo.r)*(1-mask.r);
+    albedo=lerp(albedo,min(1,_Dress.rgb*high*1.75),red*_Dress.a);
     float3 bump=SAMPLE_TEXTURE2D(_Normal,sampler_Normal,i.uv).xyz*2-1;
     bump.xy*=_Relief;
     float3 n0=normalize(i.n),t0=normalize(i.t.xyz);
@@ -99,7 +105,7 @@ Shader "Kruje/Hero"{
     float crowd=1+1.6*(_Soldier>.5)*exp(-dot(foot*foot,float3(.03,.12,.05)));
     rgb+=crowd*_CastRim.rgb*_Edge.x*pow(1-ndv,_Edge.y)*saturate(.55+.6*n.y);
     float fog=smoothstep(11,39,p.z)*.49;
-    rgb=lerp(rgb,float3(.62,.758,.83)*skyTint(),fog);
+    rgb=misted(lerp(rgb,float3(.62,.758,.83)*skyTint(),fog),p,.45);
     float lantern=length(float3(abs(p.x-.833)-3.014,p.y-2.946,p.z+.89));
     rgb+=float3(1,.482,.096)*exp(-lantern*2.526)*(.85+.13*sin(_Time.y*11));
     return half4(rgb,1);

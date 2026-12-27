@@ -197,7 +197,7 @@ public sealed partial class Valley {
     }
     public Valley(){
         LoadParts("Foundry");
-        LoadParts("Lancers");LoadParts("Legends");LoadParts("Armies");LoadParts("Landing");
+        LoadParts("Lancers");LoadParts("Legends");LoadParts("Armies");LoadParts("Landing");LoadParts("Works");
         camera=SkinnedRig.lens=Camera.main;
         camera.gameObject.AddComponent<AudioListener>();
         camera.orthographic=true;camera.orthographicSize=1920/72f;
@@ -283,6 +283,7 @@ public class Actor {
     public Transform root,body,l,r,left,right,flag;
     readonly bool hound;
     public void Rifle(bool armed)=>man?.Arm(armed);
+    public readonly Engine engine; // the ram or the siege tower, which is no man at all
     readonly bool chief,lord,drone;
     readonly Vector3 hipL,hipR;
     readonly ArmsMan man; // instead of the five parts, for the soldiers made like the heroes
@@ -407,11 +408,13 @@ public class Actor {
         p0=((h1>>8)&1023)*(1f/1023f);p1=((h1>>18)&1023)*(1f/1023f);
         p2=((h2>>8)&1023)*(1f/1023f);p3=((h2>>18)&1023)*(1f/1023f);
         motion=BuildMotion(style);
-        shadow=v.Shadow(root,.94f,.8f);
+        bool machine=role=="Ram"||role=="Tower";
+        shadow=v.Shadow(root,machine?2.6f:.94f,machine?3.4f:.8f);
         var rider=new GameObject("Pose").transform;rider.SetParent(root,false);
         if(hound){
             body=v.Part("Hound",rider);l=v.Part("Paw0",rider);r=v.Part("Paw1",rider);return;
         }
+        if(machine){engine=new Engine(v,rider,role);return;}
         if(ArmsMan.Has(role)){man=new ArmsMan(rider,role,p2);return;}
         if(drone){
             body=v.Part(role+"Body",rider);
@@ -487,6 +490,8 @@ public class Actor {
         if(man!=null){
             float way=dt>0?(phase-lastPhase)/2.73f/root.localScale.x:0;
             man.Pose(time,dt,way,act,falling,jolt,cheer,fear,side);
+        }else if(engine!=null){
+            engine.Pose(time,dt,dt>0?(phase-lastPhase)/2.73f:0,act,jolt);
         }else if(hound){
             // The dog lopes with a bounding stride; its paw pairs travel with the
             // body so a lunge or cheer hop lifts the whole animal instead of stretching it.
@@ -546,7 +551,7 @@ public class Actor {
         // Terror: drop the guard, lean away from the hound and raise both arms
         // around the head. The mechanical terror timer in Siege keeps the effect
         // refreshed while the enemy is recoiling.
-        if(fear>.001f&&man==null){
+        if(fear>.001f&&man==null&&engine==null){
             float c=SmoothStep(0,1,Clamp01(fear*1.15f));
             body.localPosition+=new Vector3(-side*.03f*c,-.20f*c,-.07f*c);
             body.localRotation=body.localRotation*Quaternion.Euler(-13f*c,side*12f*c,side*6f*c);
