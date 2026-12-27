@@ -518,9 +518,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
   deterministic. `ReducedMotion` is wired to the HUD's own motion (ghost hold, flash strength, strip
   slides) and to the battle-camera impact shake (×0.28), hero hit-stop (×0.45), follow-camera shake
   (×0.32) and roll; it is persisted in PlayerPrefs and forced off in capture/smoke.
-- **World feedback layer** (drawn before the panels, so panels stay readable): arrows (3 px trail
-  `#FFDB75` α.63, 7 px shaft `#8F4B16`, 4 px core `#FFEA91`, 12 px tip gem; +11·t(1−t) world-units
-  lift); damage numbers rise 50 px over 0.58 s — 27 px individual `#FFF4E2`, 34 px sweep total
+- **World feedback layer** (drawn before the panels, so panels stay readable): damage numbers rise 50 px over 0.58 s — 27 px individual `#FFF4E2`, 34 px sweep total
   `#E6BC7E`, 2 px `#19161C` shadow, 5 gold gems, x clamped to 1080 and stacked to avoid overlap;
   unit health bars 74×12 at projected height (boss 5.5 m, others 3.46 m), only for boss or damaged;
   leader crest r 27–34 px pulsing for 0.3 s after an order, plus gem and first-4 s name tag.
@@ -613,7 +611,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 |---|---|---|---|
 | Blade wake | Active hero cuts (trace .195–.75; spin .195–.85; landing .36–.75) | Ember `#F21004` → gold `#FF9115` → core `#FFFBD1`, thin edge lines | Traces older than 0.174 s dropped; ≤2048 verts / 3072 tris; `Sprites/Default`, queue 3080, no shadows; freezes with the siege clock |
 | Rings and shards | ≤9 `Burst` contacts + one `Pulse` per swing | Ember/gold/core | Rings 0.41 s, radius 11.5/13/16 m; heavy = double ring + 38 shards, light = 14; wings only on landing (stage 3, 10 feathers/side, u .05–.626) |
-| Arrows | Fired arrows | Trail `#FFDB75` α.63, shaft `#8F4B16`, core `#FFEA91`, tip gem white | HUD-space (drawn before panels), flight time only, +11·t(1−t) lift |
+| Arrows | Fired arrows, their hits, and a new kind of arrow | One look per kind (`looks` in `Arrows.cs`): wood, silver, gold, blood, fire, black, musket ball | World-space, one mesh, `Plume` material, queue 3060, no shadows; ≤40 hits of 0.5 s (fire 0.8 s); 1 s per archer when a new kind is earned; +11·t(1−t) lift, balls fly straight; freezes with the siege clock |
 | Hoof / foot dust | Footfalls, tramples, hero steps and landing | `#D49963`→`#FFE0A8`, alpha .96→.46→0 | One particle system, max 256, `Plume` shader in a full build else `Sprites/Default` cloud; 2 puffs/footfall (2.18/1.69), 8/trample (2.55), 18 landing puffs (3.5); 0.79 s |
 | Flint shards | Trample / hero contact | `#FFAB21`→`#FFF6BC` mesh | 12 per event, 0.32 s ballistic + shrink |
 | Cavalry sparks | Trample hits | `#FFC445` flash, cream rays | 0.33 s; radius `13+68√u`; 2 rays + 11 shards |
@@ -623,7 +621,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 | Gate embers | Always (`Ambience.cs`) | ≈`#FF9433`, α.9 tint `(1,.58,.2,.9)` | 72 max, 11/s, size .045–.115, life 1.7–3.8 s, box around the gate torches (.83, 3.05, −.9), rise −.075, noise .52; `Plume` material (queue 2690), no shadows |
 | Drifting pollen | Always (`Ambience.cs`) | ≈`#EDDB94`, α.56 tint `(.93,.86,.58,.56)` | 44 max, 5.5/s, size .035–.085, life 5.5–9 s, box (0, 5.1, 3) sized (26, 4.2, 20), rise +.035, noise .95; same material |
 
-Arrow trails remain HUD-space; gate strikes spawn flint shards + dust, arrow kills tumble away from
+Arrows are drawn in the world, behind the names and the panels; gate strikes spawn flint shards + dust, arrow kills tumble away from
 the wall with dust, and wave clear adds a crowd/defender cheer. The current ambient layer is the
 gate embers and drifting pollen from `Ambience.cs` (pooled, low-weight). Hit feedback is pose
 recoil + damage number + sound + the HUD hit flash + the gate/hero impact shake, not a full-screen
@@ -808,8 +806,8 @@ and [Audio-Mix.md](Audio-Mix.md)):
 3. **Materials:** `Scan.shader` + derived normals + smoothness/metal + SSAO + Neutral grade give a lit first
    pass, but there is no authored albedo/normal/roughness/AO set. In the Realms preview player the
    overlays may still fall back to unlit `Sprites/Default` unless the player was rebuilt.
-4. **Effects:** gate debris and dust, arrow-kill tumbles and cheer/flinch are in; arrow trails remain
-   HUD-space; ambient life is limited to gate embers and pollen; no motion blur.
+4. **Effects:** gate debris and dust, arrow-kill tumbles and cheer/flinch are in; every kind of arrow has
+   its own trail and hit; ambient life is limited to gate embers and pollen; no motion blur.
 5. **HUD:** still IMGUI. Hooks, ghost bar, notice styles and `ReducedMotion` are wired, but there
    are no per-bus volume sliders (mute only) and no focus navigation.
 6. **Audio:** synthesized, measured offline, wired live and exercised by the benchmark/capture
