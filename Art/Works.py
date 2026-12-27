@@ -1,5 +1,5 @@
 """The engines of the great attacks, the ram of wave 14 and the siege tower of wave 21, and what the castle
-gains as it holds out (Rise0 to Rise4, one after waves 3, 7, 11, 15 and 19).
+gains as it holds out (Rise0 to Rise3, one after waves 3, 7, 11 and 15).
 
 python3 Art/Works.py         (from the project root; needs neither Blender nor packages)
 
@@ -283,54 +283,6 @@ def banner(x, top, z, w, h):
         face([known[layer, u, v] for u, v in shape[::-1]], ink)
 
 
-def outline():
-    """Half of the double eagle, from Assets/Scripts/Emblem.cs."""
-    text = (Path(__file__).resolve().parents[1] / 'Assets/Scripts/Emblem.cs').read_text(encoding='utf-8')
-    row = [int(q) for q in text.split('half={')[1].split('}')[0].replace('\n', ' ').split(',')]
-    return [(row[i] / 1000, row[i + 1] / 1000) for i in range(0, len(row), 2)]
-
-
-def ears(points):
-    """Triangles of a simple polygon, by cutting ears."""
-    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, points[1:] + points[:1]))
-    left, out = list(range(len(points))), []
-    if area < 0: left.reverse()
-    turn = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-    while len(left) > 3:
-        for i in range(len(left)):
-            a, b, c = left[i - 1], left[i], left[(i + 1) % len(left)]
-            A, B, C = points[a], points[b], points[c]
-            if turn(A, B, C) <= 0: continue
-            if any(turn(A, B, points[q]) >= 0 and turn(B, C, points[q]) >= 0 and turn(C, A, points[q]) >= 0
-                   for q in left if q not in (a, b, c) and points[q] not in (A, B, C)): continue
-            out.append((a, b, c)); left.pop(i); break
-        else: left.pop(0)
-    return out + [tuple(left)]
-
-
-HALF_EAGLE = outline()
-CUTS = ears(HALF_EAGLE)
-
-
-def crest(at, r, thick, ink, turn=0., lit=None):
-    """The double eagle, r high from its middle, raised thick from the wall; it looks towards -z."""
-    c, q = cos(turn), sin(turn)
-    for s in (1, -1):
-        n, k = len(verts), len(HALF_EAGLE)
-        for out in (thick, 0):
-            for x, y in HALF_EAGLE:
-                u = x * r * s
-                verts.append((at[0] + u * c - out * q, at[1] + y * r, at[2] - u * q - out * c))
-        for t in CUTS:
-            t = t if s < 0 else t[::-1]
-            face([n + i for i in t], ink)
-        for i in range(k):
-            j = (i + 1) % k
-            e = [n + i, n + j, n + k + j, n + k + i]
-            face(e if s > 0 else e[::-1], shade(ink, .72))
-            face((e if s < 0 else e[::-1]), shade(ink, .72))
-
-
 # 1. Round shields along both galleries and a long banner on the wall below each.
 start('Rise0')
 for x0, x1 in ((-12.2, -5.4), (7.1, 11.9)):
@@ -340,7 +292,7 @@ for x0, x1 in ((-12.2, -5.4), (7.1, 11.9)):
         ink, rim = ((RED, BRIGHT), ((38, 34, 42), RED), (BRIGHT, DEEP))[i % 3]
         pole([((x, 5.26, -1.27), .40), ((x, 5.26, -1.36), .39), ((x, 5.26, -1.40), .30), ((x, 5.26, -1.45), .12)], ink, 18, {0: rim, 1: rim})
         pole([((x, 5.26, -1.43), .12), ((x, 5.26, -1.54), .05)], BRIGHT, 10)
-for x in (-9.0, 10.66): banner(x, 4.15, -1.02, 1.5, 3.0)
+for x in (-9.0, 10.66): banner(x, 4.15, -1.02, 1.0, 2.0)
 
 # 2. The long roof is whole again, its ridge gilded, and so is the arch over the gate.
 start('Rise1')
@@ -397,18 +349,6 @@ for x in (5.56, 11.67):
                 slab([(x + r0 * cos(a), y + h0, z + r0 * sin(a)), (x + r1 * cos(a), y + h1, z + r1 * sin(a)), (x + r1 * cos(b), y + h1, z + r1 * sin(b)), (x + r0 * cos(b), y + h0, z + r0 * sin(b))], .06, some(RED if j % 2 == 0 else shade(RED, .86), .93, 1.05))
             pole([((x, y + h0 - .05, z), r0 + .04), ((x, y + h0 + .07, z), r0 + .02)], BRIGHT, n)
         ball((x, y + 3.05, z), .18, BRIGHT); pole([((x, y + 3.15, z), .06), ((x, y + 3.9, z), .01)], BRIGHT, 6)
-
-# 5. The golden double eagle over the gate, in a wreath, with a lantern on each side.
-start('Rise4')
-pole([((.83, 5.66, -.80), 1.36), ((.83, 5.66, -.92), 1.36), ((.83, 5.66, -.98), 1.24), ((.83, 5.66, -.95), 1.20)], DEEP, 32, {0: BRIGHT, 1: BRIGHT, 2: DEEP})
-crest((.83, 5.66, -.97), 1.08, .12, BRIGHT)
-for k in range(26):
-    a = -pi * .92 + k * (pi * .84) / 25
-    p = (.83 + 1.48 * cos(a), 5.66 + 1.48 * sin(a), -.92)
-    d = (-sin(a), cos(a), 0) if cos(a) > 0 else (sin(a), -cos(a), 0)
-    pole([(p, .03), (add(p, d, .14), .085), (add(p, d, .32), .01)], (86, 132, 58) if k % 2 else (112, 156, 70), 6)
-ball((.83, 4.16, -1.02), .16, RED)
-
 
 def write(path):
     with path.open('wb') as f:

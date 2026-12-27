@@ -182,7 +182,7 @@ for s,name in ((1,'East'),(-1,'West')):
     group('Gate / Forward bastion '+name)
     drum(gate+s*G,.9,1.7,-.3,DECK,9,True,(1,))
     drum(across(994 if s>0 else 86),.9,2.0,-.6,DECK,11)
-    flag(gate+s*G,-1.30,DECK-.52,1.9,3.8) # the eagle hangs above the ivy of Art/Legends.py
+    flag(gate+s*G,-1.30,DECK-.52,1.25,2.5) # the eagle hangs above the ivy of Art/Legends.py
 
 # ---- The courtyard and its walls ----
 group('Ramparts / Terrace 05')
