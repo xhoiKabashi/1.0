@@ -3,31 +3,17 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using static UnityEngine.Mathf;
 
-// The castle grows with every few waves it holds out: shields and flags, a new roof and a gilded arch, eagles
+// The castle grows with every few waves it holds out: shields and banners, a new roof and a gilded arch, eagles
 // at the bridge, red spires on the keep and at last the golden double eagle over the gate. The pieces are the Rise
 // parts of Art/Works.py, already in their places. When the gate is losing, it burns.
 public sealed partial class Valley {
     static readonly int[] riseAfter={3,7,11,15,19};
     public static int StageAfter(int waves){int n=0;foreach(int w in riseAfter)if(waves>=w)n++;return n;}
-    readonly Transform[] rises=new Transform[5],poles=new Transform[6];
-    Mesh cloth;Vector3[] flat,weave;const float clothWide=3.5f,clothHigh=2.5f;
-    // The gate towers, the outer towers and the ridge of the long roof.
-    static readonly (Vector3 at,float size,float yaw)[] poleAt={
-        (new(-3.1f,6.9f,3.1f),1,0),(new(4.6f,6.9f,3.1f),1,0),(new(-12.9f,6.8f,3.9f),.95f,0),(new(11.2f,6.8f,3.9f),.95f,0),
-        (new(-7.4f,11.8f,17),1.05f,0),(new(4.2f,11.8f,17),1.05f,0)};
+    readonly Transform[] rises=new Transform[5];
     void Raise(){
         var built=new Material(enamel);built.SetFloat("_Surface",0); // weathered and snowed on like the rest of the castle
         for(int i=0;i<rises.Length;i++){
             rises[i]=Part("Rise"+i,null);rises[i].GetComponent<MeshRenderer>().sharedMaterial=built;rises[i].gameObject.SetActive(false);
-        }
-        // The flag of Albania with the eagle of Skënderbeu's shield, from Art/Flag.py. It hangs flat in the library.
-        (cloth,_)=shapes["Flag"];cloth.MarkDynamic();
-        flat=cloth.vertices;weave=new Vector3[flat.Length];
-        cloth.bounds=new Bounds(new Vector3(clothWide*.5f,0,0),new Vector3(6,5,4));
-        for(int i=0;i<poles.Length;i++){
-            var p=poles[i]=Part("FlagPole",null);p.localScale=Vector3.one*poleAt[i].size;
-            var sheet=Model(cloth,enamel,p);sheet.localPosition=new Vector3(.08f,5.4f-clothHigh*.5f,0);
-            p.gameObject.SetActive(false);
         }
     }
     // stage pieces stand; the newest comes down into its place while settled goes from 0 to 1.
@@ -42,27 +28,6 @@ public sealed partial class Valley {
         new[]{new Vector3(-3.7f,2,-2.8f),new Vector3(5.4f,2,-2.8f)},new[]{new Vector3(5.6f,19,19),new Vector3(11.7f,19,19),new Vector3(-13.3f,4,-1.4f),new Vector3(14,4,-1.4f)},
         new[]{new Vector3(.83f,6,-1.4f)}};
     public Vector3[] Landing(int stage)=>landing[Clamp(stage-1,0,landing.Length-1)];
-    float hoisted=-1;
-    // The flags of victory: 0 they are gone, 1 at the top of their poles.
-    public void Hoist(float u){
-        if(u==hoisted)return;hoisted=u;
-        for(int i=0;i<poles.Length;i++){
-            float k=SmoothStep(0,1,Clamp01(u*2.2f-i*.2f));poles[i].gameObject.SetActive(k>0);
-            poles[i].position=poleAt[i].at+Vector3.down*(5.2f*(1-k));
-        }
-    }
-    void Waving(float seconds){
-        if(hoisted<=0)return;
-        Vector3 P(float u,float v){
-            float free=u*u*.6f+u*.4f;
-            return new Vector3(u*clothWide*(1-.05f*free),(v-.5f)*clothHigh-.22f*free+.13f*free*Sin(u*7-seconds*5.2f),.30f*free*Sin(u*6.5f-seconds*6+v*.9f));
-        }
-        // Many points of the eagle lie on the edges of the same patch; each is moved the same way.
-        for(int i=0;i<flat.Length;i++){
-            var q=flat[i];weave[i]=P(q.x,q.y*clothWide/clothHigh+.5f)+new Vector3(0,0,q.z*clothWide);
-        }
-        cloth.vertices=weave;
-    }
 }
 
 public partial class Siege {

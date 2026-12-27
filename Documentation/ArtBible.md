@@ -54,8 +54,8 @@ see [SoftLight.html](../Review/SoftLight.html). The earlier production page is k
   ridges. The wall of archers and the gatehouse are the two anchors of every battle frame.
 - **Moment.** A disciplined blue assault against the crimson Albanian defenders. The player fires
   from the wall; Skënderbeu and the five lancers arrive as rewards. Heraldry is the double-headed
-  eagle: every flag of the castle is the flag of Albania, 7:5, red without trim, with the eagle of
-  Skënderbeu's shield (`Art/Flag.py` `cloth()`, hung by `Art/Castle.py` and `Art/Works.py`).
+  eagle: long fork-tailed red banners with a thin gold hem and the black eagle of Skënderbeu's
+  shield (`Art/Flag.py` `banner()`). Four at most: two at the gate, one on each wall. No other flags.
 - **References, not copies.** Skënderbeu is an original 3D interpretation: the profile and grey
   beard draw on the Uffizi portrait reproduction, the steel skull/six rosettes/riveted band/gilded
   goat on the Kunsthistorisches Museum helmet, the crimson mantle and dark mail on the supplied
@@ -335,8 +335,8 @@ callout; keep the plume in frame and the feet on the road.
 - **Current.** `Frame.At(570, 1221)`; two oak leaves (`DoorWest`, `DoorEast`) swing ±98°; jamb
   `#1C1622`; iron straps `#39202A`/`#211622` with `#ECA53E` studs and ring knocker; coursed
   limestone surround with a carved arch (`Masonry`: `#C2A677`, `#6B5B4A`, `#453738`, studs
-  `#96713D`), ivy `#3D4624`–`#656532`; flanked by two Albanian flags (`#CE1820` cloth,
-  eagle `#1A1116`, no trim, on brass `#EFAD42` rods, above the ivy) and two torch hazes at ±3.014 m.
+  `#96713D`), ivy `#3D4624`–`#656532`; flanked by two long fork-tailed red banners (`#CE1820` cloth,
+  eagle `#1A1116`, brass `#EFAD42` trim, light `#F9DD98`) and two torch hazes at ±3.014 m.
 - **States.** `Fracture` appears when the closed gate is at ≤60% health, `Breach` at ≤25%. Each gate
   strike shudders the door ±18 px at 98 rad/s decaying over 0.2 s. During a charge the leaves open
   as the lead goes −6→−2 m and close at 22→26 m, then return to closed.

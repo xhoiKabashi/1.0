@@ -1,7 +1,7 @@
 using UnityEngine;
 using static UnityEngine.Mathf;
 
-// Whoever beats the siege tower and everyone behind it has won: fireworks over the castle, flags on every tower,
+// Whoever beats the siege tower and everyone behind it has won: fireworks over the castle,
 // cheers, the names of the three best, and then a new match.
 public partial class Siege {
     const float victoryTime=15,readTime=6.5f;

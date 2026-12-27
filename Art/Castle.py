@@ -182,7 +182,7 @@ for s,name in ((1,'East'),(-1,'West')):
     group('Gate / Forward bastion '+name)
     drum(gate+s*G,.9,1.7,-.3,DECK,9,True,(1,))
     drum(across(994 if s>0 else 86),.9,2.0,-.6,DECK,11)
-    flag(gate+s*G,-1.30,DECK-.52,2.7) # above the ivy of Art/Legends.py
+    flag(gate+s*G,-1.30,DECK-.52,1.9,3.8) # the eagle hangs above the ivy of Art/Legends.py
 
 # ---- The courtyard and its walls ----
 group('Ramparts / Terrace 05')
@@ -390,22 +390,18 @@ for yaw,w,d in ((0,W,D),(pi/2,D,W),(-pi/2,D,W),(pi,W,D)):
 orient(X,Y,0,0)
 for u in (-1,1):
     for v in (-1,1):turret(u*(W/2-.42),v*(D/2-.42),1.75,8.5,TOP+1.55)
-flag(0,-D/2-.66,TOP-.75,2.6)
 orient(X,Y,0,0);roof(W-2.6,D-2.6,TOP+.35,2.35)
-z=TOP+2.7;beam((0,0,z),(0,0,z+2.5),.071,oldwood);lump(0,0,z+2.5,.145,.145,.159,brass)
-def pennon(at):
-    # The flag flies from the pole to the left; Enamel.shader waves it. The eagle is on both sides.
-    for side in (1,-1):
-        def place(u,v,out):
-            t=.5-u*side;return (-t*3.0,.244*sin(7*t)-out*side,at-.19*t+.137*sin(7*t)-(.5-v)*3.0*5/7)
-        banner(place,side<0)
-group('Pennant / 8.58');orient(X,Y,0,0);pennon(z+2.35)
+z=TOP+2.7;beam((0,0,z),(0,0,z+.7),.071,oldwood);lump(0,0,z+.7,.145,.145,.159,brass)
+# The castle flies four banners and no more. The saved scene still knows the two pennants, so they stay as empty groups.
+group('Pennant / 8.58')
 # The chapel wing beside the keep.
 group('Keep / Gallery -10.965');orient(X+W/2+1.0,Y+.2,0,0)
 block(0,0,8.8,2.2,4.4,6.4,'8c7a62');ashlar(-1.1,1.1,-2.2,6,12,.3,1.1,.62);twin(0,-2.38,10.2,.32,1.1)
 orient(X+W/2+1.0,Y+.2,0,0);roof(2.2,4.4,12.1,1.5)
-orient(-10.965,18.2,0,0);beam((0,0,9.4),(0,0,14.0),.071,oldwood);lump(0,0,14.0,.145,.145,.159,brass)
-group('Pennant / -10.965');orient(-10.965,18.2,0,0);pennon(13.85)
+# A flagpole stood here. It is built into nothing, because without its random numbers the whole town would change.
+verts,polys,tints=[],[],[]
+beam((0,0,9.4),(0,0,14.0),.071,oldwood);lump(0,0,14.0,.145,.145,.159,brass)
+group('Pennant / -10.965')
 orient()
 def flanks(out):
     """The grassy hill outside the side walls. The close cameras look past the castle, so it runs on

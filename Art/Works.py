@@ -264,33 +264,23 @@ wheel('TowerWheel', .80, .36)
 # of the bridge, the turrets of the keep. Nothing here may stand in front of the archers.
 RED, DEEP, TILE, WHITE = (200, 34, 38), (138, 20, 30), (176, 72, 48), (238, 232, 218)
 BRIGHT = (246, 200, 104)
-CELLS, BIRD = Flag.cloth(Path(__file__).resolve().parents[1])
-FLAG_RED, FLAG_BLACK = Flag.RED, Flag.BLACK
 
 
 def ball(at, r, ink, n=10, squash=1.):
     pole([(add(at, (0, squash * r * sin(a), 0)), max(.004, r * cos(a))) for a in (-1.5, -.9, -.3, .3, .9, 1.5)], ink, n)
 
 
-def lay(place):
-    """The flag of Albania from Art/Flag.py; place(u, v, out) puts a point of it, u and v from -.5 to .5, on its folds."""
-    for pieces, ink, out in ((CELLS, FLAG_RED, 0), (BIRD, FLAG_BLACK, .03)):
-        known = {}
-        for piece in pieces:
-            for q in piece:
-                if q not in known:
-                    known[q] = len(verts)
-                    verts.append(place(*q, out))
-            face([known[q] for q in piece[::-1]], ink)
-
-
-def banner(x, top, z, w, turn=0.):
-    """The flag, hung by its long side from a gilded rod; turn is its slope round a tower."""
-    c, q, h = cos(turn), sin(turn), w * 5 / 7
-    P = lambda u, y, out=0.: (x + u * c - out * q, y, z - u * q - out * c)
-    pole([(P(-w * .53, top), .045), (P(w * .53, top), .045)], BRIGHT, 8)
-    for s in (-1, 1): ball(P(s * w * .54, top), .08, BRIGHT, 8)
-    lay(lambda u, v, out: P(u * w, top - .03 - (.5 - v) * h, .05 + .04 * sin(u * 11 + 1) * (.8 - v) + out))
+def banner(x, top, z, w, h):
+    """The long banner with the eagle of Skënderbeu's shield, from Art/Flag.py, on a gilded rod."""
+    pole([((x - w * .62, top, z), .055), ((x + w * .62, top, z), .055)], BRIGHT, 8)
+    for s in (-1, 1): ball((x + s * w * .64, top, z), .10, BRIGHT, 8)
+    known = {}
+    for ink, layer, shape in Flag.banner(Path(__file__).resolve().parents[1], h / w):
+        for u, v in shape:
+            if (layer, u, v) not in known:
+                known[layer, u, v] = len(verts)
+                verts.append((x + u * w, top + v * w, z - Flag.fold(u, v) * w - .015 * layer))
+        face([known[layer, u, v] for u, v in shape[::-1]], ink)
 
 
 def outline():
@@ -341,7 +331,7 @@ def crest(at, r, thick, ink, turn=0., lit=None):
             face((e if s < 0 else e[::-1]), shade(ink, .72))
 
 
-# 1. Round shields along both galleries and flags on the walls below them.
+# 1. Round shields along both galleries and a long banner on the wall below each.
 start('Rise0')
 for x0, x1 in ((-12.2, -5.4), (7.1, 11.9)):
     k = round((x1 - x0) / .92)
@@ -350,7 +340,7 @@ for x0, x1 in ((-12.2, -5.4), (7.1, 11.9)):
         ink, rim = ((RED, BRIGHT), ((38, 34, 42), RED), (BRIGHT, DEEP))[i % 3]
         pole([((x, 5.26, -1.27), .40), ((x, 5.26, -1.36), .39), ((x, 5.26, -1.40), .30), ((x, 5.26, -1.45), .12)], ink, 18, {0: rim, 1: rim})
         pole([((x, 5.26, -1.43), .12), ((x, 5.26, -1.54), .05)], BRIGHT, 10)
-for x in (-9.95, -7.75, 8.65, 10.70): banner(x, 4.15, -.98, 1.85)
+for x in (-9.0, 10.66): banner(x, 4.15, -1.02, 1.5, 3.0)
 
 # 2. The long roof is whole again, its ridge gilded, and so is the arch over the gate.
 start('Rise1')
@@ -396,7 +386,7 @@ for x in (-3.72, 5.38):
             q = [add(root_, side, .09), add(tip, side, .07), add(tip, d, .16), add(tip, side, -.07), add(root_, side, -.09)]
             slab(q if cross(sub(q[1], q[0]), sub(q[2], q[0]))[2] < 0 else q[::-1], .05, shade(BRIGHT, 1.06 - .07 * k))
 
-# 4. Red spires on the four turrets of the keep, and flags on the outer towers.
+# 4. Red spires on the four turrets of the keep.
 start('Rise3')
 for x in (5.56, 11.67):
     for z in (20.0, 26.73):
@@ -407,7 +397,6 @@ for x in (5.56, 11.67):
                 slab([(x + r0 * cos(a), y + h0, z + r0 * sin(a)), (x + r1 * cos(a), y + h1, z + r1 * sin(a)), (x + r1 * cos(b), y + h1, z + r1 * sin(b)), (x + r0 * cos(b), y + h0, z + r0 * sin(b))], .06, some(RED if j % 2 == 0 else shade(RED, .86), .93, 1.05))
             pole([((x, y + h0 - .05, z), r0 + .04), ((x, y + h0 + .07, z), r0 + .02)], BRIGHT, n)
         ball((x, y + 3.05, z), .18, BRIGHT); pole([((x, y + 3.15, z), .06), ((x, y + 3.9, z), .01)], BRIGHT, 6)
-for x, turn in ((-13.25, .3), (13.25, -.3)): banner(x, 6.3, -1.38, 2.1, turn)  # high enough to be seen over the trees
 
 # 5. The golden double eagle over the gate, in a wreath, with a lantern on each side.
 start('Rise4')
@@ -419,15 +408,6 @@ for k in range(26):
     d = (-sin(a), cos(a), 0) if cos(a) > 0 else (sin(a), -cos(a), 0)
     pole([(p, .03), (add(p, d, .14), .085), (add(p, d, .32), .01)], (86, 132, 58) if k % 2 else (112, 156, 70), 6)
 ball((.83, 4.16, -1.02), .16, RED)
-
-
-# The pole and the cloth of the flags that go up when the match is won; Splendour.cs lets the cloth wave.
-# It starts at the pole and is one long, with its middle at height 0.
-start('FlagPole')
-pole([((0, 0, 0), .10), ((0, 5.6, 0), .07)], OLD, 8)
-ball((0, 5.68, 0), .15, BRIGHT); pole([((0, 5.75, 0), .06), ((0, 6.2, 0), .01)], BRIGHT, 6)
-start('Flag')
-lay(lambda u, v, out: (u + .5, v * 5 / 7, -out / 3.5))
 
 
 def write(path):

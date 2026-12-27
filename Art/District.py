@@ -80,23 +80,14 @@ def course(lo,hi,y,z,d,h,material,width=1.17,b=.043,depth=.044):
 def merlon(x,y,h,w=.82,d=.78):
     block(x,y,h+.38,w,d,.78,stone,.058)
     block(x,y,h+.82,w+.106,d+.09,.175,cap,.032)
-CLOTH=None
-def banner(place,back=False):
-    """The flag of Albania from Art/Flag.py; place(u,v,out) puts a point of it, u and v from -.5 to .5, on its folds.
-    back is only the eagle, for the other side of a cloth that is there already."""
-    global CLOTH
-    if CLOTH is None:
-        from importlib.util import module_from_spec,spec_from_file_location
-        spec=spec_from_file_location('Flag',ROOT/'Art/Flag.py');CLOTH=module_from_spec(spec);spec.loader.exec_module(CLOTH)
-        CLOTH.cells,CLOTH.bird=CLOTH.cloth(ROOT)
-    for cell in () if back else CLOTH.cells:panel([place(u,v,0) for u,v in cell],CLOTH.RED)
-    for piece in CLOTH.bird:panel([place(u,v,.03) for u,v in piece],CLOTH.BLACK)
-def flag(x,y,z,w):
-    # Hung by its long side from a rod, whose height is z.
-    h=w*5/7
-    banner(lambda u,v,out:(x+u*w,y+.055*cos(11*u+(.5-v)*1.2)*(.4+.6*(.5-v))-out,z-h*(.5-v)))
-    beam((x-w*.53,y,z+.02),(x+w*.53,y,z+.02),.06,brass)
-    for s in [-1,1]:beam((x+s*w*.52,y,z+.02),(x+s*(w*.52+.2),y,z+.02),.12,light,.008)
+def flag(x,y,z,w,h):
+    # The long banner with the eagle of Skënderbeu's shield, from Art/Flag.py; z is the height of its rod.
+    from importlib.util import module_from_spec,spec_from_file_location
+    spec=spec_from_file_location('Flag',ROOT/'Art/Flag.py');cloth=module_from_spec(spec);spec.loader.exec_module(cloth)
+    for ink,layer,shape in cloth.banner(ROOT,h/w):
+        panel([(x+u*w,y-cloth.fold(u,v)*w-.015*layer,z+v*w) for u,v in shape],ink)
+    beam((x-w*.65,y,z+.02),(x+w*.65,y,z+.02),.068,brass)
+    for s in [-1,1]:beam((x+s*w*.622,y,z+.02),(x+s*w*.75,y,z+.02),.135,light,.008)
 def arch(x,y,z,r,thick,depth,n=15):
     for j in range(n):
         angles=(pi*j/n+.004,pi*(j+1)/n-.004)

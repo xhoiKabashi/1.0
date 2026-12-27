@@ -123,12 +123,11 @@ def eagle(root):
     return [(h[0], h[1:]) for h in halves]
 
 
-# ---- The whole flag, as cloth ----------------------------------------------------------------------
-# Red without any trim, seven long and five high, with the eagle in the middle. Art/Castle.py and
-# Art/Works.py make every flag of the castle from this, so that they all carry the eagle of the shield.
-RATIO = 7 / 5
-TALL = .76        # height of the eagle in heights of the flag
-RED, BLACK = (206, 24, 32), (26, 17, 22)
+# ---- The long banner of the castle -----------------------------------------------------------------
+# Red with a thin gold hem and a forked end, and the eagle whole in its upper half. Art/Castle.py hangs
+# two at the gate and Art/Works.py two on the walls, so that all four carry the eagle of the shield.
+RED, BLACK, GOLD = (206, 24, 32), (26, 17, 22), (239, 173, 66)
+FOLDS = 24
 
 
 def _thin(points, slack):
@@ -176,12 +175,12 @@ def _triangles(outline, holes):
     return out + [tuple(ring)]
 
 
-def _cut(poly, axis, low, high):
-    """The part of a convex polygon between two lines across an axis."""
+def _cut(poly, low, high):
+    """The part of a convex polygon between two upright lines."""
     for limit, side in ((low, 1), (high, -1)):
         kept = []
         for a, b in zip(poly, poly[1:] + poly[:1]):
-            da, db = (a[axis] - limit) * side, (b[axis] - limit) * side
+            da, db = (a[0] - limit) * side, (b[0] - limit) * side
             if da >= 0:
                 kept.append(a)
             if (da > 0 > db) or (da < 0 < db):
@@ -193,23 +192,33 @@ def _cut(poly, axis, low, high):
     return poly
 
 
-def cloth(root, across=16, down=8):
-    """(red cells, pieces of the eagle), counter-clockwise polygons with x and y from -.5 to .5.
+def fold(x, y):
+    """How far the cloth stands out at a point of the banner. In y it is straight, so a fold needs no cuts across."""
+    return (.022 - .012 * y) * sin(x * 23 + .8)
 
-    The eagle is cut along the edges of the cells, so that both can be laid in the same folds."""
-    xs, ys = [i / across - .5 for i in range(across + 1)], [j / down - .5 for j in range(down + 1)]
-    cells = [[(x0, y0), (x1, y0), (x1, y1), (x0, y1)] for x0, x1 in zip(xs, xs[1:]) for y0, y1 in zip(ys, ys[1:])]
+
+def banner(root, long, wide=.80, middle=.60):
+    """[(colour, layer, polygon)] of a banner one wide and long high, counter-clockwise, seen from the front.
+
+    x runs from -.5 to .5 and y down from 0. Layer 0 is the cloth; 1 and 2, the hem and the eagle, lie on it.
+    The eagle is wide across, with its middle that far below the rod."""
+    xs = [i / FOLDS - .5 for i in range(FOLDS + 1)]
+    end = lambda x: -long + .16 * long * (1 - 2 * abs(x))
+    out = []
+    for a, b in zip(xs, xs[1:]):
+        out.append((RED, 0, [(a, end(a)), (b, end(b)), (b, 0), (a, 0)]))
+        out.append((GOLD, 1, [(a, end(a)), (b, end(b)), (b, end(b) + .04), (a, end(a) + .04)]))
+    for a, b in ((xs[0], xs[1]), (xs[-2], xs[-1])):
+        out.append((GOLD, 1, [(a, end(a)), (b, end(b)), (b, 0), (a, 0)]))
     bird = eagle(root)
-    low, high = (f(y for _, y in bird[0][0]) for f in (min, max))
-    k, middle = TALL / (high - low), (low + high) / 2
-    pieces = []
-    for outline, holes in bird:
-        loops = [[(x * k / RATIO, (y - middle) * k) for x, y in _thin(loop, .0035)] for loop in [outline] + holes]
+    outline = [p for half, _ in bird for p in half]
+    k = wide / (2 * max(x for x, _ in outline))
+    centre = (min(y for _, y in outline) + max(y for _, y in outline)) / 2
+    for half, holes in bird:
+        loops = [[(x * k, (y - centre) * k - middle) for x, y in _thin(loop, .003)] for loop in [half] + holes]
         for tri in _triangles(loops[0], loops[1:]):
-            for x0, x1 in zip(xs, xs[1:]):
-                strip = _cut(list(tri), 0, x0, x1)
-                for y0, y1 in zip(ys, ys[1:]) if strip else ():
-                    piece = _cut(strip, 1, y0, y1)
-                    if piece and _area(piece) > 1e-8:
-                        pieces.append(piece)
-    return cells, pieces
+            for a, b in zip(xs, xs[1:]):
+                piece = _cut(list(tri), a, b)
+                if piece and _area(piece) > 1e-8:
+                    out.append((BLACK, 2, piece))
+    return out
