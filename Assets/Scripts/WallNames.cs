@@ -52,15 +52,15 @@ public partial class Siege {
         int rank=0;
         foreach(var p in ranking){
             if(p==posts[0])continue;
-            if(p.credit==0||rank==towers.Length)return;
+            if(p.kills==0||rank==towers.Length)return;
             if(System.Array.IndexOf(towers,p.place)<0){
                 Archer weakest=null;
                 foreach(int place in towers){
                     var there=posts.Find(o=>o.place==place);
                     if(there==null){p.star=true;Go(p,place);Light(p,Lit.Tower);return;}
-                    if(weakest==null||there.credit<weakest.credit)weakest=there;
+                    if(weakest==null||there.kills<weakest.kills)weakest=there;
                 }
-                if(p.credit<=weakest.credit*1.15f)return;
+                if(p.kills<=weakest.kills*1.15f+1)return;
                 int up=weakest.place;weakest.star=false;Go(weakest,p.place);Go(p,up);
                 p.star=true;Light(p,Lit.Tower);return;
             }
@@ -149,7 +149,7 @@ public partial class Siege {
         if(Viewer(name)==null&&!Join(name)){Thank(name,worth);Award(worth);return;}
         var p=Viewer(name);
         p.credit+=worth;if(p.first==int.MaxValue)p.first=serial++;Sort();
-        p.a.Cheer(1);Light(p,Lit.Gift);Thank(p.name,worth);Award(worth);
+        p.a.Cheer(1);Light(p,Lit.Gift);Thank(p.name,worth);Award(worth,p);
     }
 
     // Fancy letters become plain ones; emoji and signs the font lacks are left out.
@@ -214,17 +214,18 @@ public partial class Siege {
     // the names on the back wall step aside for a message, those on the step below it for a gift.
     bool NoticeUp=>hudStripKey.Length>0||great!=null&&great.t>greatSpotShown;
     bool GiftUp=>presents.Count>0;
-    bool Covered(Rect box)=>BattleLayout.Panel.Overlaps(box)||NoticeUp&&BattleLayout.Notice.Overlaps(box)||GiftUp&&BattleLayout.Gift.Overlaps(box);
-    bool noticeWas,giftWas;
+    Rect PanelNow=>paused||mode==Mode.Result||mode==Mode.Victory?BattleLayout.Menu:BattleLayout.Panel;
+    bool Covered(Rect box)=>PanelNow.Overlaps(box)||NoticeUp&&BattleLayout.Notice.Overlaps(box)||GiftUp&&BattleLayout.Gift.Overlaps(box);
+    bool noticeWas,giftWas;float panelWas;
     readonly List<Tag> inside=new(),order=new();
     Vector3 tagsEye;Quaternion tagsView;float tagsLens,tagsAt;bool tagsStood;
     // The names go with the camera. In the whole view all have room; close to the gate those that
     // would leave the clear area, or lie on another name, fade away.
     void PlaceTags(){
         var c=world.camera;var eye=c.transform.position;var view=c.transform.rotation;
-        if(!tagsStood||eye!=tagsEye||Abs(Quaternion.Dot(view,tagsView))<.9999999f||c.fieldOfView!=tagsLens||noticeWas!=NoticeUp||giftWas!=GiftUp){
+        if(!tagsStood||eye!=tagsEye||Abs(Quaternion.Dot(view,tagsView))<.9999999f||c.fieldOfView!=tagsLens||noticeWas!=NoticeUp||giftWas!=GiftUp||panelWas!=PanelNow.yMax){
             bool still=!tagsStood;
-            tagsStood=true;tagsEye=eye;tagsView=view;tagsLens=c.fieldOfView;noticeWas=NoticeUp;giftWas=GiftUp;
+            tagsStood=true;tagsEye=eye;tagsView=view;tagsLens=c.fieldOfView;noticeWas=NoticeUp;giftWas=GiftUp;panelWas=PanelNow.yMax;
             var clear=BattleLayout.Clear;order.Clear();
             foreach(var line in tags){
                 inside.Clear();
@@ -278,7 +279,7 @@ public partial class Siege {
         float w=Min(420,tagStyle.CalcSize(new GUIContent(Plain(t.owner.name))).x+14*k+room),h=TagHeight*k;
         var clear=BattleLayout.Clear;
         var box=new Rect(Clamp(t.box.center.x-w/2,clear.xMin+2,clear.xMax-2-w),t.box.center.y-h/2,w,h);
-        if(box.Overlaps(BattleLayout.Panel))box.y=BattleLayout.Panel.yMax+2;
+        if(box.Overlaps(PanelNow))box.y=PanelNow.yMax+2;
         return box;
     }
     void DrawTag(Tag t,Rect box,string text,float k,float alpha){
@@ -314,7 +315,7 @@ public partial class Siege {
             for(int i=0;i<line.Count;i++){
                 var a=line[i];shown++;
                 if(a.text.Length==0||a.box.width<=0)Debug.LogError("Wall names regression: empty name");
-                if(a.shown==Covered(a.box)||a.box.xMin<clear.xMin||a.box.xMax>clear.xMax||BattleLayout.Panel.Overlaps(a.box)||a.box.yMax>clear.yMax)
+                if(a.shown==Covered(a.box)||a.box.xMin<clear.xMin||a.box.xMax>clear.xMax||PanelNow.Overlaps(a.box)||a.box.yMax>clear.yMax)
                     Debug.LogError("Wall names regression: outside the clear area "+a.text+" "+a.box);
                 foreach(var other in tags)foreach(var b in other)if(b!=a&&b.box.Overlaps(a.box))
                     Debug.LogError("Wall names regression: overlap "+a.text+" / "+b.text);

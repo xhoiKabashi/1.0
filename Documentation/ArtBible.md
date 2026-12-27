@@ -440,9 +440,10 @@ Box projection uses the dominant normal axis in `Weathering.Projection`; ground 
 
 | Region | Rect (x, y, w, h) | Notes |
 |---|---|---|
-| `Panel` | 20, 190, 684, 290 | Combat panel → x 20–704, y 190–480 |
-| `Notice` | 20, 488, 684, 52 | Temporary notice → y 488–540 |
-| `Pause` | 601, 190, 103, 96 | Tap button inside the panel's top-right corner |
+| `Panel` | 20, 190, 684, 258 | Combat panel → x 20–704, y 190–448 |
+| `Menu` | 20, 190, 684, 290 | Pause and result panel → y 190–480 |
+| `Notice` | 20, 456, 684, 52 | Temporary notice → y 456–508 |
+| `Pause` | 586, 196, 108, 62 | Tap button in place of the percentage, only while the pointer is on the panel |
 | `Wall` (hit area) | 20, 600, 1040, 550 | Hold to fire; y 600–1150 |
 | Mask top | 0, 0, 1080, 190 | |
 | Mask right | 720, 190, 360, 410 | 16 px gap after the panel's right edge (704); ends y 600 |
@@ -454,7 +455,7 @@ The pause overlay's three toggles are also layout: `PauseToggles` = (48, 354, 20
 200, 88), (472, 354, 200, 88) — `Vazhdo`, sound, motion. `BattleLayout.Check` throws if any of
 Panel/Notice/Pause/Wall leaves the fitted screen, overlaps any mask, or breaks: `Panel.yMin == 190`,
 `Panel.yMax ≤ Notice.yMin`, `Notice.yMax ≤ 540`, `Panel.xMax ≤ 704`; it also throws if a
-`PauseToggle` leaves the Panel. Keep those invariants when touching the rects — the build checks
+`PauseToggle` leaves the Menu. Keep those invariants when touching the rects — the build checks
 them.
 
 **F1** (`Hud.Guide`) draws the five masks, the 14 road-guide gems, the 50 place gems (cyan), and
@@ -464,16 +465,16 @@ the gold wall bracket at x 498–642, y 1085–1230. Use it as the layout author
 
 | Element | Geometry | Style |
 |---|---|---|
-| Plate | 684×290 at (20, 190) | `FramePlate` bevel, corner 16 px, 4 px rim `#E4C38E`→`#987049`, outer `#101A22`, face `#2B3A44`→`#19252F`, noise stripe, alpha .966 |
-| Gate badge / label | badge 89×89 at (34, 197); label (137, 197, 280, 49) | Shield with red fort; "Jeta e portës" Almendra 39 `#FFF5E6` |
-| Health % | (466, 193, 129, 55) | Noto 41 right; `#B8E4C4` mint, `#F6A58C` scarlet at ≤25% |
-| Health track | (138, 250, 457, 28), 10 divisions | Edge `#91754C`, well `#16232C`, highlight `#FFFCDE8B`, dividers `#0B1A2675`; fill green `#9AD9B0`→`#3A7F63`, ≤60% brass `#F0D197`→`#B27F42`, ≤25% red `#A83A34`→`#6B2327`. Delayed ghost `#F08E76`→`#8C3A34` holds 0.42 s (0.20 reduced), then drains at 1.7/s (3.2/s); bar moves 2.4/s up, 2.8/s down. ≤25% adds a pulsing red halo and pulsing % text; hits flash the health band `(1,.32,.2,.17)` and panel rim `(1,.86,.6)` for 0.36 s; healing flashes green `(.6,1,.75,.12)` for 0.45 s |
-| Pause button | (601, 190, 103, 96); icon 68×68 at (617, 205) | Rim `#E9BE73`, inset `#15212E`, face `#384C58`, bars `#FFF0CB` |
-| Stat row | y 294; badge 37×37; label x+44 (28 `#E2D5C0`); value right (34 white) | `Sulmi` x42 w179; `Armiq` x248 w188; `Rekordi` x463 w216 |
-| Dividers | x 234 & 448 (y 297–326), x 334 (y 354–464) | 2 px `#FFE5A856` |
-| "Mbrojtësit" | (42, 346, 240, 33); rows y 381/410/439 | Almendra 27 `#E6BC7E`; medal 26×26 `#F3C978`/`#C9D2DC`/`#D49A72`, rank 20 `#19161C`, name 25 (leader gold, others paper), credit 25 right |
-| "Pikë" | star 31×31 (352, 349); label (391, 344, 77, 40); value (463, 344, 215, 40); track (354, 391, 324, 19), 5 divisions | Label 29 `#E6BC7E`, value 28 `#FFF5E6`, brass ramp; reward name (355, 414, 323, 52) Almendra 33 `#FFF4E2`, auto-shrink |
-| Notice strip | 684×52 at (20, 488), clipped group; icon 34×34 in a 42×42 disc at (20, +5); text at (66, +2), 600 wide | Styles info / alarm / reward / wave / boss. Info & wave use the notice plate with a flag badge; alarm & boss use the alarm plate `#963629`→`#5E1C22` with the crossed-swords badge and a warm inner beat/flash; reward uses the star badge and gold ink. Noto 30, 2 px `#19161C` shadow. Slide-in 0.20 s (boss 0.28 s), slide-out 0.22 s, ±14/12 px (reduced motion 0.08/0.10 s, no slide); hidden when empty |
+| Plate | 684×258 at (20, 190); pause and result 684×290 | `FramePlate` bevel, corner 16 px, 4 px rim `#E4C38E`→`#987049`, outer `#101A22`, face `#2B3A44`→`#19252F`, noise stripe, alpha .966 |
+| Gate badge | 87×87 at (48, 215), pause and result panel only | Shield with red fort |
+| Health % | (546, 196, 144, 62) | Noto 56 right; `#B8E4C4` mint, `#F6A58C` scarlet at ≤25% |
+| Health track | (36, 205, 506, 46), 10 divisions | Edge `#91754C`, well `#16232C`, highlight `#FFFCDE8B`, dividers `#0B1A2675`; fill green `#9AD9B0`→`#3A7F63`, ≤60% brass `#F0D197`→`#B27F42`, ≤25% red `#A83A34`→`#6B2327`. Delayed ghost `#F08E76`→`#8C3A34` holds 0.42 s (0.20 reduced), then drains at 1.7/s (3.2/s); bar moves 2.4/s up, 2.8/s down. ≤25% adds a pulsing red halo and pulsing % text; hits flash the health band `(1,.32,.2,.17)` and panel rim `(1,.86,.6)` for 0.36 s; healing flashes green `(.6,1,.75,.12)` for 0.45 s |
+| Pause button | (586, 196, 108, 62); icon 58×58 centred; replaces Health % while the pointer is on the panel | Rim `#E9BE73`, inset `#15212E`, face `#384C58`, bars `#FFF0CB` |
+| Stat row | y 252; text only, no badges | Label 33 `#E2D5C0`, value 48 white right; `Sulmi` x36 w210, `Armiq` x272 w194, `Rekordi` x492 w200 |
+| Dividers | x 258 & 478 (y 262–298), x 404 (y 318–436) | 2 px `#FFE5A856` |
+| Three leaders | rows of 42 from y 315 (347 in the result panel) | medal 38×38 `#F3C978`/`#C9D2DC`/`#D49A72`, rank 29 `#19161C`, name 35 (own gold, others paper), enemies beaten 35 right, then a 32×32 skull (cream `#FFF5E6`, friendly; no crossbones, no blood), which also marks the notice of a finished call |
+| Next reward | name (412, 311, 280, 68); track (412, 383, 280, 54), 5 divisions; no label or star | Name Almendra 54 `#E6BC7E` centred, auto-shrink; brass ramp with the figures 40 white |
+| Notice strip | 684×52 at (20, 456), clipped group; icon 34×34 in a 42×42 disc at (20, +5); text at (66, +2), 600 wide | Styles info / alarm / reward / wave / boss. Info & wave use the notice plate with a flag badge; alarm & boss use the alarm plate `#963629`→`#5E1C22` with the crossed-swords badge and a warm inner beat/flash; reward uses the star badge and gold ink. Noto 30, 2 px `#19161C` shadow. Slide-in 0.20 s (boss 0.28 s), slide-out 0.22 s, ±14/12 px (reduced motion 0.08/0.10 s, no slide); hidden when empty |
 
 `UpdateHudStrip` shows one message at a time: staged danger (capture freeze) > alarm notice / boss
 banner > reward > wave banner > danger > legacy `Say()`. Texts (Albanian): wave `Sulmi n · Vala e
@@ -527,7 +528,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 - Essential controls live only in Panel/Notice/Pause. The Wall hit area (20, 600, 1040, 550) is the
   firing input and stays free of controls; the pause button lives inside the panel. Never add a
   control in the top 190 px, the right 360 px column, the 20 px side gutters or below y 1150.
-- Keep the notice within y 488–540 and the panel within x 20–704, y 190–480; F1 masks are the
+- Keep the notice within y 456–508 and the panel within x 20–704, y 190–448; F1 masks are the
   check — run the layout check if rects change.
 - Keep the 9:16 fit and safe-area behaviour; do not anchor controls to raw screen edges.
 - Legibility beats decoration: no new gradients beyond the existing ramps and no blurred/glass

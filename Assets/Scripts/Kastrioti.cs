@@ -103,7 +103,7 @@ public partial class Siege {
             damageDone+=Min(amount,f.hp);contacts++;impactCenter+=f.position;
             Vector3 point=f.At(f.boss?2.6f:1.72f);
             if(contacts<=9){wake.Burst(point,clock);Scatter(point);}
-            Hit(f,amount,null,null,true);
+            HitFor(heroDeed,f,amount,null,true);
             // A commander who survives a cut strikes back, and Skënderbeu takes it on the shield. Not in the
             // drill, whose checks count on the plain rhythm of his cuts.
             if(f.hp>0&&f.boss&&f.a.engine==null&&!heavy&&!drill&&clock>heroHurt+2.5f){f.riposte=clock-.02f;heroHurt=clock+.30f;waitUntil=heroHurt+staggerTime-.1f;}

@@ -86,7 +86,7 @@ public partial class Siege {
             Fill(x,y,780,80,k(new Color(.07f,.05f,.08f,.86f)));Fill(x,y,8,80,k(medals[i]));Fill(x,y+77,780,3,k(medals[i]));
             Fill(x+24,y+10,60,60,k(medals[i]),rankBadge);Text(x+24,y+8,60,60,(i+1).ToString(),40,k(deep));
             Text(x+106,y+2,440,74,ranking[i].name,i==0?48:42,k(i==0?gold:cream),-1);
-            Text(x+560,y+2,196,74,ranking[i].credit.ToString(),i==0?46:40,k(cream),1);
+            Fill(x+710,y+16,48,48,k(white),skullBadge);Text(x+560,y+2,138,74,ranking[i].kills.ToString(),i==0?46:40,k(cream),1);
         }
     }
 }

@@ -31,7 +31,7 @@ public partial class Siege{
     bool hudHookSet;
     float hudPointsShown;int hudSeenPoints=-1;
     float hudBannerAt=-999f,hudBannerEnd=-999f;int hudBannerWave;bool hudBannerBoss;string hudBannerArmy="";
-    float hudNoticeAt=-999f,hudNoticeEnd=-999f;string hudNoticeText="";bool hudNoticeAlarm;
+    float hudNoticeAt=-999f,hudNoticeEnd=-999f;string hudNoticeText="";bool hudNoticeAlarm,hudNoticeFell;
     float hudRewardAt=-999f,hudRewardEnd=-999f;string hudRewardText="";
     string hudLegacyText="";float hudLegacyAt=-999f,hudLegacyEnd=-999f,hudLegacyUntil=-999f;
     string hudStripKey="",hudStripText="";int hudStripStyle;float hudStripAt=-999f,hudStripEnd=float.PositiveInfinity;bool hudStripEvent;
@@ -60,7 +60,7 @@ public partial class Siege{
     public void HudNotice(string text,bool alarm=false,float seconds=2.8f){
         if(string.IsNullOrEmpty(text))return;
         float now=hudNow;
-        hudNoticeAt=now;hudNoticeEnd=now+Max(.4f,seconds);hudNoticeText=text;hudNoticeAlarm=alarm;
+        hudNoticeAt=now;hudNoticeEnd=now+Max(.4f,seconds);hudNoticeText=text;hudNoticeAlarm=alarm;hudNoticeFell=false;
     }
     public void HudReward(string text,float seconds=3f){
         if(string.IsNullOrEmpty(text))return;
@@ -172,8 +172,8 @@ public partial class Siege{
         Fill(x+4,y+4,(w-8)*Clamp01(ratio),h-8,white,texture);
     }
     void Overlay(){
-        Rect box=BattleLayout.Panel;
-        Fill(box.x,box.y,box.width,box.height,white,plate);
+        Rect box=BattleLayout.Menu;
+        Fill(box.x,box.y,box.width,box.height,white,menuPlate);
         Fill(48,215,87,87,white,gateBadge);
         Text(153,198,510,69,paused?"Pauzë":mode==Mode.Victory?"Kështjella fitoi":"Porta ra",53,cream,-1,true);
         if(paused){
@@ -195,7 +195,7 @@ public partial class Siege{
             }
         }else{
             Text(153,269,525,48,"Sulme të përballuara  "+(mode==Mode.Victory?wave:wave-1)+"    ·    Rekordi  "+record,29,gold,-1);
-            Ranks();
+            Ranks(347);
             Fill(408,354,2,110,Hex("FFE5A856"));
             Text(420,352,264,44,"Loja rifillon pas",31,cream);
             Text(420,394,264,76,CeilToInt(timer)+" s",64,gold);
@@ -280,7 +280,7 @@ public partial class Siege{
                 float score=hudNoticeAt*100f+(hudNoticeAlarm?4f:0f);
                 if(score>best){
                     best=score;key="notice:"+hudNoticeAt.ToString("R");
-                    text=hudNoticeText;style=hudNoticeAlarm?HudNoteAlarm:HudNoteInfo;end=hudNoticeEnd;
+                    text=hudNoticeText;style=hudNoticeAlarm?HudNoteAlarm:hudNoticeFell?HudNoteFell:HudNoteInfo;end=hudNoticeEnd;
                     isEvent=true;urgent=hudNoticeAlarm;
                 }
             }

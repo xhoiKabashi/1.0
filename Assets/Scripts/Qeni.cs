@@ -286,7 +286,7 @@ public partial class Siege {
             if(primary.boss){
                 qeniBossHits++;
                 int amount=RoundToInt(600*mult[tier]+primary.total*.06f);
-                Hit(primary,amount,null,null,false,true);
+                HitFor(heroDeed,primary,amount,null,false,true);
                 if(primary.hp>0){
                     primary.attack=0f;primary.recoil=0f;primary.a.Flinch(1f);
                     primary.terror=Max(primary.terror,.55f);
@@ -300,7 +300,7 @@ public partial class Siege {
                 qeniMealFrom=qeniMeal.position;qeniMealFacing=qeniMeal.rotation;
                 var shadow=qeniMeal.childCount>0?qeniMeal.GetChild(0):null;
                 if(shadow)shadow.gameObject.SetActive(false);
-                QeniTake(primary);
+                QeniTake(primary);Fell(null,heroDeed);
                 // Mark it dead so arrows already in flight drop their target instead of
                 // running a second death/tumble on the body that is being eaten.
                 primary.hp=0;
@@ -316,7 +316,7 @@ public partial class Siege {
             Vector3 offset=e.position-center;offset.y=0;
             if(offset.sqrMagnitude>qeniSmashRadius*qeniSmashRadius)continue;
             int amount=RoundToInt(340*mult[tier]+e.total*(e.boss?.018f:.042f));
-            Hit(e,amount,null,null,false,true);
+            HitFor(heroDeed,e,amount,null,false,true);
             if(e.hp>0){e.attack=0f;e.a.Flinch(.86f);}
         }
         qeniCrushes++;
@@ -373,7 +373,7 @@ public partial class Siege {
                 qeniBossHits++;
                 Fighter target=qeniVictim;
                 int amount=RoundToInt(450*mult[tier]+target.total*.05f);
-                Hit(target,amount,null,null,false,true);
+                HitFor(heroDeed,target,amount,null,false,true);
                 if(QeniAlive(target)){
                     target.attack=0f;target.recoil=Max(target.recoil,.55f);
                     target.terror=Max(target.terror,.9f);target.a.Flinch(1f);
