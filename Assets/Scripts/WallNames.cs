@@ -210,9 +210,10 @@ public partial class Siege {
         }
         tagsReady=true;tagsStood=false;
     }
-    // Nothing of a name may lie under the panel, nor under what comes up below it: a message, a gift, the three best.
+    // Nothing of a name may lie under the panel, nor under the two strips below it while they are up:
+    // the names on the back wall step aside for a message, those on the step below it for a gift.
     bool NoticeUp=>hudStripKey.Length>0||great!=null&&great.t>greatSpotShown;
-    bool GiftUp=>presents.Count>0||hudTop>0;
+    bool GiftUp=>presents.Count>0;
     Rect PanelNow=>paused||mode==Mode.Result||mode==Mode.Victory?BattleLayout.Menu:BattleLayout.Panel;
     bool Covered(Rect box)=>PanelNow.Overlaps(box)||NoticeUp&&BattleLayout.Notice.Overlaps(box)||GiftUp&&BattleLayout.Gift.Overlaps(box);
     bool noticeWas,giftWas;float panelWas;

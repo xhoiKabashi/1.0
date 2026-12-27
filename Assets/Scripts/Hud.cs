@@ -195,7 +195,7 @@ public partial class Siege{
             }
         }else{
             Text(153,269,525,48,"Sulme të përballuara  "+(mode==Mode.Victory?wave:wave-1)+"    ·    Rekordi  "+record,29,gold,-1);
-            Ranks();
+            Ranks(347);
             Fill(408,354,2,110,Hex("FFE5A856"));
             Text(420,352,264,44,"Loja rifillon pas",31,cream);
             Text(420,394,264,76,CeilToInt(timer)+" s",64,gold);
@@ -247,7 +247,7 @@ public partial class Siege{
             if(Abs(points-hudPointsShown)<.6f)hudPointsShown=points;
         }
         hudSeenPoints=points;
-        UpdateHudStrip(now,life);UpdateTop(dt);
+        UpdateHudStrip(now,life);
     }
     void UpdateHudStrip(float now,float life){
         float exitDur=ReducedMotion?.10f:.22f;
@@ -369,6 +369,12 @@ public partial class Siege{
             var pt=OnScreen(e.crown);float k=Nearness(e.crown);Bar(pt.x-37*k,pt.y,74*k,12,(float)e.hp/e.total,red);
         }
     }
+    // A gold mark over your own archer. The crest itself stands beside your name (WallNames.cs).
+    void OwnMark(){
+        var pos=OnScreen(posts[0].a.root.position+Vector3.up*2.2f);
+        if(!BattleLayout.Wall.Contains(pos))return;
+        Gem(pos.x,pos.y,17,deep);Gem(pos.x,pos.y,12,gold);
+    }
     void Guide(){
         foreach(Rect r in BattleLayout.Masks)Fill(r.x,r.y,r.width,r.height,deep);
         foreach(var g in Frame.Guide){var p=OnScreen(Frame.At(g.x,g.y));Gem(p.x,p.y,15,gold);}
@@ -397,7 +403,7 @@ public partial class Siege{
             float dt=capture||smoke?1f/30f:Clamp(Time.unscaledDeltaTime,0f,.1f);
             hudNow+=dt;UpdateHudMotion(dt);
         }
-        if(mode!=Mode.Ready&&mode!=Mode.Victory){WallNames();Effects();}
+        if(mode!=Mode.Ready&&mode!=Mode.Victory){WallNames();OwnMark();Effects();}
         if(mode==Mode.Victory&&!paused)VictoryScreen();
         if(paused||mode==Mode.Result||mode==Mode.Victory)Overlay();
         else if(mode==Mode.Ready)Lobby();else MatchHud();

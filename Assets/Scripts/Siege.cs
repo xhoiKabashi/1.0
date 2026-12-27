@@ -201,7 +201,7 @@ public partial class Siege:MonoBehaviour {
         risen=0;risenAt=wonAt=greatFell=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
-        world.ClearMarks();presents.Clear();hudTopEnd=-999f;hudTop=0;
+        world.ClearMarks();presents.Clear();
         foreach(var p in posts){if(p.walkFor>0)Post(p,p.place);p.credit=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
         posts[0].name=user;
         for(int i=1;i<posts.Count;i++)posts[i].name=string.Equals(posts[i].given,user,StringComparison.OrdinalIgnoreCase)?posts[i].given+" II":posts[i].given;
