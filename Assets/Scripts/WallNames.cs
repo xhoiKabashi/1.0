@@ -210,21 +210,21 @@ public partial class Siege {
         }
         tagsReady=true;tagsStood=false;
     }
-    // Nothing of a name may lie under the panel, nor under the two strips below it while they are up:
-    // the names on the back wall step aside for a message, those on the step below it for a gift.
+    // Nothing of a name may lie under the panel, nor under what comes up below it: a message, a gift, the three best.
     bool NoticeUp=>hudStripKey.Length>0||great!=null&&great.t>greatSpotShown;
-    bool GiftUp=>presents.Count>0;
-    bool Covered(Rect box)=>BattleLayout.Panel.Overlaps(box)||NoticeUp&&BattleLayout.Notice.Overlaps(box)||GiftUp&&BattleLayout.Gift.Overlaps(box);
-    bool noticeWas,giftWas;
+    bool GiftUp=>presents.Count>0||hudTop>0;
+    Rect PanelNow=>paused||mode==Mode.Result||mode==Mode.Victory?BattleLayout.Menu:BattleLayout.Panel;
+    bool Covered(Rect box)=>PanelNow.Overlaps(box)||NoticeUp&&BattleLayout.Notice.Overlaps(box)||GiftUp&&BattleLayout.Gift.Overlaps(box);
+    bool noticeWas,giftWas;float panelWas;
     readonly List<Tag> inside=new(),order=new();
     Vector3 tagsEye;Quaternion tagsView;float tagsLens,tagsAt;bool tagsStood;
     // The names go with the camera. In the whole view all have room; close to the gate those that
     // would leave the clear area, or lie on another name, fade away.
     void PlaceTags(){
         var c=world.camera;var eye=c.transform.position;var view=c.transform.rotation;
-        if(!tagsStood||eye!=tagsEye||Abs(Quaternion.Dot(view,tagsView))<.9999999f||c.fieldOfView!=tagsLens||noticeWas!=NoticeUp||giftWas!=GiftUp){
+        if(!tagsStood||eye!=tagsEye||Abs(Quaternion.Dot(view,tagsView))<.9999999f||c.fieldOfView!=tagsLens||noticeWas!=NoticeUp||giftWas!=GiftUp||panelWas!=PanelNow.yMax){
             bool still=!tagsStood;
-            tagsStood=true;tagsEye=eye;tagsView=view;tagsLens=c.fieldOfView;noticeWas=NoticeUp;giftWas=GiftUp;
+            tagsStood=true;tagsEye=eye;tagsView=view;tagsLens=c.fieldOfView;noticeWas=NoticeUp;giftWas=GiftUp;panelWas=PanelNow.yMax;
             var clear=BattleLayout.Clear;order.Clear();
             foreach(var line in tags){
                 inside.Clear();
@@ -278,7 +278,7 @@ public partial class Siege {
         float w=Min(420,tagStyle.CalcSize(new GUIContent(Plain(t.owner.name))).x+14*k+room),h=TagHeight*k;
         var clear=BattleLayout.Clear;
         var box=new Rect(Clamp(t.box.center.x-w/2,clear.xMin+2,clear.xMax-2-w),t.box.center.y-h/2,w,h);
-        if(box.Overlaps(BattleLayout.Panel))box.y=BattleLayout.Panel.yMax+2;
+        if(box.Overlaps(PanelNow))box.y=PanelNow.yMax+2;
         return box;
     }
     void DrawTag(Tag t,Rect box,string text,float k,float alpha){
@@ -314,7 +314,7 @@ public partial class Siege {
             for(int i=0;i<line.Count;i++){
                 var a=line[i];shown++;
                 if(a.text.Length==0||a.box.width<=0)Debug.LogError("Wall names regression: empty name");
-                if(a.shown==Covered(a.box)||a.box.xMin<clear.xMin||a.box.xMax>clear.xMax||BattleLayout.Panel.Overlaps(a.box)||a.box.yMax>clear.yMax)
+                if(a.shown==Covered(a.box)||a.box.xMin<clear.xMin||a.box.xMax>clear.xMax||PanelNow.Overlaps(a.box)||a.box.yMax>clear.yMax)
                     Debug.LogError("Wall names regression: outside the clear area "+a.text+" "+a.box);
                 foreach(var other in tags)foreach(var b in other)if(b!=a&&b.box.Overlaps(a.box))
                     Debug.LogError("Wall names regression: overlap "+a.text+" / "+b.text);

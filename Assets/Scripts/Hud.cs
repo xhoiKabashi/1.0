@@ -172,8 +172,8 @@ public partial class Siege{
         Fill(x+4,y+4,(w-8)*Clamp01(ratio),h-8,white,texture);
     }
     void Overlay(){
-        Rect box=BattleLayout.Panel;
-        Fill(box.x,box.y,box.width,box.height,white,plate);
+        Rect box=BattleLayout.Menu;
+        Fill(box.x,box.y,box.width,box.height,white,menuPlate);
         Fill(48,215,87,87,white,gateBadge);
         Text(153,198,510,69,paused?"Pauzë":mode==Mode.Victory?"Kështjella fitoi":"Porta ra",53,cream,-1,true);
         if(paused){
@@ -247,7 +247,7 @@ public partial class Siege{
             if(Abs(points-hudPointsShown)<.6f)hudPointsShown=points;
         }
         hudSeenPoints=points;
-        UpdateHudStrip(now,life);
+        UpdateHudStrip(now,life);UpdateTop(dt);
     }
     void UpdateHudStrip(float now,float life){
         float exitDur=ReducedMotion?.10f:.22f;
@@ -369,12 +369,6 @@ public partial class Siege{
             var pt=OnScreen(e.crown);float k=Nearness(e.crown);Bar(pt.x-37*k,pt.y,74*k,12,(float)e.hp/e.total,red);
         }
     }
-    // A gold mark over your own archer. The crest itself stands beside your name (WallNames.cs).
-    void OwnMark(){
-        var pos=OnScreen(posts[0].a.root.position+Vector3.up*2.2f);
-        if(!BattleLayout.Wall.Contains(pos))return;
-        Gem(pos.x,pos.y,17,deep);Gem(pos.x,pos.y,12,gold);
-    }
     void Guide(){
         foreach(Rect r in BattleLayout.Masks)Fill(r.x,r.y,r.width,r.height,deep);
         foreach(var g in Frame.Guide){var p=OnScreen(Frame.At(g.x,g.y));Gem(p.x,p.y,15,gold);}
@@ -403,7 +397,7 @@ public partial class Siege{
             float dt=capture||smoke?1f/30f:Clamp(Time.unscaledDeltaTime,0f,.1f);
             hudNow+=dt;UpdateHudMotion(dt);
         }
-        if(mode!=Mode.Ready&&mode!=Mode.Victory){WallNames();OwnMark();Effects();}
+        if(mode!=Mode.Ready&&mode!=Mode.Victory){WallNames();Effects();}
         if(mode==Mode.Victory&&!paused)VictoryScreen();
         if(paused||mode==Mode.Result||mode==Mode.Victory)Overlay();
         else if(mode==Mode.Ready)Lobby();else MatchHud();

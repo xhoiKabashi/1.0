@@ -48,6 +48,7 @@ public partial class Siege:MonoBehaviour {
     }
     readonly List<Fighter> army=new();
     readonly List<Archer> posts=new(),ranking=new();
+    Vector2 pointer=new(-1,-1); // in design coordinates; stays outside in captures
     readonly List<Arrow> arrows=new();
     readonly List<Pop> pops=new();
     const float dt=1f/60;
@@ -200,7 +201,7 @@ public partial class Siege:MonoBehaviour {
         risen=0;risenAt=wonAt=greatFell=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
-        world.ClearMarks();presents.Clear();
+        world.ClearMarks();presents.Clear();hudTopEnd=-999f;hudTop=0;
         foreach(var p in posts){if(p.walkFor>0)Post(p,p.place);p.credit=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
         posts[0].name=user;
         for(int i=1;i<posts.Count;i++)posts[i].name=string.Equals(posts[i].given,user,StringComparison.OrdinalIgnoreCase)?posts[i].given+" II":posts[i].given;
@@ -530,6 +531,7 @@ public partial class Siege:MonoBehaviour {
             }
             if(!paused&&Input.GetKeyDown(KeyCode.F7)&&((charging&&lead<=route.length+3)||waiting>0)){follow=!follow||cast==Cast.Riders;EndCast(false);portraitView=false;}
             Vector2 pos=(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y)-new Vector2(area.x,Screen.height-area.yMax))*1080/area.width;
+            pointer=pos;
             held=Application.isFocused&&((Input.GetMouseButton(0)&&BattleLayout.Wall.Contains(pos))||Input.GetKey(KeyCode.Space));
         }
         if(benchmark)held=true;
