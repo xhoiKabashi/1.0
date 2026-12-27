@@ -23,12 +23,17 @@ public sealed partial class Valley {
             c.Face(ink,a+P(i),a+P(i+1),b+P(i+1)*end,b+P(i)*end);
         }
     }
-    static Mesh ArrowMesh(){
+    // Shaft and feathers of the arrows that stand in the road, in the order of Barb.
+    static readonly (Color32 wood,Color32 vane)[] spent={
+        (new(150,108,66,255),new(226,214,190,255)),(new(176,190,206,255),new(150,190,240,255)),(new(214,156,44,255),new(255,196,60,255)),
+        (new(110,22,24,255),new(196,24,30,255)),(new(58,40,32,255),new(240,110,24,255)),(new(34,26,46,255),new(130,54,214,255))};
+    readonly Mesh[] spentArrows=new Mesh[spent.Length];
+    static Mesh ArrowMesh(int kind){
         // Its point is at the origin and it rises along y.
-        var c=new Chips();var white=new Color32(226,214,190,255);
-        Stick(c,new(0,-.1f,0),new(0,1.22f,0),.022f,new(150,108,66,255));
+        var c=new Chips();var (wood,vane)=spent[kind];
+        Stick(c,new(0,-.1f,0),new(0,1.22f,0),.022f,wood);
         foreach(var d in new[]{Vector3.right,Vector3.forward})
-            c.Face(white,new Vector3(0,.88f,0)-d*.075f,new Vector3(0,.88f,0)+d*.075f,new Vector3(0,1.2f,0)+d*.085f,new Vector3(0,1.2f,0)-d*.085f);
+            c.Face(vane,new Vector3(0,.88f,0)-d*.075f,new Vector3(0,.88f,0)+d*.075f,new Vector3(0,1.2f,0)+d*.085f,new Vector3(0,1.2f,0)-d*.085f);
         return c.Bake("Spent arrow");
     }
     static Mesh ShieldMesh(){
@@ -65,8 +70,9 @@ public sealed partial class Valley {
     }
     void InitMarks(){
         var solid=new Material(enamel);solid.SetFloat("_Surface",0);
-        var arrow=ArrowMesh();var kinds=new[]{ShieldMesh(),SpearMesh(),HelmetMesh()};
-        for(int i=0;i<stuck;i++){arrows[i]=Model(arrow,solid);arrows[i].gameObject.SetActive(false);}
+        for(int i=0;i<spent.Length;i++)spentArrows[i]=ArrowMesh(i);
+        var kinds=new[]{ShieldMesh(),SpearMesh(),HelmetMesh()};
+        for(int i=0;i<stuck;i++){arrows[i]=Model(spentArrows[0],solid);arrows[i].gameObject.SetActive(false);}
         for(int i=0;i<gear;i++){pieces[i]=Model(kinds[i%3],solid);pieces[i].gameObject.SetActive(false);}
         var soft=PlumeMaterial();if(!soft)return;
         soft=new Material(soft){name="Atmosphere motes",renderQueue=2620};
@@ -96,8 +102,9 @@ public sealed partial class Valley {
         Stained(prints+nextBurn,new Stain{at=at,along=new Vector3(.3f,0,1).normalized*size,wide=size*1.15f,life=150,ink=new Color(.085f,.07f,.06f,.74f)});
         nextBurn=(nextBurn+1)%burns;
     }
-    public void StickArrow(Vector3 at,Vector3 flight){
+    public void StickArrow(Vector3 at,Vector3 flight,Barb kind){
         flight.y=0;var t=arrows[nextArrow];nextArrow=(nextArrow+1)%stuck;
+        t.GetComponent<MeshFilter>().sharedMesh=spentArrows[Min((int)kind,spent.Length-1)];
         t.gameObject.SetActive(true);
         t.SetPositionAndRotation(at,Quaternion.FromToRotation(Vector3.up,(Vector3.up*1.15f-flight.normalized*.55f).normalized));
     }
@@ -151,6 +158,6 @@ public partial class Siege {
         float sign=e.lane!=0?e.lane:n%2==0?1:-1,off=2.98f+.030f*(n*7%10);
         var kerb=route.Point(t)+way*(((n*11)%9-4)*.16f);
         if(n%3!=1)world.Toss(e.position+Vector3.up*1.3f,kerb+side*(sign*off),n/3,n*5);
-        else world.StickArrow(kerb+side*(sign*(off-.25f)),way*-1+side*(.25f*sign));
+        else world.StickArrow(kerb+side*(sign*(off-.25f)),way*-1+side*(.25f*sign),BarbOf(tier));
     }
 }
