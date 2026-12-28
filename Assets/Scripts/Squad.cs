@@ -47,7 +47,7 @@ public partial class Siege {
                 var s=squad[i];var f=Target(i%3);s.shot=clock+i*.09f;s.ducks=(salvos+i)%3==0;
                 Face(s,f,1);
                 // One hit for the whole burst; the other rounds are only seen and heard.
-                Loose(new Arrow{f=f,rifle=s,deed=squadDeed,origin=s.a.root.position+Vector3.up*1.6f,start=s.shot,time=.19f,dmg=RoundToInt(110*mult[tier]*Ward(f))});
+                Loose(new Arrow{f=f,rifle=s,deed=squadDeed,origin=s.a.root.position+Vector3.up*1.6f,start=s.shot,time=.19f,dmg=Hurt(f,110*mult[tier])});
             }
         }
         for(int i=0;i<squad.Count;i++){

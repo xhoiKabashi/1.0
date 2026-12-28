@@ -275,7 +275,8 @@ public class Actor {
     readonly ArmsMan man; // instead of the five parts, for the soldiers made like the heroes
     float lastPhase;
     readonly Transform shadow;
-    readonly List<Transform> rotors=new();
+    readonly Transform propeller;
+    public float dive; // of a drone, in degrees below the level
     // Where a carried long gun ends, in the space of the right arm (see Art/Armies.py).
     static readonly Vector3 muzzle=new(-.59f,.41f,.83f);
     public Vector3 Muzzle=>man!=null?man.Muzzle:right.TransformPoint(muzzle);
@@ -383,7 +384,7 @@ public class Actor {
     public Actor(Valley v,string role,float size,string[] crew=null){
         root=new GameObject(role).transform;root.localScale=Vector3.one*size;
         hound=role=="Hound";chief=role.EndsWith("Chief");lord=role=="Lord";
-        drone=role=="Scout"||role=="Bomber";
+        drone=role.EndsWith("Shahed");
         // Stable variation: seeded from construction order and role name, never from
         // time, so an actor keeps its gait for its whole life.
         uint tag=2166136261u;
@@ -395,7 +396,7 @@ public class Actor {
         p2=((h2>>8)&1023)*(1f/1023f);p3=((h2>>18)&1023)*(1f/1023f);
         motion=BuildMotion(style);
         bool machine=role=="Ram"||role=="Tower";
-        shadow=v.Shadow(root,machine?2.6f:.94f,machine?3.4f:.8f);
+        shadow=v.Shadow(root,machine?2.6f:drone?1.3f:.94f,machine?3.4f:drone?1.6f:.8f);
         var rider=new GameObject("Pose").transform;rider.SetParent(root,false);
         if(hound){
             body=v.Part("Hound",rider);l=v.Part("Paw0",rider);r=v.Part("Paw1",rider);return;
@@ -404,13 +405,7 @@ public class Actor {
         if(ArmsMan.Has(role)){man=new ArmsMan(rider,role,p2);return;}
         if(drone){
             body=v.Part(role+"Body",rider);
-            int arms=role=="Scout"?4:6;
-            for(int i=0;i<arms;i++){
-                var rotor=v.Part(role+"Rotor",body);rotors.Add(rotor);
-                float a=(i+.5f)*2*PI/arms;
-                rotor.localPosition=arms==4?new Vector3(.56f*Sign(Sin(a)),.085f,.52f*Sign(Cos(a))):new Vector3(.98f*Sin(a),.115f,.98f*Cos(a));
-            }
-            return;
+            propeller=v.Part(role+"Propeller",body);return;
         }
         body=v.Part(role+"Body",rider);l=v.Part(role+"Heel",rider);r=v.Part(role+"Toe",rider);
         left=v.Part(role+"Left",rider);right=v.Part(role+"Right",rider);
@@ -496,11 +491,11 @@ public class Actor {
             l.localRotation=Quaternion.Euler(31f*swing+tuck,0,0);
             r.localRotation=Quaternion.Euler(-31f*swing+tuck,0,0);
         }else if(drone){
-            // It leans into its flight, sways in the wind and is knocked about by every hit.
+            // The nose follows the flight down to the doors; the wings rock in the wind and at every hit.
             float drift=Sin(time*(1.7f+.6f*p0)+p1*2*PI);
-            body.localRotation=Quaternion.Euler(15f*moving-24f*jolt+3f*drift,5f*Sin(time*1.1f+p2*2*PI),6f*Sin(time*(1.3f+.5f*p2)+p3*2*PI)+22f*jolt*side);
-            // Neighbouring rotors turn against each other. The shadow stays on the road below.
-            for(int i=0;i<rotors.Count;i++)rotors[i].localRotation=Quaternion.Euler(0,Repeat(time*(i%2==0?1930f:-1930f)+i*47,360),0);
+            body.localRotation=Quaternion.Euler(dive-14f*jolt+2f*drift,3f*Sin(time*1.1f+p2*2*PI),7f*Sin(time*(1.3f+.5f*p2)+p3*2*PI)+30f*jolt*side);
+            propeller.localRotation=Quaternion.Euler(0,0,Repeat(time*1930f,360));
+            // The shadow stays on the road below.
             shadow.localPosition=new Vector3(0,(.03f-root.position.y)/root.localScale.y,0);
         }else{
             float idle=(1f-.82f*moving)*(1f-.85f*a);
