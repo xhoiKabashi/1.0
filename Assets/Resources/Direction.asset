@@ -183,7 +183,7 @@ MonoBehaviour:
     contrast: 10
     saturation: 6
     warmth: -2
-  castEdge: 1.6
+  castEdge: 0
   gateLight: 0.55
   haze: {x: 9, y: 42}
   hazeStrength: 0.56
