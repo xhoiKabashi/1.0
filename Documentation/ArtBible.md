@@ -459,10 +459,10 @@ Box projection uses the dominant normal axis in `Weathering.Projection`; ground 
 
 | Region | Rect (x, y, w, h) | Notes |
 |---|---|---|
-| `Panel` | 20, 190, 684, 258 | Combat panel → x 20–704, y 190–448 |
+| `Panel` | 20, 190, 581, 219 | Combat panel → x 20–601, y 190–409; drawn at 684 × 258 (`PanelArt`) and shown at `Compact` = .85 |
 | `Menu` | 20, 190, 684, 290 | Pause and result panel → y 190–480 |
-| `Notice` | 20, 456, 684, 52 | Temporary notice → y 456–508 |
-| `Pause` | 586, 196, 108, 62 | Tap button in place of the percentage, only while the pointer is on the panel |
+| `Notice` | 20, 416, 581, 44 | Temporary notice → y 416–460; drawn at 684 × 52, scaled like the panel, as is `Gift` |
+| `Pause` | 501, 195, 92, 53 | Tap button in place of the percentage, only while the pointer is on the panel |
 | `Wall` (hit area) | 20, 600, 1040, 550 | Hold to fire; y 600–1150 |
 | Mask top | 0, 0, 1080, 190 | |
 | Mask right | 720, 190, 360, 410 | 16 px gap after the panel's right edge (704); ends y 600 |
@@ -547,7 +547,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 - Essential controls live only in Panel/Notice/Pause. The Wall hit area (20, 600, 1040, 550) is the
   firing input and stays free of controls; the pause button lives inside the panel. Never add a
   control in the top 190 px, the right 360 px column, the 20 px side gutters or below y 1150.
-- Keep the notice within y 456–508 and the panel within x 20–704, y 190–448; F1 masks are the
+- Keep the notice within y 416–460 and the panel within x 20–601, y 190–409; F1 masks are the
   check — run the layout check if rects change.
 - Keep the 9:16 fit and safe-area behaviour; do not anchor controls to raw screen edges.
 - Legibility beats decoration: no new gradients beyond the existing ramps and no blurred/glass
