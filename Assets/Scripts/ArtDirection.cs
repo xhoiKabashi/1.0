@@ -272,7 +272,8 @@ public sealed partial class Valley {
         var smh=profile.Add<ShadowsMidtonesHighlights>();
         smh.shadows.Override(portrait?new Vector4(.91f,.96f,1.04f,.022f):new Vector4(.96f,.99f,1.03f,.02f));
         smh.highlights.Override(portrait?new Vector4(1,.94f,.84f,.02f):new Vector4(1,.97f,.9f,.012f));
-        var bloom=profile.Add<Bloom>();bloom.threshold.Override(.84f);bloom.intensity.Override(portrait?.24f:.16f);
+        var bloom=profile.Add<Bloom>();bloom.threshold.Override(portrait?.84f:1.10f);bloom.intensity.Override(portrait?.24f:Style.fireGlow);
+        if(!portrait)bloom.scatter.Override(.60f); // the battle: fire alone glows, and close to the flame
         // Shallow focus is reserved for the staged portrait inspection; the
         // battle and follow cameras must keep the road and gate readable.
         var focus=profile.Add<DepthOfField>();
