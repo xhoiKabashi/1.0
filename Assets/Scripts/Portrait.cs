@@ -44,7 +44,7 @@ public partial class Siege {
         if(sitter==null){
             var root=new GameObject("Gjergj Kastrioti · portrait").transform;
             root.SetPositionAndRotation(new Vector3(110,0,0),Quaternion.Euler(0,98,0));
-            sitter=new EagleRig(world,root);
+            sitter=new EagleRig(root);
             var stageObject=new GameObject("Backdrop").transform;
             stageObject.gameObject.layer=portraitLayer;
             var mesh=new Mesh();

@@ -9,8 +9,7 @@ public sealed class EagleRig {
     readonly Transform[] bones;
     readonly HeroPose pose,mix,held;
     readonly HeroCape cape;
-    readonly Mesh collar;
-    readonly int hips,spine,spine2,neck,head,rightHand;
+    readonly int hips,spine,neck,head,rightHand;
     readonly HeroModel.Clip idle,walk,run,impact;
     readonly HeroModel.Clip[] blows;
     // Pairs of (fraction of the blow, clip frame). The middle pair is the moment of contact
@@ -20,13 +19,12 @@ public sealed class EagleRig {
         new Vector2[]{new(0,9),new(.24f,18),new(.471f,24.5f),new(.72f,30),new(1,37)},
         new Vector2[]{new(0,7),new(.17f,16),new(.4f,27),new(.69f,33),new(1,44)},
         new Vector2[]{new(0,11),new(.10f,17),new(.40f,29),new(.602f,38),new(.76f,43),new(1,56)}};
-    const float headHeight=1.93f;
     float phase,time,fade,fadeTime,bank,glance;
     int playing=-2;
 
     public static void Preload(){HeroModel.Load("Kastrioti");HeroModel.Load("Isa");HeroModel.Load("Adem");ArmsMan.Preload();}
 
-    public EagleRig(Valley world,Transform parent){
+    public EagleRig(Transform parent){
         root=parent;model=HeroModel.Load("Kastrioti");
         int n=model.names.Length;
         bones=new Transform[n];
@@ -42,57 +40,18 @@ public sealed class EagleRig {
         skin.bones=bones;skin.rootBone=bones[0];
         skin.quality=SkinQuality.Bone4;
         skin.localBounds=new Bounds(Vector3.zero,Vector3.one*5);
-        hips=model.Bone("Hips");spine=model.Bone("Spine");spine2=model.Bone("Spine2");
+        hips=model.Bone("Hips");spine=model.Bone("Spine");
         neck=model.Bone("Neck");head=model.Bone("Head");rightHand=model.Bone("RightHand");
         idle=model.clips["Idle"];walk=model.clips["Walk"];run=model.clips["Run"];impact=model.clips["Impact"];
         blows=new[]{model.clips["SlashA"],model.clips["SlashB"],model.clips["Spin"],model.clips["Attack"]};
         pose=new HeroPose(model.animated);mix=new HeroPose(model.animated);held=new HeroPose(model.animated);
 
-        // The sculpted head, beard, coif and goat helmet from the portrait are kept.
-        foreach(string part in new[]{"Head","Whiskers","Helm","Crest","Mail","Beard"}){
-            var t=world.Part("Kastrioti"+part,root);
-            t.localScale=new Vector3(.864f,.91f,.888f);
-            Fix(t,head,new Vector3(0,headHeight,.012f),Quaternion.identity);
-        }
-        collar=Collar();
-        var gorget=new GameObject("Gorget");
-        gorget.AddComponent<MeshFilter>().sharedMesh=collar;
-        gorget.AddComponent<MeshRenderer>().sharedMaterial=bones[head].GetComponentInChildren<MeshRenderer>().sharedMaterial;
-        Fix(gorget.transform,bones[neck]?neck:spine2,Vector3.zero,Quaternion.identity);
-        // In the bind pose the fists point outwards with the thumbs forward: the blade
-        // leaves the thumb side and its edge faces the knuckles.
-        sword=world.Part("KastriotiSabre",root);sword.localScale=Vector3.one*.93f;
-        Fix(sword,rightHand,model.joint[rightHand]+new Vector3(.108f,-.042f,.035f),Quaternion.Euler(90,0,0));
-        shield=world.Part("KastriotiShield",root);
-        int left=model.Bone("LeftForeArm");
-        Fix(shield,left,model.joint[left]+new Vector3(-.25f,.135f,.01f),Quaternion.LookRotation(Vector3.up,Vector3.forward));
+        // Both hang on bones of their own. The blade runs along z with its edge towards x; the shield faces y with its top towards z.
+        sword=bones[model.Bone("Weapon")];shield=bones[model.Bone("Shield")];
         cape=new HeroCape(model,bones,root);
     }
-    // Attach a rigid piece to a bone at a place given in the bind pose.
-    void Fix(Transform t,int bone,Vector3 at,Quaternion turn){
-        t.SetParent(bones[bone],false);
-        t.localPosition=at-model.joint[bone];t.localRotation=turn;
-    }
-    // Steel neck guard between the breastplate and the beard.
-    static Mesh Collar(){
-        const int n=28;
-        float[] y={1.66f,1.70f,1.74f,1.79f,1.84f,1.855f},r={.178f,.170f,.142f,.128f,.130f,.120f};
-        var v=new Vector3[n*y.Length];var c=new Color32[v.Length];var tri=new int[n*(y.Length-1)*6];
-        for(int j=0;j<y.Length;j++)for(int i=0;i<n;i++){
-            float a=i*2*PI/n;
-            v[j*n+i]=new Vector3(Sin(a)*r[j]*1.02f,y[j]-.03f*Cos(a),.02f+Cos(a)*r[j]);
-            c[j*n+i]=j>=4||j==1?new Color32(150,104,50,235):new Color32(92,95,101,215);
-            if(j==y.Length-1)continue;
-            int k=(j*n+i)*6,b=j*n+(i+1)%n,d=j*n+i;
-            tri[k]=d;tri[k+1]=d+n;tri[k+2]=b;tri[k+3]=b;tri[k+4]=d+n;tri[k+5]=b+n;
-        }
-        var m=new Mesh{name="Gorget",vertices=v,colors32=c,triangles=tri};
-        m.RecalculateNormals();
-        return m;
-    }
-    public void Dispose()=>Object.Destroy(collar);
-
-    public Vector3 Edge(float t)=>sword.TransformPoint(-.221f*t*t*t,.197f+1.495f*t,.013f);
+    // The cutting edge of the blade, from the guard (0) to the point (1).
+    public Vector3 Edge(float t)=>sword.TransformPoint(.10f-.125f*t*t*t,0,.10f+1.10f*t);
 
     static float Frame(Vector2[] keys,float u){
         for(int i=1;i<keys.Length;i++)
@@ -123,7 +82,7 @@ public sealed class EagleRig {
         Set("LeftUpLeg",0,0,-3);Set("RightUpLeg",0,0,3);
         Apply(0);
         // Seen this close, the eagle on the shield should stand upright.
-        shield.rotation=Quaternion.LookRotation(shield.forward,root.up);
+        shield.rotation=Quaternion.LookRotation(shield.up,root.up)*Quaternion.LookRotation(Vector3.up,Vector3.forward);
         cape.Reset();
         for(int i=0;i<150;i++)cape.Step(i/60f,1f/60,0);
     }
@@ -134,7 +93,7 @@ public sealed class EagleRig {
         int arm=model.Bone("RightArm"),fore=model.Bone("RightForeArm");
         Point(arm,bones[fore].position-bones[arm].position,new Vector3(.62f,.78f,.12f));
         Point(fore,bones[rightHand].position-bones[fore].position,new Vector3(.20f,.97f,.12f));
-        Point(rightHand,sword.up,new Vector3(-.10f,.99f,.05f));
+        Point(rightHand,sword.forward,new Vector3(-.10f,.99f,.05f));
         Turn(head,Quaternion.Euler(-7*up,6*up,0));
     }
     // Returns the boot that has just landed, for dust and footsteps.
