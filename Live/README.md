@@ -15,7 +15,8 @@ Leave the black window open while you stream. Close it with Ctrl+C. At the botto
 | On TikTok | In the game |
 | --- | --- |
 | Writes in the chat or follows | Gets a place on the wall with his name |
-| Writes again, or gives 15 likes | His archer gets the next free shot (at most six people wait) |
+| Writes again, or gives 15 likes | His archer shoots three arrows, within a few seconds |
+| Does any of this in the last stand | Helps to save the gate |
 | Sends a gift | Points: 50 for each coin, at most 50,000 for one gift or combo |
 
 A combo counts once, when it ends. What viewers write is never shown in the game, only their names.

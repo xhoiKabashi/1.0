@@ -57,7 +57,6 @@ public partial class Siege:MonoBehaviour {
     const float dt=1f/60;
     float clock,accum,nextSpawn,timer,noticeUntil,rain,oil,heroEnd,lastOrder,lastGate,autoFire;
     int wave,reserve,number,record,points,hp,maxHp,tier,orders,portrait,bestWave,serial;
-    [SerializeField,Min(1)] int creditScale=10;
     readonly float[] tails=new float[3];
     bool showcase,inspecting,rideReview,heroReview,qeniReview,qeniTest,portraitView,benchmark;
     float viewBlend=1,viewTime,turn,tilt,zoom;
@@ -201,7 +200,7 @@ public partial class Siege:MonoBehaviour {
     }
     void ResetMatch(bool preview=false){
         CutToMain();
-        Clear();ClearCharge();ClearDeeds();serial=points=tier=wave=orders=0;used=dronesSeen=false;maxHp=hp=limits[0];
+        Clear();ClearCharge();ClearDeeds();serial=points=tier=wave=orders=0;used=dronesSeen=false;maxHp=hp=limits[0];bold=touched=nextAsked=0;
         risen=0;risenAt=wonAt=greatFell=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
@@ -282,7 +281,7 @@ public partial class Siege:MonoBehaviour {
     }
     // Heroes and the hound wait for each other, so that a big gift shows every one of them. A call for
     // somebody who already waits lengthens his stay instead.
-    sealed class Call{public Cast who;public float extra;public Deed deed;}
+    sealed class Call{public Cast who;public float extra,since;public Deed deed;}
     readonly List<Call> calls=new();
     const float callBonus=4,callBonusMax=8;
     const float rest=6; // seconds between two of them, for the enemy to come up again
@@ -291,15 +290,17 @@ public partial class Siege:MonoBehaviour {
     void Send(Cast who,Archer by=null){
         var same=calls.Find(c=>c.who==who);
         if(same!=null){same.extra=Min(callBonusMax,same.extra+callBonus);Share(same.deed,by);}
-        else calls.Add(new Call{who=who,deed=Share(null,by)});
+        else calls.Add(same=new Call{who=who,since=clock,deed=Share(null,by)});
         NextCall();
+        if(calls.Contains(same))TellQueue(same);
     }
     void NextCall(){
         if(mode!=Mode.March)return;
         if(squadDue)Deploy();
-        if(eagle!=null||shooter!=null||qeni!=null){restUntil=clock+rest;return;}
+        MakeWay();
+        if(eagle!=null||shooter!=null||qeni!=null){restUntil=clock+(calls.Count>0&&!drill?shortRest:rest);return;}
         if(calls.Count==0||clock<restUntil)return;
-        var next=calls[0];calls.RemoveAt(0);
+        var next=calls[0];calls.RemoveAt(0);heroAt=clock;
         switch(next.who){
             case Cast.Skenderbeu:Summon();eagleEnd+=next.extra;break;
             case Cast.Qeni:SummonQeni();qeniUntil+=next.extra;break;
@@ -325,14 +326,11 @@ public partial class Siege:MonoBehaviour {
         p.draw=clock;p.cool=clock+.8f;Light(p,Lit.Shot);
         if(manual){
             lastOrder=clock;
-            if(mode==Mode.Stand){
-                if(++orders>=10){
-                    int oldHp=hp;hp=RoundToInt(maxHp*.15f);HudGateHit(oldHp,hp);
-                    Recover();HudNotice("Porta u riparua",false,2.6f);
-                }
-            }else Award(10*creditScale);
+            if(mode==Mode.Stand)Hold(1,p);
+            else Award(drill?100:ShotWorth);
         }
-        for(int j=0;j<(manual?3:1);j++){
+        // Your own shot is one arrow, like that of anybody on the wall; a viewer who asks for one shoots a volley.
+        for(int j=0;j<(manual&&(drill||p!=posts[0])?3:1);j++){
             var e=Target(j);
             if(e==null)continue;
             var barb=BarbOf(tier);
@@ -370,10 +368,13 @@ public partial class Siege:MonoBehaviour {
             arrows.RemoveAt(i);
         }
     }
-    void Sort()=>ranking.Sort((a,b)=>a.kills!=b.kills?b.kills.CompareTo(a.kills):a.credit!=b.credit?b.credit.CompareTo(a.credit):a.first!=b.first?a.first.CompareTo(b.first):posts.IndexOf(a).CompareTo(posts.IndexOf(b)));
+    void Sort(){
+        viewers=0;for(int i=1;i<posts.Count;i++)if(!posts[i].simulated)viewers++;
+        ranking.Sort((a,b)=>Real(a)!=Real(b)?Real(b).CompareTo(Real(a)):a.kills!=b.kills?b.kills.CompareTo(a.kills):a.credit!=b.credit?b.credit.CompareTo(a.credit):a.first!=b.first?a.first.CompareTo(b.first):posts.IndexOf(a).CompareTo(posts.IndexOf(b)));
+    }
     void Hit(Fighter e,int amount,Archer source,Lancer lancer=null,bool sword=false,bool hush=false){
         if(e.hp<=0)return;
-        amount=Min(Slice(e,amount,sword,lancer,hush),e.hp);e.hp-=amount;e.hit=.23f;
+        amount=Min(Slice(e,Armour(e,amount),sword,lancer,hush),e.hp);e.hp-=amount;e.hit=.23f;
         e.a.Flinch(Clamp01(amount/(float)Mathf.Max(1,e.total)*2.4f));
         if(source!=null){source.credit+=amount;if(source.first==int.MaxValue)source.first=serial++;Sort();}
         if(!sword){
@@ -421,10 +422,10 @@ public partial class Siege:MonoBehaviour {
     // The damage alone. Rifle balls do no more than this; everything else shakes the gate too.
     void Wound(int amount){
         if(mode!=Mode.March)return;
-        int oldHp=hp;hp=Max(0,hp-amount);HudGateHit(oldHp,hp);
+        touched=clock;int oldHp=hp;hp=Max(0,hp-amount);HudGateHit(oldHp,hp);
         if(hp>0)return;
         if(used){Defeat();return;}
-        used=true;mode=Mode.Stand;timer=45;orders=0;
+        used=true;mode=Mode.Stand;timer=45;orders=ownOrders=0;
     }
     void Defeat(){RetireMarksman();RetireEagle();RetireQeni();RetireSquad();ClearCharge();calls.Clear();squadDue=false;mode=Mode.Result;timer=5;best=ranking[0].name;Save();Play(AudioCue.GateCollapse);BreakGate();}
     void Save(){
@@ -496,7 +497,7 @@ public partial class Siege:MonoBehaviour {
         if(clock>=autoFire&&Target()!=null){
             int k=1+(int)(clock*5.3f)%(posts.Count-1);
             for(int i=1;i<posts.Count&&posts[k].walkFor>0;i++)k=1+k%(posts.Count-1);
-            Fire(NextAsked()??posts[k],false);autoFire=clock+(rain>clock?.09f:.48f);
+            Fire(posts[k],false);autoFire=clock+(rain>clock?.09f:drill?.48f:.45f);
         }
         CloseDeeds();NextCall();
         Duel();MarksmanTick();Climb();WalkPosts();
@@ -505,6 +506,7 @@ public partial class Siege:MonoBehaviour {
         if(tier>=4&&clock>=oil){
             oil=clock+2;for(int i=army.Count-1;i>=0;i--)if(!army[i].air&&army[i].t>route.length-5)Hit(army[i],450,oilBy);
         }
+        AskedVolley();Embolden();
         Volley();
         if(reserve==0&&army.Count==0&&mode==Mode.March){
             GrowCastle();

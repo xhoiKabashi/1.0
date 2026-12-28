@@ -11,20 +11,10 @@ using System.Threading;
 // The TikTok LIVE. A helper program (the Live folder) reads it and passes on, line by line, who
 // writes, likes, follows and sends gifts. The game calls the helper, never the other way round.
 public partial class Siege {
-    const int LivePort=21213,LikesPerShot=15,MostAsked=6;
+    const int LivePort=21213,LikesPerShot=15;
     LiveLine liveLine;
     void OpenLive(){if(!capture&&!smoke&&!benchmark)liveLine=new LiveLine(LivePort);}
     void CloseLive(){liveLine?.Close();liveLine=null;}
-
-    // Viewers who asked for a shot. They get the next turns of the wall, so a busy chat makes
-    // their own archers shoot sooner without making the wall stronger.
-    readonly List<Archer> asked=new List<Archer>();
-    void Ask(Archer p){if(p!=posts[0]&&asked.Count<MostAsked&&!asked.Contains(p))asked.Add(p);}
-    Archer NextAsked(){
-        int i=asked.FindIndex(p=>p.walkFor<=0&&clock>=p.cool);
-        if(i<0)return null;
-        var who=asked[i];asked.RemoveAt(i);return who;
-    }
 
     // A few lines each frame. While the game is paused they wait; a gift is confirmed once it has counted.
     void ReadLive(){

@@ -6,7 +6,7 @@ Hold the mouse on the fortress wall or hold Space to fire.
 Press Escape to pause. Press M to toggle sound and the adaptive score.
 The pause panel has Vazhdo, Fik zërin / Aktivizo zërin and LËVIZJA
 (Normale / E reduktuar). Reduced motion softens shake, flash and hit-stop.
-At zero gate health, make ten volley orders in 45 seconds to recover once.
+At zero gate health, viewers and you have 45 seconds to save it: write in chat, like, send gifts or shoot.
 
 Press I during a wave for Isa Boletini or J for Adem Jashari.
 Press F9 to follow the battle in slow motion or return to the wall.

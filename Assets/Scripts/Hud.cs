@@ -261,7 +261,7 @@ public partial class Siege{
         string key=null,text="";int style=HudNoteInfo;float end=float.PositiveInfinity;bool isEvent=false,urgent=false;
         if(mode==Mode.Stand){
             key="stand";style=HudNoteAlarm;
-            text="Qëndresa   "+orders+"/10     ·     "+CeilToInt(timer)+" s";
+            text=StandText;
         }else if(mode==Mode.Interval){
             key="interval";style=danger?HudNoteAlarm:HudNoteInfo;
             text="Sulmi "+(wave+1)+" · "+Legions[wave%Legions.Length].name+" · "+CeilToInt(timer)+" s";

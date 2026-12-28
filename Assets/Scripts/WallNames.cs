@@ -52,15 +52,16 @@ public partial class Siege {
         int rank=0;
         foreach(var p in ranking){
             if(p==posts[0])continue;
-            if(p.kills==0||rank==towers.Length)return;
+            if(rank==towers.Length)return;
+            if(p.kills==0)continue;
             if(System.Array.IndexOf(towers,p.place)<0){
                 Archer weakest=null;
                 foreach(int place in towers){
                     var there=posts.Find(o=>o.place==place);
                     if(there==null){p.star=true;Go(p,place);Light(p,Lit.Tower);return;}
-                    if(weakest==null||there.kills<weakest.kills)weakest=there;
+                    if(weakest==null||Standing(there)<Standing(weakest))weakest=there;
                 }
-                if(p.kills<=weakest.kills*1.15f+1)return;
+                if(Standing(p)<=Standing(weakest)*1.15f+(Standing(weakest)<0?0:1))return;
                 int up=weakest.place;weakest.star=false;Go(weakest,p.place);Go(p,up);
                 p.star=true;Light(p,Lit.Tower);return;
             }
@@ -144,9 +145,9 @@ public partial class Siege {
             if(Enlist(name))p=posts[^1];
             else if((p=MakeRoom(name))==null){if(id==null)HudNotice("Kështjella është plot",true,2);return false;}
             p.id=id;p.likes=0;
-            p.a.Rifle(tier>=11);p.a.Cheer(1);Sort();
+            p.a.Rifle(tier>=11);p.a.Cheer(1);
         }
-        p.simulated=false;
+        p.simulated=false;Sort();
         Light(p,Lit.Join);return true;
     }
     // The wall is full: the simulated defender who did least gives his place to the viewer.
@@ -171,8 +172,9 @@ public partial class Siege {
             if(Join(name,id)){var who=Viewer(name,id);who.a.Cheer(1);Light(who,Lit.Gift);}
             return;
         }
-        if(Viewer(name,id)==null&&!Join(name,id)){Thank(name,worth);Award(worth);return;}
+        if(Viewer(name,id)==null&&!Join(name,id)){if(mode==Mode.Stand)Hold(1+worth/100,null);Thank(name,worth);Award(worth);return;}
         var p=Viewer(name,id);p.simulated=false;
+        if(mode==Mode.Stand)Hold(1+worth/100,p);
         p.credit+=worth;if(p.first==int.MaxValue)p.first=serial++;Sort();
         p.a.Cheer(1);Light(p,Lit.Gift);Thank(p.name,worth);Award(worth,p);
     }
