@@ -27,7 +27,7 @@ public partial class Siege {
         public Sniper by;public Archer prey;public Vector3 from,to;
         public float age,length,rise,landed=-1,side;public bool hit;public Transform root;
     }
-    const float outOfBarrel=.55f,firstMetre=1.1f,afterHit=1.55f;
+    const float outOfBarrel=.55f,firstMetre=1.1f,afterHit=1.8f;
     Flight flight;int killCams,killCamWave;
     bool KillCamDue=>!drill&&!ReducedMotion&&!crowd&&!mask&&!CastHolds&&!portraitView&&eagle==null&&shooter==null&&qeni==null&&
         flight==null&&killCams<Style.killCams&&(killCams==0||wave-killCamWave>=Style.killCamGap);
@@ -55,6 +55,26 @@ public partial class Siege {
     Vector3 Along(Flight f,float way){float u=way/f.length;return Vector3.LerpUnclamped(f.from,f.to,u)+Vector3.up*(4*f.rise*u*(1-u));}
     Vector3 Heading(Flight f,float way)=>(Along(f,way+.05f)-Along(f,way-.05f)).normalized;
 
+    // Whose bullet it is: his name across the picture from the shot to the fall, over his head and clear of the chat.
+    void KillCard(){
+        var f=flight;if(f==null||paused)return;
+        bool there=posts.Contains(f.prey);
+        if(f.landed<0?!there:!f.hit&&!there)return; // the streamer has just removed him
+        float a=SmoothStep(0,1,f.age/.18f),since=f.landed<0?-1:f.age-f.landed;
+        if(since>=0)a*=1-SmoothStep(0,1,(since-afterHit+.25f)/.25f);
+        if(a<=0)return;
+        Color F(Color c){c.a*=a;return c;}
+        const float top=424,high=158;
+        var edge=since<0||f.hit?new Color(.93f,.16f,.12f):mint;
+        Fill(0,top,1080,high,F(new Color(.05f,.02f,.04f,.84f)),veilBand);
+        Fill(0,top,1080,4,F(edge));Fill(0,top+high-4,1080,4,F(edge));
+        float pop=since<0?1:1+.14f*Exp(-since*7);
+        Text(40,top+6,1000,92,Plain(f.prey.name),80*pop,F(white));
+        string what=since<0?"në shënjestër":f.hit?"u vra":"shpëtoi!";
+        Text(364,top+100,400,46,what,36,F(since<0||f.hit?scarlet:mint));
+        Fill(564-label.CalcSize(new GUIContent(what)).x/2-50,top+104,38,38,F(white),aimBadge);
+    }
+
     // On real time, after the ticks: the battle is slow, the bullet has a clock of its own.
     void FlightCamera(float seconds){
         var f=flight;if(f==null)return;
@@ -78,7 +98,7 @@ public partial class Siege {
         f.root.SetPositionAndRotation(at,Quaternion.LookRotation(ahead)*Quaternion.Euler(0,0,1300*f.age));
         // Beside the muzzle at first, then close behind the bullet, and at last it stops a few steps before him.
         float join=SmoothStep(0,1,(f.age-.40f)/.8f),stop=SmoothStep(0,1,(way-f.length+9)/8);
-        float back=Lerp(Lerp(4.5f,.66f,join),4.4f,stop),aside=Lerp(Lerp(1.25f,.13f,join),1.1f,stop),up=Lerp(Lerp(1.75f,.13f,join),.9f,stop);
+        float back=Lerp(Lerp(4.5f,.66f,join),5.3f,stop),aside=Lerp(Lerp(1.25f,.13f,join),1.1f,stop),up=Lerp(Lerp(1.75f,.13f,join),.9f,stop);
         var mount=way-back;var right=Vector3.Cross(Vector3.up,ahead).normalized;
         var eye=(mount<0?f.from+Heading(f,0)*mount:Along(f,mount))+right*(f.side*aside)+Vector3.up*up;
         eye.y=Max(eye.y,1.1f);

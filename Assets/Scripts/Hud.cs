@@ -264,7 +264,8 @@ public partial class Siege{
             key="stand";style=HudNoteAlarm;
             text=StandText;
         }else if(mode==Mode.Interval&&snipers.Count>0){
-            key="snipers"+sniperKills+sniperWho+(flight!=null&&flight.landed<0?"!":"");style=sniperAims==0?HudNoteInfo:HudNoteAlarm;text=SniperText;
+            // During the kill cam the name stands large in its place, see KillCard.
+            if(flight==null){key="snipers"+sniperKills+sniperWho;style=sniperAims==0?HudNoteInfo:HudNoteAlarm;text=SniperText;}
         }else if(mode==Mode.Interval){
             key="interval";style=danger?HudNoteAlarm:HudNoteInfo;
             text="Sulmi "+(wave+1)+" · "+Legions[wave%Legions.Length].name+" · "+CeilToInt(timer)+" s";
@@ -421,7 +422,7 @@ public partial class Siege{
         if(mode==Mode.Victory&&!paused&&!Honoured)VictoryScreen();
         if(paused||!Honoured&&(mode==Mode.Result||mode==Mode.Victory))Overlay();
         else if(mode==Mode.Ready)Lobby();else if(!Honoured)MatchHud();
-        HonourCard();RemoveCard();LiveNote();
+        HonourCard();KillCard();RemoveCard();LiveNote();
         if(mask)Guide();
         GUI.matrix=save;
     }
