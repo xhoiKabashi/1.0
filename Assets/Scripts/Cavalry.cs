@@ -81,7 +81,7 @@ public partial class Siege {
         public Vector3 start,direction;
         public Quaternion facing;
         public float time,scale;
-        public bool wreck;
+        public bool wreck;public float ground; // where a drone comes to rest
         public Actor who;public Fall kind;public bool mirror;public float yaw;
     }
     readonly List<Fallen> falling=new();
@@ -134,7 +134,7 @@ public partial class Siege {
             if(body.wreck){
                 // A drone rolls out of the sky, twice round, and lies flat on its wings.
                 rotation=Quaternion.AngleAxis(720*u,body.direction+Vector3.up*.4f)*body.facing;
-                hip=0;rise=Lerp(0,.42f-body.start.y,u*u);
+                hip=0;rise=Lerp(0,body.ground+.42f-body.start.y,u*u);
             }
             float sink=Clamp01((age-fallTime-lie)/sinkTime);
             centre.y=body.start.y+rise-1.25f*s*sink*sink;

@@ -116,6 +116,22 @@ public partial class Siege {
 
     // ---- Drones -------------------------------------------------------------------------------
     // They keep their height until the last stretch and then dive at the doors.
+    // They come in over the lawn on the left, where they hide no soldier, and turn to the gate for the dive.
+    const float lawn=-4.2f;
+    Vector3 Airway(Fighter e,float t){
+        var p=route.Lane(t,e.lane);
+        float aside=1-SmoothStep(0,1,InverseLerp(route.length-16,route.length-4,t));
+        p.x=Lerp(p.x,lawn+.9f*e.lane,aside);return p;
+    }
+    Vector3 Heading(Fighter e){var way=Airway(e,e.t+.6f)-Airway(e,e.t-.6f);way.y=0;return way.normalized;}
+    // The glow of the engine, for every picture.
+    static readonly Color engineGlow=new(1,.55f,.16f,.75f);
+    void Engines(){
+        foreach(var e in army)if(e.air){
+            float s=e.a.root.localScale.x;
+            world.Spark(e.position-Heading(e)*(1.75f*s)+Vector3.up*(.05f*s),.26f*s,.26f*s,engineGlow);
+        }
+    }
     float Glide(Fighter e,float t)=>Lerp(e.kind.height,1.5f,SmoothStep(0,1,InverseLerp(route.length-2.4f*e.kind.height,route.length-1,t)));
     float Altitude(Fighter e)=>Glide(e,e.t)+.16f*Sin(clock*2.1f+e.phase);
     void Sight(){
@@ -123,7 +139,7 @@ public partial class Siege {
         if(!dronesSeen&&mode==Mode.March)HudNotice("Dronë në qiell!",true,2.4f);
         dronesSeen=true;
     }
-    // They fly over the queue and blow themselves up at the gate.
+    // They fly past the queue and blow themselves up at the gate.
     void Fly(Fighter e,float speed){
         // A plane cannot be pushed back: a hit only holds it up for a moment.
         if(e.recoil>0){e.recoil-=dt;speed*=.4f;}
@@ -141,9 +157,10 @@ public partial class Siege {
     }
     void Wreck(Fighter e){
         var t=e.a.root;t.GetChild(0).gameObject.SetActive(false);
-        var way=route.Forward(e.t);way.y=0;
+        var way=Heading(e);
         falling.Add(new Fallen{root=t,start=t.position,direction=(way+Vector3.right*(e.number%2==0?.6f:-.6f)).normalized,
-            facing=t.rotation,time=clock,scale=t.localScale.x,wreck=true});
+            facing=t.rotation,time=clock,scale=t.localScale.x,wreck=true,
+            ground=Max(0,world.Ground(t.position.x+way.x*3,t.position.z+way.z*3))});
         Blast(e.position,.6f);
     }
     static readonly Color flame=new(1,.55f,.18f),soot=new(.30f,.28f,.28f);

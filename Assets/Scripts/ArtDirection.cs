@@ -172,7 +172,7 @@ public sealed partial class Valley {
             var geo=m.mesh;var pigment=geo.colors32;var v=geo.vertices;var facing=geo.normals;
             bool walls=id.Contains("Gate")||id.Contains("Rampart");
             for(int j=0;j<pigment.Length;j++){
-                Color c=Quarried(pigment[j]);var p=v[j];
+                var p=v[j];Color c=Quarried(pigment[j],p.z);
                 float noise=PerlinNoise(p.x*1.78f+p.y*.16f,p.y*.765f+p.z*1.92f);
                 float wash=PerlinNoise(p.x*.44f,p.y*.462f+p.z*.28f);
                 // A gentler value range keeps the masonry and meadow modelled
@@ -234,12 +234,14 @@ public sealed partial class Valley {
     }
     // Art/Castle.py gives nearly every stone a colour of its own, but they lie close together. The same small
     // difference decides here how light, how warm or how cool a stone is, so that a wall is not one even sheet.
-    static Color Quarried(Color32 raw){
+    // The yard and the terraces behind the names are calmer than the front wall and the keep.
+    static Color Quarried(Color32 raw,float z){
         Color c=raw;
         float high=Max(c.r,c.g,c.b),low=Min(c.r,c.g,c.b);
         if(high<.36f||low<high*.55f||c.g>c.r*1.02f)return c; // wood, cloth, leaves and dark openings
         int seed=raw.r*71+raw.g*157+raw.b*113;
-        float k=Style.stoneVariety,light=1+k*.62f*(Hash(seed)-.56f),warm=k*.26f*(Hash(seed+5)-.42f);
+        float inside=SmoothStep(0,1,InverseLerp(1.6f,3.2f,z))*(1-SmoothStep(0,1,InverseLerp(17,18.5f,z)));
+        float k=Lerp(Style.stoneVariety,Style.terraceVariety,inside),light=1+k*.62f*(Hash(seed)-.56f),warm=k*.26f*(Hash(seed+5)-.42f);
         return new Color(c.r*light*(1+warm),c.g*light,c.b*light*(1-warm),c.a);
     }
     // Quiet grey stone: no glare in the sun, less difference between the slabs and softer joints.

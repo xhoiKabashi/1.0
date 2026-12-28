@@ -253,7 +253,11 @@ public partial class Siege:MonoBehaviour {
         army.Add(e);reserve--;number++;Locate(e);
     }
     void Locate(Fighter e){
-        e.a.root.position=route.Lane(e.t,e.lane)+(e.air?Vector3.up*Altitude(e):Vector3.zero);
+        if(e.air){
+            e.a.root.position=Airway(e,e.t)+Vector3.up*Altitude(e);
+            e.a.root.rotation=Quaternion.LookRotation(Heading(e));return;
+        }
+        e.a.root.position=route.Lane(e.t,e.lane);
         e.a.root.rotation=Quaternion.LookRotation(Vector3.Lerp(route.Forward(e.t),Vector3.forward,InverseLerp(route.length-5,route.length,e.t)));
     }
     void Say(string text,float seconds=2){notice=text;noticeUntil=clock+seconds;}
@@ -596,6 +600,7 @@ public partial class Siege:MonoBehaviour {
         }
         if(followUntil>0&&viewTime>=followUntil){followUntil=0;portraitView=false;}
         ShowCastle();Burn(paused&&!inspecting?0:cameraDt);Fireworks();HeroLight(paused&&!inspecting?0:cameraDt);
+        Engines();
         world.Living(viewTime,paused&&!inspecting?0:cameraDt,ReducedMotion);
         ClearLens(Vector3.zero,0);
         DirectBattle(paused||inspecting?0:cameraDt);

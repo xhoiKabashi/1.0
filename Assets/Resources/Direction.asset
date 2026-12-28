@@ -206,4 +206,5 @@ MonoBehaviour:
   relief: 1
   weathering: 1
   stoneVariety: 0.8
+  terraceVariety: 0.2
   mudTrack: 1

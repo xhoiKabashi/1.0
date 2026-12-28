@@ -113,8 +113,8 @@ public sealed class HeroModel {
     static readonly (string army,Vector4 dress,Vector4 leaf)[] liveries={
         ("Ottoman",new Vector4(.20f,.50f,.34f,1),Vector4.one),
         ("Serb",new Vector4(.92f,.62f,.24f,1),Vector4.one),
-        ("Greek",new Vector4(.27f,.42f,.72f,1),Vector4.one),
-        ("Italian",Vector4.zero,new Vector4(1.46f,1.28f,1.10f)),
+        ("Greek",new Vector4(.16f,.36f,.85f,1),Vector4.one),
+        ("Italian",Vector4.zero,new Vector4(.55f,.85f,1.02f)), // deep teal: sand was lost on the road
         ("Nazi",Vector4.zero,new Vector4(.74f,.80f,.98f)),
         ("Roman",new Vector4(.47f,.30f,.62f,1),Vector4.one)
     };

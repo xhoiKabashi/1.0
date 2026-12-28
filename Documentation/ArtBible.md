@@ -152,7 +152,7 @@ feature (§2.4); motion blur is not in the tree.
 
 ### 2.3b Surfaces — 2026-12-28
 
-`Enamel.shader` gives stone and earth their relief; `relief`, `weathering` and `stoneVariety` in the Direction asset set how much.
+`Enamel.shader` gives stone and earth their relief; `relief`, `weathering` and `stoneVariety` in the Direction asset set how much. `terraceVariety` does the same for the yard and the terraces: it is lower, so that the names stand on calm stone.
 
 - **Stone.** `Quarried()` in `ArtDirection.cs` turns the small colour difference between two stones (Art/Castle.py) into a
   visible one: lighter or darker, warmer or cooler. The shader adds a hewn face (two octaves of noise with their slope),
