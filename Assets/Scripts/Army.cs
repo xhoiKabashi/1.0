@@ -60,6 +60,11 @@ public partial class Siege {
         return Host.ranks[number%Host.ranks.Length];
     }
     float Pace(Fighter e)=>(wave==1?4.85f:Min(5.8f,4.2f+.13f*wave))*(drill?1:1+.15f*(Wealth-1))*e.kind.pace;
+    // The fight belongs where the viewers can see it, above the chat. So the army runs up the lower road, the
+    // archers wait until it is near, and under their arrows it walks. The time to the gate stays about the same.
+    const float bowReach=17;
+    float Advance(Fighter e)=>drill||e.air||e.kind.great?1:Lerp(2,.45f,InverseLerp(route.length-bowReach-7,route.length-bowReach-1,e.t));
+    float RangeOf(Fighter e)=>drill||e.air||e.kind.great?6:route.length-bowReach;
     float Blow(Fighter e)=>((e.boss?6700:1560)+wave*170)*e.kind.blow*Fury;
     // How hard the match is. The first waves are for learning, so that somebody without a single gift
     // lasts about five minutes; the further the gifts carry a match, the more dangerous it becomes.
