@@ -69,6 +69,15 @@ public sealed class EagleEffects {
     readonly List<Vector3> vertices=new(2048);
     readonly List<Color32> tint=new(2048);
     readonly List<int> triangles=new(3072);
+    // Skënderbeu's blows. Everything here follows his blade or marks a man he has struck; nothing is drawn over his body.
+    struct Arc { public Vector3 at,way,across;public float time,reach,sweep; }
+    struct Cut { public Vector3 at,way;public float time,size;public int seed; }
+    struct Crack { public Vector3 at,way;public float time,reach; }
+    readonly List<Arc> arcs=new(4);
+    readonly List<Cut> cuts=new(32);
+    readonly List<Crack> cracks=new(2);
+    const float trailLife=.23f,arcLife=.30f,cutLife=.46f,crackLife=.85f;
+    static readonly Color hot=new Color(1,.88f,.50f),blood=new Color(.80f,.030f,.022f);
     static readonly Color core=new Color(1,.986f,.82f),gold=new Color(1,.57f,.082f),ember=new Color(.95f,.063f,.014f);
     public EagleEffects(){
         mesh.MarkDynamic();
@@ -78,13 +87,22 @@ public sealed class EagleEffects {
         r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
         r.sharedMaterial=new Material(Shader.Find("Sprites/Default")){renderQueue=3080};
     }
-    public void Clear(){waves.Clear();trail.Clear();bolts.Clear();shells.Clear();mesh.Clear();}
+    public void Clear(){arcs.Clear();cuts.Clear();cracks.Clear();waves.Clear();trail.Clear();bolts.Clear();shells.Clear();mesh.Clear();}
     public void Trace(EagleRig hero,int number,float time){
         trail.Add(new Sample{hilt=hero.Edge(.074f),tip=hero.Edge(1),id=number,time=time});
     }
     public void Burst(Vector3 at,float time)=>waves.Add(new Wave{at=at,time=time});
     public void Pulse(Vector3 at,float radius,bool heavy,float time)=>
         waves.Add(new Wave{at=at,radius=radius,heavy=heavy,time=time});
+    // A crescent that leaves the blade and runs out to the reach of the blow. way: where it goes, across: the line
+    // of the cut, sweep: half its opening in degrees; 180 is the whole circle of the spin.
+    public void Slash(Vector3 at,Vector3 way,Vector3 across,float reach,float sweep,float time)=>
+        arcs.Add(new Arc{at=at,way=way,across=across,reach=reach,sweep=sweep*Deg2Rad,time=time});
+    // The mark on a man who is struck: one bright stroke along the cut, and sparks that fly on with it.
+    public void Strike(Vector3 at,Vector3 way,float size,float time)=>
+        cuts.Add(new Cut{at=at,way=way,size=size,time=time,seed=cuts.Count});
+    // The ground breaks open around the landing, mostly along the road (way), so that no crack runs over the water.
+    public void Quake(Vector3 at,Vector3 way,float reach,float time)=>cracks.Add(new Crack{at=at,way=way,reach=reach,time=time});
     void Vertex(Vector3 p,Color c,float alpha){
         c.a=Clamp01(alpha);vertices.Add(p);tint.Add(c);
     }
@@ -93,11 +111,113 @@ public sealed class EagleEffects {
         triangles.Add(a);triangles.Add(a+1);triangles.Add(a+2);
         triangles.Add(a+2);triangles.Add(a+1);triangles.Add(a+3);
     }
-    void Band(Sample a,Sample b,float start,float end,Color from,Color to,float a0,float a1,float power){
-        Vertex(Vector3.LerpUnclamped(a.hilt,a.tip,start),from,a0*power);
-        Vertex(Vector3.LerpUnclamped(a.hilt,a.tip,end),to,a0);
-        Vertex(Vector3.LerpUnclamped(b.hilt,b.tip,start),from,a1*power);
-        Vertex(Vector3.LerpUnclamped(b.hilt,b.tip,end),to,a1);Strip();
+    static Vector3 Smooth(Vector3 a,Vector3 b,Vector3 c,Vector3 d,float t)=>
+        .5f*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*(t*t)+(3*b-a-3*c+d)*(t*t*t));
+    // One slice of a slash from the inside (from) to the edge (to): red, then gold, a thin bright edge and a soft rim.
+    void Slice(Vector3 from0,Vector3 to0,Vector3 from1,Vector3 to1,float a0,float a1){
+        void Part(float s,float e,Color x,Color y,float p,float q){
+            Vertex(Vector3.LerpUnclamped(from0,to0,s),x,a0*p);Vertex(Vector3.LerpUnclamped(from0,to0,e),y,a0*q);
+            Vertex(Vector3.LerpUnclamped(from1,to1,s),x,a1*p);Vertex(Vector3.LerpUnclamped(from1,to1,e),y,a1*q);Strip();
+        }
+        Part(0,.52f,blood,blood,0,.62f);
+        Part(.52f,.84f,blood,gold,.62f,.90f);
+        Part(.84f,.95f,gold,hot,.90f,1);
+        Part(.95f,1,hot,hot,1,1);
+        Part(1,1.07f,gold,ember,.8f,0);
+    }
+    // The blade's own path, rounded between the ticks. It narrows to its edge as it fades.
+    void Wake(float clock){
+        const int fine=4;
+        for(int i=1;i<trail.Count;i++){
+            var b=trail[i-1];var c=trail[i];if(b.id!=c.id)continue;
+            var a=i>1&&trail[i-2].id==b.id?trail[i-2]:b;
+            var d=i+1<trail.Count&&trail[i+1].id==c.id?trail[i+1]:c;
+            // A blade at rest leaves nothing.
+            float swift=InverseLerp(.10f,.42f,(c.tip-b.tip).magnitude);
+            if(swift<=0)continue;
+            Vector3 inner=default,outer=default;float before=0;
+            for(int k=0;k<=fine;k++){
+                float t=k/(float)fine,left=Clamp01(1-(clock-Lerp(b.time,c.time,t))/trailLife);
+                var hilt=Smooth(a.hilt,b.hilt,c.hilt,d.hilt,t);var tip=Smooth(a.tip,b.tip,c.tip,d.tip,t);
+                var edge=Vector3.LerpUnclamped(hilt,tip,1.03f+.22f*(1-left));
+                var back=Vector3.LerpUnclamped(hilt,tip,Lerp(1,.12f,left));
+                float strength=swift*Sqrt(left);
+                if(k>0)Slice(inner,outer,back,edge,before,strength);
+                inner=back;outer=edge;before=strength;
+            }
+        }
+    }
+    void Crescents(float clock){
+        foreach(var arc in arcs){
+            float t=Clamp01((clock-arc.time)/arcLife),out_=1-(1-t)*(1-t)*(1-t);
+            float radius=Lerp(arc.reach*.34f,arc.reach,out_),deep=Lerp(.30f,.07f,out_)*arc.reach,fade=(1-t)*(1-t*.35f);
+            bool round=arc.sweep>3;
+            int count=round?56:30;
+            Vector3 inner=default,outer=default;float before=0;
+            for(int j=0;j<=count;j++){
+                float x=j*2f/count-1,angle=x*arc.sweep,horn=round?1:Sqrt(Max(0,1-x*x));
+                var ray=arc.way*Cos(angle)+arc.across*Sin(angle);
+                var edge=arc.at+ray*radius;var back=arc.at+ray*(radius-deep*horn);
+                float strength=fade*(round?1:SmoothStep(0,1,horn*1.6f));
+                if(j>0)Slice(inner,outer,back,edge,before,strength);
+                inner=back;outer=edge;before=strength;
+            }
+        }
+    }
+    void Strikes(Camera camera,float clock){
+        var lens=camera.transform.forward;
+        foreach(var cut in cuts){
+            float age=clock-cut.time,t=Clamp01(age/cutLife);
+            var way=Vector3.ProjectOnPlane(Quaternion.AngleAxis(-22+(cut.seed*47)%44,lens)*cut.way,lens).normalized;
+            var side=Vector3.Cross(lens,way);
+            float s=Clamp01(age/.20f);
+            // In front of the man, not inside him.
+            var place=cut.at-lens*1.3f;
+            if(s<1){
+                float length=cut.size*Lerp(1.9f,3.3f,1-(1-s)*(1-s)),wide=cut.size*.15f*(1-s);
+                var middle=place+way*(cut.size*(s-.35f));
+                void Needle(float half,float thick,Color rim,Color heart,float alpha){
+                    Vertex(middle-way*half,rim,0);Vertex(middle-side*thick,heart,alpha);
+                    Vertex(middle+side*thick,heart,alpha);Vertex(middle+way*half,rim,0);Strip();
+                }
+                Needle(length,wide*1.9f,blood,ember,.75f*(1-s));
+                Needle(length*.92f,wide,gold,gold,1-s*.5f);
+                Needle(length*.80f,wide*.42f,hot,hot,1);
+            }
+            for(int j=0;j<9;j++){
+                float h=Repeat(Sin((cut.seed*13+j)*12.9898f)*43758.5f,1),g=Repeat(h*7.31f,1);
+                var velocity=(cut.way*(3+8*h)+Vector3.up*(2.5f+5*g)+Vector3.Cross(cut.way,Vector3.up)*(9*Repeat(h*3.7f,1)-4.5f))*cut.size;
+                var p=place+velocity*age-Vector3.up*(11*age*age);
+                var flow=velocity-Vector3.up*(22*age);
+                var tail=flow*.045f;var thin=Vector3.Cross(lens,flow).normalized*(.055f*cut.size*(1-t));
+                Vertex(p-tail,ember,0);Vertex(p-thin,gold,1-t*t);Vertex(p+thin,gold,1-t*t);Vertex(p+tail*.3f,hot,1-t*t);Strip();
+            }
+        }
+    }
+    void Cracks(float clock){
+        foreach(var crack in cracks){
+            var aside=new Vector3(crack.way.z,0,-crack.way.x);
+            float age=clock-crack.time,t=Clamp01(age/crackLife),open=1-Pow(1-Clamp01(age/.16f),3),fade=1-t*t;
+            for(int j=0;j<11;j++){
+                float turn=j*2*PI/11+.23f*Sin(j*5.1f),length=crack.reach*(.55f+.45f*Repeat(j*.618f,1))*open;
+                Vector3 last=default,flank=default;float width=0;
+                for(int k=0;k<=6;k++){
+                    float q=k/6f,angle=turn+(k==0?0:.13f*Sin(k*2.7f+j*3.3f));
+                    var ray=crack.way*Cos(angle)+aside*(.36f*Sin(angle));
+                    var p=crack.at+ray*(.5f+length*q)+Vector3.up*.13f;
+                    var beside=new Vector3(ray.z,0,-ray.x).normalized;float w=.30f*(1-q)*(.4f+.6f*fade)+.02f;
+                    if(k>0){
+                        Vertex(last-flank*width*2.6f,blood,0);Vertex(last,ember,.85f*fade);
+                        Vertex(p-beside*w*2.6f,blood,0);Vertex(p,ember,.85f*fade);Strip();
+                        Vertex(last,ember,.85f*fade);Vertex(last+flank*width*2.6f,blood,0);
+                        Vertex(p,ember,.85f*fade);Vertex(p+beside*w*2.6f,blood,0);Strip();
+                        Vertex(last-flank*width*.5f,gold,fade);Vertex(last+flank*width*.5f,hot,fade);
+                        Vertex(p-beside*w*.5f,gold,fade);Vertex(p+beside*w*.5f,hot,fade);Strip();
+                    }
+                    last=p;flank=beside;width=w;
+                }
+            }
+        }
     }
     bool visible;
     // Each primary feather has a glowing spine, a translucent vane and
@@ -118,37 +238,31 @@ public sealed class EagleEffects {
                     up*(1.96f*flap-3.04f*t-.71f+Pow(1-t,5)*.32f);
                 var split=Vector3.Lerp(bend,end,.48f)-up*.131f;
                 Vector3 edge=up*.132f*strength;
-                Vertex(basePoint,ember,.03f);Vertex(bend+edge,core,.91f*strength);
+                Vertex(basePoint,ember,.03f);Vertex(bend+edge,hot,.91f*strength);
                 Vertex(bend-edge*1.45f,ember,.54f*strength);Vertex(split,gold,.6f*strength);Strip();
-                Vertex(bend+edge,core,strength);Vertex(split-edge,ember,.51f*strength);
-                Vertex(split+edge*.54f,gold,.89f*strength);Vertex(end,core,.42f*strength);Strip();
-                Vertex(bend,core,strength);Vertex(bend+edge*.29f,gold,.47f*strength);
-                Vertex(end,core,.68f*strength);Vertex(end+edge*.18f,ember,.03f);Strip();
+                Vertex(bend+edge,hot,strength);Vertex(split-edge,ember,.51f*strength);
+                Vertex(split+edge*.54f,gold,.89f*strength);Vertex(end,hot,.42f*strength);Strip();
+                Vertex(bend,hot,strength);Vertex(bend+edge*.29f,gold,.47f*strength);
+                Vertex(end,hot,.68f*strength);Vertex(end+edge*.18f,ember,.03f);Strip();
                 float a=Repeat(u*1.9f+t*3.5f,1);
                 var spark=end+side*(.12f+.54f*a)+up*(a*.38f);
-                Vertex(spark-up*.074f,gold,0);Vertex(spark-side*.027f,core,strength);
-                Vertex(spark+side*.027f,core,strength);Vertex(spark+up*.098f,gold,0);Strip();
+                Vertex(spark-up*.074f,gold,0);Vertex(spark-side*.027f,hot,strength);
+                Vertex(spark+side*.027f,hot,strength);Vertex(spark+up*.098f,gold,0);Strip();
             }
         }
     }
     public void Draw(float clock,Camera camera,int stage,float u,Vector3 center){
-        if(!visible&&shells.Count==0&&bolts.Count==0&&trail.Count==0&&waves.Count==0&&stage!=3)return;
-        while(trail.Count>0&&clock-trail[0].time>.174f)trail.RemoveAt(0);
+        if(!visible&&shells.Count==0&&bolts.Count==0&&trail.Count==0&&waves.Count==0&&arcs.Count==0&&cuts.Count==0&&cracks.Count==0&&stage!=3)return;
+        while(trail.Count>0&&clock-trail[0].time>trailLife)trail.RemoveAt(0);
+        while(arcs.Count>0&&clock-arcs[0].time>arcLife)arcs.RemoveAt(0);
+        while(cuts.Count>0&&clock-cuts[0].time>cutLife)cuts.RemoveAt(0);
+        while(cracks.Count>0&&clock-cracks[0].time>crackLife)cracks.RemoveAt(0);
         while(waves.Count>0&&clock-waves[0].time>.41f)waves.RemoveAt(0);
         vertices.Clear();triangles.Clear();tint.Clear();
         while(bolts.Count>0&&clock-bolts[0].at>.129f)bolts.RemoveAt(0);
         Tracers(camera,clock);Brass(camera,clock);
         if(stage==3)Wings(center,camera,u);
-        for(int i=1;i<trail.Count;i++){
-            var a=trail[i-1];var b=trail[i];if(a.id!=b.id)continue;
-            float fa=1-(clock-a.time)/.175f,fb=1-(clock-b.time)/.175f;
-            Band(a,b,.09f,.8f,ember,ember,fa*.41f,fb*.41f,0);
-            Band(a,b,.8f,.945f,ember,gold,fa,fb,.45f);
-            Band(a,b,.945f,1,gold,core,fa*1.5f,fb*1.5f,.79f);
-            Band(a,b,1,1.067f,core,ember,fa*.12f,fb*.12f,7);
-            Band(a,b,.588f,.601f,ember,gold,fa,fb,.07f);
-            Band(a,b,1.118f,1.132f,ember,gold,fa*.8f,fb*.8f,.08f);
-        }
+        Cracks(clock);Crescents(clock);Wake(clock);Strikes(camera,clock);
         foreach(var w in waves){
             float t=Clamp01((clock-w.time)/.41f);
             if(w.radius>0){

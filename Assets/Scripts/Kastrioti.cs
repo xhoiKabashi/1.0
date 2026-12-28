@@ -91,6 +91,10 @@ public partial class Siege {
         int contacts=0,beforeDamage=damageDone;
         var impactCenter=Vector3.zero;
         float radius=heavy?slamRadius:stage==2?spinRadius:cutRadius;
+        // The first cut falls from his right to his left, the second comes back up.
+        float calm=ReducedMotion?.6f:1;
+        var aside=Vector3.Cross(Vector3.up,look);
+        var across=stage==1?aside+Vector3.up*.42f:-aside-Vector3.up*(stage==2?0:.42f);
         int power=heavy?6400:stage==2?2600:stage==1?2950:2400;
         for(int i=army.Count-1;i>=0;i--){
             Fighter f=army[i];if(f.t<10)continue;
@@ -102,15 +106,19 @@ public partial class Siege {
             int amount=Max(power*mult[tier],floor);
             damageDone+=Min(amount,f.hp);contacts++;impactCenter+=f.position;
             Vector3 point=f.At(f.boss?2.6f:1.72f);
-            if(contacts<=9){wake.Burst(point,clock);Scatter(point);}
+            if(contacts<=9){
+                wake.Strike(point,heavy?(f.position-mark).normalized+Vector3.up*.8f:across,(f.boss?1.5f:1.1f)*calm,clock);
+                Scatter(point);Puff(f.position+Vector3.up*.3f,(f.position-mark).normalized*2.4f+Vector3.up*1.1f,2.1f);
+            }
             HitFor(heroDeed,f,amount,null,true);
             // A commander who survives a cut strikes back, and Skënderbeu takes it on the shield. Not in the
             // drill, whose checks count on the plain rhythm of his cuts.
             if(f.hp>0&&f.boss&&f.a.engine==null&&!heavy&&!drill&&clock>heroHurt+2.5f){f.riposte=clock-.02f;heroHurt=clock+.30f;waitUntil=heroHurt+staggerTime-.1f;}
             if(f.hp>0){f.attack=0;f.recoil=f.boss?.76f:1.15f;f.a.Flinch(heavy?1f:.72f);}
         }
-        wake.Pulse(mark,radius,heavy,clock);
+        if(!heavy)wake.Slash(mark+Vector3.up*(stage==2?2.1f:2.9f),look,across.normalized,radius*(ReducedMotion?.7f:.92f),stage==2?180:66,clock);
         if(heavy){
+            wake.Pulse(mark,radius,true,clock);wake.Quake(mark,route.Forward(roadT),radius*.6f*calm,clock);
             finishers++;Play(AudioCue.ThunderSlam,1f);
             for(int j=0;j<18;j++){
                 Vector3 radial=new Vector3(Sin(j*2.4f),0,Cos(j*2.4f));
