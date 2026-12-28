@@ -7,7 +7,7 @@ public static class BattleLayout {
     // upper left corner, so that the castle has room around them.
     public const float Compact=.85f;
     public static readonly Vector2 Corner=new(20,190);
-    static Rect Shown(Rect r)=>new(Corner.x+(r.x-Corner.x)*Compact,Corner.y+(r.y-Corner.y)*Compact,r.width*Compact,r.height*Compact);
+    public static Rect Shown(Rect r)=>new(Corner.x+(r.x-Corner.x)*Compact,Corner.y+(r.y-Corner.y)*Compact,r.width*Compact,r.height*Compact);
     public static readonly Rect PanelArt=new(20,190,684,258),NoticeArt=new(20,456,684,52),GiftArt=new(20,512,684,54),PauseArt=new(586,196,108,62);
     public static readonly Rect Panel=Shown(PanelArt);
     // The larger panel of the pause and the result.

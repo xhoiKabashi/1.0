@@ -77,9 +77,13 @@ public partial class Siege {
     float ranksAt=-1; // where the three best were last drawn
     Archer NameAt(Vector2 at){
         if(GiftUp&&BattleLayout.Gift.Contains(at))return posts.Find(p=>p.name==presents[0].name);
-        for(int i=0;i<3&&ranksAt>=0;i++)if(new Rect(34,ranksAt+i*42,374,42).Contains(at))return ranking[i];
+        bool menu=PanelNow==BattleLayout.Menu; // the panel of the battle is drawn smaller
+        for(int i=0;i<3&&ranksAt>=0;i++){
+            var row=new Rect(34,ranksAt+i*42,374,42);
+            if((menu?row:BattleLayout.Shown(row)).Contains(at))return ranking[i];
+        }
         Archer near=null;float least=float.MaxValue;
-        foreach(var row in tags)if(row!=null)foreach(var t in row){
+        foreach(var line in tags)if(line!=null)foreach(var t in line){
             if(t.alpha<.2f)continue;
             var box=Swell(t.owner)>1.01f?Swollen(t):t.box;
             var wide=new Rect(box.x-6,box.y-12,box.width+12,box.height+24);
