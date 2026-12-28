@@ -158,6 +158,15 @@ The difficulty curve is `Toughness`, `Fury` and `Pause` in **Assets/Scripts/Army
 - **Heroes:** while others wait, a hero leaves after 8.5 seconds at the earliest. Whoever has to wait is announced with his name and the seconds.
 - **Top three and towers:** viewers who have done something stand before the simulated defenders.
 
+### Safe for a long LIVE
+
+- **Saved match** (`Keep.cs`): the match is written to a file every three seconds, and half a second after a gift. After a crash the menu offers **Vazhdo ndeshjen**. The wave begins again with the soldiers who were left; points, gate, names, kills and waiting heroes are as they were. The helper forgets a gift only when it is in the file, so a crash neither loses one nor counts it twice. A finished match leaves nothing to continue.
+- **Places** (`Guests.cs`): when the wall is full, a new viewer gets the place of whoever has been silent longest, after 5 minutes at the earliest. Those on a tower and those who gave a gift keep theirs for 20 minutes. For a viewer who sends a gift, one minute of silence is enough. Whoever comes back in the same match has his kills again. The last stand counts only viewers heard in the last 5 minutes.
+- **Names:** the helper replaces bad names and links with "Mbrojtës" and a number (`Live/names.js`). To remove somebody yourself, click his name with the right mouse button, on the wall, in the top three or on a gift, and then **Hiqe**. He stays out in later matches too; a gift from him still counts, without his name. To let him back, delete his line in `removed.txt`.
+- **Logs:** `Live/log` has a file for each day with every gift, the coins, the points and whether the game has counted it. The game writes gifts, waves and errors to its own `log` folder. Both delete files after 30 days.
+
+The game's files are in `%USERPROFILE%\AppData\LocalLow\Kruje\Mbro Krujën 3D`. Captures, `-smoke` and `-benchmark` write none of them.
+
 ### Test keys
 
 F1, F2, F3, F4, F6, F8, I, J, U, N and G work in the editor and in development builds. In the finished player they are off, so that no key press can spoil a stream. Start it with `-test` to turn them on.

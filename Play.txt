@@ -3,6 +3,8 @@ MBRO KRUJËN    /    Realism experiment · Windows
 Extract the complete folder and open MbroKrujen.exe.
 Choose a crest and edit the name. Click FILLO MBROJTJEN or press Enter.
 Hold the mouse on the fortress wall or hold Space to fire.
+If the game closed in the middle of a match, click VAZHDO NDESHJEN to go on.
+Click a viewer's name with the right mouse button to remove that person.
 Press Escape to pause. Press M to toggle sound and the adaptive score.
 The pause panel has Vazhdo, Fik zërin / Aktivizo zërin and LËVIZJA
 (Normale / E reduktuar). Reduced motion softens shake, flash and hit-stop.

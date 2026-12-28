@@ -1,3 +1,5 @@
+import { nameFilter } from './names.js';
+
 // Turns the messages of a LIVE into what the game understands. Every message counts once, also
 // when TikTok sends it again after a lost connection, and a combo of gifts counts once at its end.
 const QUIET = 15000;          // a combo without news for this long is over, even if its end got lost
@@ -10,6 +12,7 @@ const real = id => id && id !== '0' ? String(id) : '';
 export class Reader {
   constructor(settings, bridge, log = () => {}, now = Date.now) {
     Object.assign(this, { settings, bridge, log, now });
+    this.bad = nameFilter(settings.badWords);
     this.seen = new Set();
     this.followed = new Set();
     this.combos = new Map();
@@ -66,7 +69,11 @@ export class Reader {
     // The streamer stands above the gate already.
     if (handle && handle.toLowerCase() === this.self) return null;
     const id = real(user?.id) || handle;
-    return id ? { id: clean(id), name: [...(clean(user.nickname) || handle || 'Mbrojtës')].slice(0, 60).join('') } : null;
+    if (!id) return null;
+    let name = [...(clean(user.nickname) || handle || 'Mbrojtës')].slice(0, 60).join('');
+    // The same person always gets the same number.
+    if (this.bad(name)) name = `Mbrojtës ${[...id].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 997, 7) + 1}`;
+    return { id: clean(id), name, handle };
   }
 
   #gift(message) {
@@ -102,7 +109,7 @@ export class Reader {
     const each = gifts[combo.id] ?? gifts[combo.name] ?? combo.coins * pointsPerCoin;
     const points = Math.min(mostPoints, Math.round(each * more));
     if (!(points > 0)) return;
-    this.log(`${combo.who.name}: ${more} x ${combo.name}, ${points} points`);
-    this.bridge.gift(combo.who, points);
+    const number = this.bridge.gift(combo.who, points), { name, handle } = combo.who;
+    this.log(`Gift ${number}: ${name}${handle ? ` (@${handle})` : ''}, ${more} x ${combo.name}, ${combo.coins * more} coins, ${points} points`);
   }
 }

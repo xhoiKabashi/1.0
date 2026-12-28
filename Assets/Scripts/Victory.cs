@@ -10,7 +10,7 @@ public partial class Siege {
         // The whole castle in view: the last enemy can fall while the horsemen are still riding out.
         EndCast();
         mode=Mode.Victory;timer=victoryTime;wonAt=clock;calls.Clear();squadDue=false;
-        record=Max(record,wave);bestWave=wave;best=ranking[0].name;Save();
+        record=Max(record,wave);bestWave=wave;best=ranking[0].name;Save();ForgetMatch();Log("Won with "+points+" points");
         hp=maxHp;Play(AudioCue.Horn,1);Play(AudioCue.CrowdCheer,1);
     }
     void VictoryTick(){

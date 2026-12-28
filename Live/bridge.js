@@ -7,8 +7,9 @@ export const PORT = 21213;
 const HELLO = 'kruja\t1';
 
 export class Bridge {
-  constructor(log = () => {}) {
+  constructor(log = () => {}, quiet = log.quiet ?? (() => {})) {
     this.log = log;
+    this.quiet = quiet; // for the file only
     this.run = randomUUID();
     this.number = 0;
     this.open = new Map(); // gifts the game has not confirmed: number -> line
@@ -43,6 +44,7 @@ export class Bridge {
     const line = `gift\t${++this.number}\t${who.id}\t${who.name}\t${points}`;
     this.open.set(this.number, line);
     this.#send(line);
+    return this.number;
   }
 
   #send(line) { if (this.game) this.game.write(line + '\n'); }
@@ -55,7 +57,7 @@ export class Bridge {
     socket.on('error', () => {});
     socket.on('close', () => {
       clearTimeout(stranger);
-      if (this.game === socket) { this.game = null; this.log('The game is gone. Gifts wait for it.'); }
+      if (this.game === socket) { this.game = null; this.log('The game is gone. Gifts wait for it, and those of its last second are sent again.'); }
     });
     socket.on('data', part => {
       text += part;
@@ -73,7 +75,10 @@ export class Bridge {
           this.#send(`state\t${this.state}`);
           for (const gift of this.open.values()) this.#send(gift);
           this.log(this.open.size ? `The game is connected. ${this.open.size} gifts were waiting.` : 'The game is connected.');
-        } else if (line.startsWith('ok\t')) this.open.delete(Number(line.slice(3)));
+        } else if (line.startsWith('ok\t')) {
+          const number = Number(line.slice(3));
+          if (this.open.delete(number)) this.quiet(`Gift ${number} has counted.`);
+        }
       }
     });
   }

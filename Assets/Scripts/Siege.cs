@@ -32,6 +32,8 @@ public partial class Siege:MonoBehaviour {
         public float litAt=-9,litEnd=-9,litSize=1;public Lit lit;
         public bool star; // one of the four best, on a tower
         public int likes; // on the way to the next shot
+        public int gave; // points of his gifts in this match
+        public float seen; // when he last did something, on viewTime
         public bool simulated; // fills the wall until a viewer needs the place
     }
     class Arrow{
@@ -114,7 +116,7 @@ public partial class Siege:MonoBehaviour {
         for(int i=0;i<names.Length;i++)if(Enlist(i==0?user:names[i]))posts[^1].simulated=i>0;
         if(crowd&&benchmark)FillWall();
         ResetMatch(true);
-        OpenLive();
+        OpenLive();OpenKeeper();
         if(capture||smoke)StartCoroutine(Record());
         if(benchmark)StartCoroutine(Benchmark());
     }
@@ -204,8 +206,8 @@ public partial class Siege:MonoBehaviour {
         risen=0;risenAt=wonAt=greatFell=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
-        world.ClearMarks();presents.Clear();asked.Clear();
-        foreach(var p in posts){if(p.walkFor>0)Post(p,p.place);p.kills=p.credit=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
+        world.ClearMarks();presents.Clear();asked.Clear();gone.Clear();greatLeft=1;
+        foreach(var p in posts){if(p.walkFor>0)Post(p,p.place);p.kills=p.credit=p.gave=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
         posts[0].name=user;
         for(int i=1;i<posts.Count;i++)posts[i].name=string.Equals(posts[i].given,user,StringComparison.OrdinalIgnoreCase)?posts[i].given+" II":posts[i].given;
         tagsReady=false;
@@ -220,14 +222,19 @@ public partial class Siege:MonoBehaviour {
         world.Daytime(HourOf(wave),wave==1?0:7);
         reserve=Min(128,RoundToInt(8*Pow(1.30f,Min(12,wave-1))));
         bool boss=Commander||GreatWave;
+        if(wave>1)Log("Wave "+wave+", "+points+" points, "+viewers+" viewers");
         HudWaveBanner(wave,GreatWave?Great.title:boss?"KOMANDANTI "+Host.leader:Host.name,boss);
         if(GreatWave)Play(AudioCue.Horn,1);
         else if(boss){Say("KOMANDANTI ARMIK",3);Play(AudioCue.Horn,.8f);}
     }
     void StartPlay(){
+        StartName();
+        Log("A new match");
+        ResetMatch();HudNotice("Mbaj shtypur murin për të qëlluar",false,6f);
+    }
+    void StartName(){
         user=string.IsNullOrWhiteSpace(user)?"Arbër":user.Trim();
         if(!capture&&!smoke){PlayerPrefs.SetString("Defender",user);PlayerPrefs.SetInt("Face",portrait);PlayerPrefs.Save();}
-        ResetMatch();HudNotice("Mbaj shtypur murin për të qëlluar",false,6f);
     }
     void Spawn(float t){
         bool first=GreatWave&&number==0,boss=first||Commander&&number==1;
@@ -236,8 +243,9 @@ public partial class Siege:MonoBehaviour {
         var a=new Actor(world,kind.role,kind.size+(boss||kind.height>0?0:.05f*(number*5%3)),first?Crew:null);
         int health=RoundToInt((boss?5000:660)*kind.life*Pow(1.28f,Min(wave-1,26))*Toughness);
         if(first)health=GreatHealth;
-        var e=new Fighter{a=a,kind=kind,t=t,total=health,hp=health,phase=number*1.87f,lane=first?0:number%3-1,boss=boss,number=number};
-        if(first){great=e;greatShown=1;greatSpot=17;}
+        int left=first?Clamp(RoundToInt(health*greatLeft),1,health):health;
+        var e=new Fighter{a=a,kind=kind,t=t,total=health,hp=left,phase=number*1.87f,lane=first?0:number%3-1,boss=boss,number=number};
+        if(first){great=e;greatShown=greatLeft;greatLeft=1;greatSpot=17;}
         else if(number==(GreatWave?1:0)){a.flag=world.Part(Host.flag,a.root);bearer=a;}
         if(e.air)Sight();
         army.Add(e);reserve--;number++;Locate(e);
@@ -344,6 +352,7 @@ public partial class Siege:MonoBehaviour {
         Play(AudioCue.Bell);
     }
     int shots;
+    float greatLeft=1; // after a crash the great one comes back as weak as he was
     void Loose(Arrow a){Follow(a);arrows.Add(a);}
     void Follow(Arrow a){
         a.to=a.f.At(1.94f);var p=a.f.position;
@@ -427,7 +436,7 @@ public partial class Siege:MonoBehaviour {
         if(used){Defeat();return;}
         used=true;mode=Mode.Stand;timer=45;orders=ownOrders=0;
     }
-    void Defeat(){RetireMarksman();RetireEagle();RetireQeni();RetireSquad();ClearCharge();calls.Clear();squadDue=false;mode=Mode.Result;timer=5;best=ranking[0].name;Save();Play(AudioCue.GateCollapse);BreakGate();}
+    void Defeat(){RetireMarksman();RetireEagle();RetireQeni();RetireSquad();ClearCharge();calls.Clear();squadDue=false;mode=Mode.Result;timer=5;best=ranking[0].name;Save();Play(AudioCue.GateCollapse);BreakGate();ForgetMatch();Log("The gate fell in wave "+wave+", "+points+" points");}
     void Save(){
         if(capture||smoke)return;
         PlayerPrefs.SetInt("Record",record);PlayerPrefs.SetString("Champion",best);PlayerPrefs.Save();
@@ -546,9 +555,9 @@ public partial class Siege:MonoBehaviour {
         if(!capture&&!smoke&&!inspecting){
             if(Input.GetKeyDown(KeyCode.M)&&(mode!=Mode.Ready||GUIUtility.keyboardControl==0))Mute(); // in the name field it is a letter
             if(Input.GetKeyDown(KeyCode.Escape)||(Input.GetKeyDown(KeyCode.P)&&mode!=Mode.Ready)){paused=!paused;audio.Pause(paused);}
-            if(mode==Mode.Ready&&Input.GetKeyDown(KeyCode.Return)&&!paused)StartPlay();
+            if(mode==Mode.Ready&&Input.GetKeyDown(KeyCode.Return)&&!paused){if(CanContinue){StartName();Continue();}else StartPlay();}
             if(testKeys)TestKeys();
-            ReadLive();
+            ReadLive();KeepMatch(Time.unscaledDeltaTime);
             if(!paused&&Input.GetKeyDown(KeyCode.F9)&&(eagle!=null||shooter!=null||qeni!=null)){
                 // During an entrance F9 skips straight to the fight.
                 bool skip=CastHolds;EndCast(false);portraitView=skip||!portraitView;follow=false;followUntil=0;
@@ -556,7 +565,8 @@ public partial class Siege:MonoBehaviour {
             if(!paused&&Input.GetKeyDown(KeyCode.F7)&&((charging&&lead<=route.length+3)||waiting>0)){follow=!follow||cast==Cast.Riders;EndCast(false);portraitView=false;}
             Vector2 pos=(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y)-new Vector2(area.x,Screen.height-area.yMax))*1080/area.width;
             pointer=pos;
-            held=Application.isFocused&&((Input.GetMouseButton(0)&&BattleLayout.Wall.Contains(pos))||Input.GetKey(KeyCode.Space));
+            if(Input.GetMouseButtonDown(1))AskRemove(pos);
+            held=Application.isFocused&&((Input.GetMouseButton(0)&&BattleLayout.Wall.Contains(pos)&&!(Asking&&ask.Contains(pos)))||Input.GetKey(KeyCode.Space));
         }
         if(benchmark)held=true;
         if(!capture&&!smoke&&Input.GetKeyDown(KeyCode.F5)){
@@ -652,7 +662,7 @@ public partial class Siege:MonoBehaviour {
             impactShake=MoveTowards(impactShake,0f,udt*3.6f);
         }
     }
-    void OnDestroy(){CloseLive();audio.Shutdown();}
+    void OnDestroy(){CloseKeeper();CloseLive();audio.Shutdown();}
     void Mute(){mute=!mute;PlayerPrefs.SetInt("Muted",mute?1:0);audio.SetMuted(mute);}
     // Isolated fixed-tick comparison. Thirty wave-18 attackers including the
     // commander, ten rows, no archers, oil, new spawns or player input.
