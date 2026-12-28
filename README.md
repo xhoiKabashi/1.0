@@ -83,7 +83,7 @@ The figures are built one by one by `UckSculpt.py`, `UckPaint.py` and `SoldierRi
 
 In every pause between two waves two or three enemy snipers run up to the road, kneel down and aim at the wall with a red laser (`Snipers.cs`). They shoot viewers who have been silent for 60 seconds: no message, no like, no follow, no gift. Whoever has sent a gift in this match has five minutes.
 
-- **Warning:** a silent viewer gets a small red sight on his name already during the wave. In the pause the names of those who are aimed at turn big and red, and the strip says "Snajperët! Shkruaj ose pëlqe!". One message or like before the shot saves him.
+- **Warning:** a silent viewer gets a small red sight on his name already during the wave. It stays while they aim; there is no red text then, only the lasers. One message or like before the shot saves him.
 - **At most three** are shot in one pause, those who were silent longest first. A simulated defender takes the place about three seconds later, so the wall never empties. When nobody is silent, two snipers search the wall with their lasers and leave in smoke.
 - **Coming back:** a message, a like, a follow or a gift brings him back at once, with his kills.
 - **Never shot:** you, the simulated defenders, and anybody while the line to TikTok is down and for a minute after it. TikTok does not tell who leaves the LIVE, so silence is the only sign.

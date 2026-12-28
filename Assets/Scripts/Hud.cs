@@ -264,8 +264,8 @@ public partial class Siege{
             key="stand";style=HudNoteAlarm;
             text=StandText;
         }else if(mode==Mode.Interval&&snipers.Count>0){
-            // During the kill cam the name stands large in its place, see KillCard.
-            if(flight==null){key="snipers"+sniperKills+sniperWho;style=sniperAims==0?HudNoteInfo:HudNoteAlarm;text=SniperText;}
+            // Nothing is written while they aim. During the kill cam the name stands large in its place, see KillCard.
+            if(flight==null&&(sniperAims==0||sniperWho.Length>0)){key="snipers"+sniperKills+sniperWho;text=SniperText;}
         }else if(mode==Mode.Interval){
             key="interval";style=danger?HudNoteAlarm:HudNoteInfo;
             text="Sulmi "+(wave+1)+" · "+Legions[wave%Legions.Length].name+" · "+CeilToInt(timer)+" s";

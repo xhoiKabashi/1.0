@@ -116,7 +116,7 @@ public partial class Siege {
     }
     // The strip over the castle while they are there.
     string SniperText=>sniperWho.Length>0?Brief(sniperWho,sniperHit?250:300,38)+(sniperHit?" u vra · shkruaj për t'u kthyer":" shpëtoi!"):
-        sniperAims==0?"Snajperët: të gjithë janë aktivë":"Snajperët! Shkruaj ose pëlqe!";
+        "Snajperët: të gjithë janë aktivë";
 
     void PoseSnipers(){
         foreach(var s in snipers){

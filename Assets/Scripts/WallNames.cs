@@ -109,7 +109,7 @@ public partial class Siege {
 
     // ---- A name that grows for a few seconds ---------------------------------------------------------
     enum Lit{Shot,Tower,Join,Gift,Aimed}
-    static readonly (float size,float time)[] shine={(1.35f,1.3f),(1.6f,2.6f),(1.75f,3.2f),(1.95f,4),(1.7f,9)};
+    static readonly (float size,float time)[] shine={(1.35f,1.3f),(1.6f,2.6f),(1.75f,3.2f),(1.95f,4),(1,9)};
     const int MostLit=3;
     // At most three names are big at the same time. A shot waits its turn; the rest push the oldest
     // or least important one out.
@@ -132,7 +132,7 @@ public partial class Siege {
         p.lit=why;p.litSize=shine[(int)why].size;p.litEnd=hudNow+shine[(int)why].time;
     }
     float Swell(Archer p){
-        if(hudNow>=p.litEnd)return 1;
+        if(hudNow>=p.litEnd||p.lit==Lit.Aimed)return 1;
         float grow=SmoothStep(0,1,(hudNow-p.litAt)/.16f),fade=SmoothStep(0,1,(p.litEnd-hudNow)/.25f);
         float pop=ReducedMotion?0:.12f*Sin(PI*Clamp01((hudNow-p.litAt)/.34f));
         return 1+(p.litSize-1+pop)*Min(grow,fade);
@@ -325,34 +325,32 @@ public partial class Siege {
     Rect Swollen(Tag t){
         float k=Swell(t.owner);
         tagStyle.fontSize=RoundToInt(t.size*k);
-        float room=(t.owner==posts[0]?CrestRoom:t.owner.star||Aimed(t.owner)?StarRoom:0)*k;
+        float room=(t.owner==posts[0]?CrestRoom:t.owner.star?StarRoom:0)*k;
         float w=Min(420,tagStyle.CalcSize(new GUIContent(Plain(t.owner.name))).x+14*k+room),h=TagHeight*k;
         var clear=BattleLayout.Clear;
         var box=new Rect(Clamp(t.box.center.x-w/2,clear.xMin+2,clear.xMax-2-w),t.box.center.y-h/2,w,h);
-        if(Aimed(t.owner))box.y=t.box.yMin+4; // under his feet: he has to be seen
         if(box.Overlaps(PanelNow))box.y=PanelNow.yMax+2;
         return box;
     }
     void DrawTag(Tag t,Rect box,string text,float k,float alpha){
-        bool own=t.owner==posts[0],aimed=Aimed(t.owner),star=!own&&!aimed&&t.owner.star,loud=k>1.01f&&t.owner.lit>Lit.Shot;
+        bool own=t.owner==posts[0],star=!own&&t.owner.star,loud=k>1.01f&&t.owner.lit>Lit.Shot;
         float shot=Clamp01(1-(clock-t.owner.draw)/.7f);
         if(loud){
-            var trim=t.owner.lit==Lit.Join||aimed?cream:gold;
+            var trim=t.owner.lit==Lit.Join?cream:gold;
             Fill(box.x-3,box.y-3,box.width+6,box.height+6,new Color(trim.r,trim.g,trim.b,alpha));
         }
-        // A gift is gold, a new viewer crimson, whoever a sniper aims at bright red.
-        var plate=!loud?new Color(.07f,.06f,.09f,(k>1.01f?.86f:.66f)*alpha):t.owner.lit==Lit.Gift?new Color(.95f,.74f,.36f,alpha):aimed?new Color(.80f,.07f,.06f,alpha):new Color(.52f,.10f,.11f,alpha);
+        // A gift is gold, a new viewer crimson.
+        var plate=!loud?new Color(.07f,.06f,.09f,(k>1.01f?.86f:.66f)*alpha):t.owner.lit==Lit.Gift?new Color(.95f,.74f,.36f,alpha):new Color(.52f,.10f,.11f,alpha);
         Fill(box.x,box.y,box.width,box.height,plate);
         Fill(box.x,box.yMax-2*k,box.width,2*k,own||star?new Color(.96f,.77f,.42f,alpha):new Color(.80f,.22f,.18f,alpha*.85f));
         tagStyle.fontSize=RoundToInt(t.size*k);
         Color ink=loud?t.owner.lit==Lit.Gift?deep:white:own||star?gold:Color.Lerp(paper,Hex("FFE07A"),shot);ink.a=alpha;
         tagStyle.normal.textColor=ink;
-        float room=(own?CrestRoom:star||aimed?StarRoom:0)*k;
+        float room=(own?CrestRoom:star?StarRoom:0)*k;
         GUI.Label(new Rect(box.x+room,box.y-1.5f*k,box.width-room,box.height),text,tagStyle);
         if(star)Fill(box.x+4*k,box.center.y-8.5f*k,17*k,17*k,new Color(1,1,1,alpha),starBadge);
-        if(aimed)Fill(box.x+3*k,box.center.y-9*k,18*k,18*k,new Color(1,1,1,alpha),aimBadge);
-        // Silent for too long: the snipers come for him in the next pause.
-        else if(!loud&&Marked(t.owner))Fill(box.xMax-11,box.y-11,22,22,new Color(1,1,1,alpha),aimBadge);
+        // Silent for too long, or a sniper aims at him already: only a small sight, no red plate.
+        if(!loud&&(Marked(t.owner)||Aimed(t.owner)))Fill(box.xMax-11,box.y-11,22,22,new Color(1,1,1,alpha),aimBadge);
         // It swells for a moment with every order you give.
         if(own&&alpha>.5f)Crest(portrait,box.x+17*k,box.center.y,(20+Max(0,.3f-clock+lastOrder)*16)*k,true);
     }
