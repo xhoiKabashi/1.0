@@ -21,34 +21,34 @@ MonoBehaviour:
     distance: 127
   fight:
     at: {x: 0.8, y: 0, z: 0}
-    screen: {x: 550, y: 860}
-    pitch: 18
+    screen: {x: 550, y: 985}
+    pitch: 21
     yaw: -8
     lens: 30
-    distance: 92
+    distance: 96
   giant:
     at: {x: 0.8, y: 0, z: 0}
-    screen: {x: 560, y: 930}
-    pitch: 18
+    screen: {x: 560, y: 1010}
+    pitch: 20
     yaw: -7
     lens: 27
-    distance: 102
+    distance: 110
   useFight: 1
   fightEnemies: 3
-  fightReach: 20
-  fightTime: {x: 8, y: 24}
-  mainTime: 5
+  fightReach: 12
+  fightTime: {x: 6, y: 14}
+  mainTime: 8
   moveTime: 1.3
   returnTime: 1.1
   push: 0.06
   useMoments: 1
   arrival:
-    at: {x: 6, y: 1.2, z: -38}
-    screen: {x: 560, y: 900}
-    pitch: 13
-    yaw: -9
-    lens: 34
-    distance: 32
+    at: {x: 4, y: 1.2, z: -22}
+    screen: {x: 560, y: 1100}
+    pitch: 18
+    yaw: -6
+    lens: 30
+    distance: 64
   arrivalEvery: 3
   arrivalTime: {x: 1.4, y: 5.6}
   momentMove: 2.2
