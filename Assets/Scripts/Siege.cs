@@ -217,7 +217,7 @@ public partial class Siege:MonoBehaviour {
         mode=Mode.March;wave++;number=0;nextSpawn=clock;
         world.Daytime(HourOf(wave),wave==1?0:7);
         reserve=Min(128,RoundToInt(8*Pow(1.30f,Min(12,wave-1))));
-        bool boss=wave%3==0||GreatWave;
+        bool boss=Commander||GreatWave;
         HudWaveBanner(wave,GreatWave?Great.title:boss?"KOMANDANTI "+Host.leader:Host.name,boss);
         if(GreatWave)Play(AudioCue.Horn,1);
         else if(boss){Say("KOMANDANTI ARMIK",3);Play(AudioCue.Horn,.8f);}
@@ -228,10 +228,10 @@ public partial class Siege:MonoBehaviour {
         ResetMatch();HudNotice("Mbaj shtypur murin për të qëlluar",false,6f);
     }
     void Spawn(float t){
-        bool first=GreatWave&&number==0,boss=first||wave%3==0&&number==1;
-        // The kinds march mixed; no two neighbours are quite the same height.
+        bool first=GreatWave&&number==0,boss=first||Commander&&number==1;
+        // The kinds of one army march mixed; no two neighbours are quite the same height.
         var kind=first?Great:boss?Host.officer:Muster();
-        var a=new Actor(world,kind.role,kind.size+(boss||kind.height>0?0:.05f*(number*5%3)));
+        var a=new Actor(world,kind.role,kind.size+(boss||kind.height>0?0:.05f*(number*5%3)),first?Crew:null);
         int health=RoundToInt((boss?5000:660)*kind.life*Pow(1.28f,Min(wave-1,26))*Toughness);
         if(first)health=GreatHealth;
         var e=new Fighter{a=a,kind=kind,t=t,total=health,hp=health,phase=number*1.87f,lane=first?0:number%3-1,boss=boss,number=number};
@@ -625,7 +625,7 @@ public partial class Siege:MonoBehaviour {
     void LateUpdate(){
         float udt=Time.unscaledDeltaTime;
         audio.Tick(udt);
-        bool high=eagle!=null||shooter!=null||qeni!=null||charging||(mode==Mode.March&&(wave%3==0||GreatWave)&&(army.Count>0||reserve>0));
+        bool high=eagle!=null||shooter!=null||qeni!=null||charging||(mode==Mode.March&&(Commander||GreatWave)&&(army.Count>0||reserve>0));
         audio.SetState(mode==Mode.Ready?AudioState.Menu:high?AudioState.HighIntensity:AudioState.Battle);
         if(!study&&!inspecting)GlideBack(paused?0:smoke||capture?1f/30:udt);
         if(impactShake>0f){

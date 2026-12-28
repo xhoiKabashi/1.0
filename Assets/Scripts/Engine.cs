@@ -15,7 +15,7 @@ public sealed class Engine {
     public float work,bridge;
     const float smallMan=1.24f;
 
-    public Engine(Valley v,Transform parent,string role){
+    public Engine(Valley v,Transform parent,string role,string[] men){
         ram=role=="Ram";
         frame=v.Part(role+"House",parent);arm=v.Part(ram?"RamLog":"TowerBridge",frame);rest=arm.localPosition;
         radius=ram?.92f:.80f;
@@ -25,10 +25,9 @@ public sealed class Engine {
             w.localPosition=ram?new Vector3(s*1.62f,radius,z*2.1f):new Vector3(s*2.22f,radius,z*1.35f);
         }
         // Behind an engine two men push; two more haul inside the ram, three shoot from the tower.
-        string[] men=ram?new[]{"GuardRaider","Roman","Serb","Greek"}:new[]{"Roman","GuardRaider","Serb","Serb","Serb"};
-        crew=new Actor[men.Length];pushers=ram?4:2;
-        for(int i=0;i<men.Length;i++){
-            var a=crew[i]=new Actor(v,men[i],i<pushers?smallMan*1.04f:smallMan);
+        crew=new Actor[ram?4:5];pushers=ram?4:2;
+        for(int i=0;i<crew.Length;i++){
+            var a=crew[i]=new Actor(v,men[i%men.Length],i<pushers?smallMan*1.04f:smallMan);
             a.root.SetParent(parent,false);float s=i%2==0?-1:1;
             a.root.localPosition=ram?new Vector3(s*(i<2?1.05f:.80f),0,i<2?-4.2f:-1.9f)
                 :i<2?new Vector3(s*1.25f,0,-3.1f):new Vector3((i-3)*.95f,7.05f,i==3?.55f:-.15f);

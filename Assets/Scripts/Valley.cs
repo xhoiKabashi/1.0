@@ -380,7 +380,7 @@ public class Actor {
         return m;
     }
 
-    public Actor(Valley v,string role,float size){
+    public Actor(Valley v,string role,float size,string[] crew=null){
         root=new GameObject(role).transform;root.localScale=Vector3.one*size;
         hound=role=="Hound";chief=role.EndsWith("Chief");lord=role=="Lord";
         drone=role=="Scout"||role=="Bomber";
@@ -400,7 +400,7 @@ public class Actor {
         if(hound){
             body=v.Part("Hound",rider);l=v.Part("Paw0",rider);r=v.Part("Paw1",rider);return;
         }
-        if(machine){engine=new Engine(v,rider,role);return;}
+        if(machine){engine=new Engine(v,rider,role,crew);return;}
         if(ArmsMan.Has(role)){man=new ArmsMan(rider,role,p2);return;}
         if(drone){
             body=v.Part(role+"Body",rider);
