@@ -89,8 +89,9 @@ public sealed class HeroModel {
         }
         Texture2D Map(string file,bool linear){
             var tex=new Texture2D(2,2,TextureFormat.RGBA32,true,linear){name=id+" "+file,anisoLevel=file.StartsWith("Crowd")?1:8,wrapMode=TextureWrapMode.Clamp};
-            // Many different men are in memory at once: the colours and masks of these are packed and take a quarter of the space.
-            var pack=(id.StartsWith("Uck")||id.StartsWith("Greek")||id.StartsWith("Italian")||id.StartsWith("Roman")||id=="Sniper")&&file!="Normal";
+            // Many different men are in memory at once: colours and masks are packed and take an eighth of the space.
+            // The relief stays as it is, because packing would show as blocks in the light.
+            var pack=file!="Normal";
             tex.LoadImage(File.ReadAllBytes(Path.Combine(folder,id+file+".png")),!pack);
             if(pack){tex.Compress(true);tex.Apply(false,true);}
             return tex;

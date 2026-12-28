@@ -105,6 +105,7 @@ public partial class Siege:MonoBehaviour {
         // A live stream goes on while the streamer works in another window.
         Application.runInBackground=true;
         testKeys=Application.isEditor||Debug.isDebugBuild||Array.IndexOf(args,"-test")>=0;
+        useGUILayout=false; // nothing here is laid out by Unity, so OnGUI needs no second round in every frame
         QualitySettings.vSyncCount=0;Application.targetFrameRate=capture||smoke||benchmark?-1:60;
         world=new Valley();EagleRig.Preload();InitHud();
         int at=Array.IndexOf(args,"-hour");if(at>=0&&at+1<args.Length&&Enum.TryParse(args[at+1],true,out Hour fixedHour))hourWanted=fixedHour;
@@ -133,6 +134,10 @@ public partial class Siege:MonoBehaviour {
         var times=new List<float>(1800);
         float start=Time.realtimeSinceStartup;
         int gc0=GC.CollectionCount(0);long mem0=GC.GetTotalMemory(false);
+        // Both counters also work in a release build. The first frame has no value yet.
+        using var draws=Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render,"Draw Calls Count");
+        using var passes=Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render,"SetPass Calls Count");
+        long drawn=0,passed=0,mostDrawn=0;
         bool summoned=false,charged=false;float respawn=0,strikeAt=1.4f;
         while(Time.realtimeSinceStartup-start<15f){
             float elapsed=Time.realtimeSinceStartup-start;
@@ -146,6 +151,7 @@ public partial class Siege:MonoBehaviour {
                 strikeAt=elapsed+1.7f;hp=Min(maxHp,hp+4000);Strike(900);
             }
             float frameDt=Time.unscaledDeltaTime;times.Add(frameDt);
+            drawn+=draws.LastValue;passed+=passes.LastValue;mostDrawn=Math.Max(mostDrawn,draws.LastValue);
             if(frameDt>.02f)Debug.Log("BENCH HITCH t="+elapsed.ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+" ms="+(frameDt*1000f).ToString("F0",System.Globalization.CultureInfo.InvariantCulture)+" army="+army.Count);
             yield return null;
         }
@@ -163,6 +169,7 @@ public partial class Siege:MonoBehaviour {
             +" p99Ms="+ms99.ToString("F2",System.Globalization.CultureInfo.InvariantCulture)
             +" maxMs="+(times[^1]*1000f).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)
             +" avgFps="+(1f/Max(.0001f,avg)).ToString("F1",System.Globalization.CultureInfo.InvariantCulture)
+            +" drawCalls="+drawn/times.Count+" maxDrawCalls="+mostDrawn+" setPass="+passed/times.Count
             +" gc0="+gc+" gcBytes="+mem+" army="+army.Count+" screen="+Screen.width+"x"+Screen.height;
         Debug.Log("BENCHMARK "+report);
         File.WriteAllText(Path.Combine(review,"benchmark.txt"),report+Environment.NewLine);
@@ -197,7 +204,7 @@ public partial class Siege:MonoBehaviour {
     }
     void Clear(){
         EndCast(false);followUntil=0;RetireQeni();
-        foreach(var e in army)Destroy(e.a.root.gameObject);
+        foreach(var e in army)Dismiss(e.a);
         ClearRuins();calls.Clear();squadDue=false;army.Clear();arrows.Clear();quiver?.Clear();gainedAt=-9;pops.Clear();ClearBombs();RetireSquad();RetireEagle();
         RetireMarksman();RetireSnipers();
     }
@@ -239,6 +246,8 @@ public partial class Siege:MonoBehaviour {
         user=string.IsNullOrWhiteSpace(user)?"Arbër":user.Trim();
         if(!capture&&!smoke){PlayerPrefs.SetString("Defender",user);PlayerPrefs.SetInt("Face",portrait);PlayerPrefs.Save();}
     }
+    // He leaves for good; his skeleton waits for the next one.
+    void Dismiss(Actor a){a.Retire();Destroy(a.root.gameObject);}
     void Spawn(float t){
         bool first=GreatWave&&number==0,boss=first||Commander&&number==1;
         // The kinds of one army march mixed; no two neighbours are quite the same height.

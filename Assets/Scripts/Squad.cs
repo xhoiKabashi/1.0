@@ -20,7 +20,7 @@ public partial class Siege {
     static readonly Vector3[] stands={new(-8.75f,.12f,-1.98f),new(-6.95f,.12f,-1.92f),new(-5.0f,.12f,-1.98f),new(7.45f,.12f,-1.98f),new(9.55f,.12f,-1.94f)};
     readonly List<Rifle> squad=new();
     float squadEnd,squadNext;int salvos;
-    void RetireSquad(){foreach(var s in squad)Destroy(s.a.root.gameObject);squad.Clear();}
+    void RetireSquad(){foreach(var s in squad)Dismiss(s.a);squad.Clear();}
     void Deploy(){
         Play(AudioCue.Squad);
         RetireSquad();squadDue=false;squadEnd=clock+12.2f;salvos=0;squadNext=clock+1.05f; // time for seven salvos

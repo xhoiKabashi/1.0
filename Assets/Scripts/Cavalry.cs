@@ -114,6 +114,7 @@ public partial class Siege {
     const float blinkTime=.09f,blinkRest=1.2f;
     float Blink(float left)=>Direction.Current.hitFlash*(ReducedMotion?.4f:1)*Clamp01(left*1.5f);
     const int mostFallen=26;
+    void Clear(Fallen body){if(body.who!=null)Dismiss(body.who);else Destroy(body.root.gameObject);}
     void Tumble(){
         for(int i=falling.Count-1;i>=0;i--){
             var body=falling[i];
@@ -121,7 +122,7 @@ public partial class Siege {
             // In a slaughter the oldest go early.
             float lie=i<falling.Count-mostFallen?0:lieTime;
             if(body.who!=null&&(body.who.Jointed||body.kind==Fall.Flung)){
-                if(Fold(body,age,lie)){Destroy(body.root.gameObject);falling.RemoveAt(i);}
+                if(Fold(body,age,lie)){Clear(body);falling.RemoveAt(i);}
                 continue;
             }
             body.who?.Limp(age/fallTime);
@@ -144,7 +145,7 @@ public partial class Siege {
             body.root.SetPositionAndRotation(centre-rotation*Vector3.up*hip,rotation);
             if(u>=1&&age-dt<fallTime)for(int j=0;j<3;j++)
                 Puff(centre-Vector3.up*.2f,new Vector3(Sin(j*2.1f)*1.5f,.5f,Cos(j*2.1f)*1.5f),1.25f);
-            if(sink>=1){Destroy(body.root.gameObject);falling.RemoveAt(i);}
+            if(sink>=1){Clear(body);falling.RemoveAt(i);}
         }
     }
     const int dustPuffs=6;
@@ -249,7 +250,7 @@ public partial class Siege {
     void ClearCharge(){
         rides.Clear();rideDeed=null;charging=follow=false;waiting=deployed=departed=impacts=inflicted=0;
         foreach(var r in riders){r.root.gameObject.SetActive(false);r.struck.Clear();}
-        foreach(var body in falling)Destroy(body.root.gameObject);
+        foreach(var body in falling)Clear(body);
         falling.Clear();
         foreach(var f in fragments)Destroy(f.shard.gameObject);
         fragments.Clear();
