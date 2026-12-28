@@ -600,7 +600,7 @@ public partial class Siege:MonoBehaviour {
         }
         if(followUntil>0&&viewTime>=followUntil){followUntil=0;portraitView=false;}
         ShowCastle();Burn(paused&&!inspecting?0:cameraDt);Fireworks();HeroLight(paused&&!inspecting?0:cameraDt);
-        Engines();
+        Engines();Flashes();
         world.Living(viewTime,paused&&!inspecting?0:cameraDt,ReducedMotion);
         ClearLens(Vector3.zero,0);
         DirectBattle(paused||inspecting?0:cameraDt);

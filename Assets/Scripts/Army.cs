@@ -148,14 +148,24 @@ public partial class Siege {
     }
     Vector3 Heading(Fighter e)=>Bearing(e.number/wedge,e.t);
     // The flame of the engine and the smoke it leaves along the way, for every picture.
-    static readonly Color engineGlow=new(1,.55f,.16f,.8f),engineSmoke=new(.80f,.80f,.82f,.34f);
+    static readonly Color engineGlow=new(1,.55f,.16f,.7f),engineSmoke=new(.80f,.80f,.82f,.34f);
     const int trail=15;
+    // The flash in the middle of an explosion.
+    readonly List<(Vector3 at,float size,float born)> flashes=new();
+    const float flashTime=.32f;
+    void Flashes(){
+        flashes.RemoveAll(f=>clock-f.born>flashTime||clock<f.born);
+        foreach(var f in flashes){
+            float u=(clock-f.born)/flashTime,r=(.7f+1.5f*Sqrt(u))*f.size,left=1-u;
+            world.Spark(f.at,r,r,Valley.Hot(1,.60f-.25f*u,.20f-.12f*u,(ReducedMotion?.35f:.75f)*left*left));
+        }
+    }
     void Engines(){
         foreach(var e in army)if(e.air){
             float s=e.a.root.localScale.x,burn=Along(e.t)>diveFrom?1.5f:1;
             for(int k=trail-1;k>=0;k--){
                 var at=Airway(e,e.t-1.4f*s-.27f*k*burn);
-                if(k<5){float r=(.36f-.05f*k)*s*burn;var ink=engineGlow;ink.a*=1-.14f*k;world.Spark(at,r,r,ink);}
+                if(k<5){float r=(.36f-.05f*k)*s*burn;var ink=k<2?Valley.Hot(1,.55f,.16f,engineGlow.a):engineGlow;ink.a*=1-.14f*k;world.Spark(at,r,r,ink);}
                 else{float r=(.16f+.034f*k)*s;var ink=engineSmoke;ink.a*=1-(k-5f)/(trail-5);world.Spark(at,r,r,ink);}
             }
         }
@@ -202,6 +212,7 @@ public partial class Siege {
             var way=new Vector3(Sin(j*2.4f),.35f+.8f*Abs(Cos(j*1.7f)),Cos(j*2.4f));
             Puff(at,way*(3.4f*size),(j<6?2.1f:2.7f)*size,j<6?flame:soot);
         }
+        flashes.Add((at,size,clock));
         Scatter(at);world.Scorch(at,1.5f*size);
         wake??=new EagleEffects();wake.Burst(at,clock);
         Play(AudioCue.ThunderSlam,.4f*size);

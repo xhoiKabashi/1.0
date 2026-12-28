@@ -88,27 +88,27 @@ public sealed partial class Valley {
 
     // Soft round sprites that face the camera, all in one mesh.
     sealed class Cloudlet {
-        public readonly Mesh mesh;readonly Vector3[] at;readonly Color32[] ink;readonly int room;int used;
+        public readonly Mesh mesh;readonly Vector3[] at;readonly Color[] ink;readonly int room;int used;
         public Vector3 right,up;
         public Cloudlet(string name,int count){
-            room=count;at=new Vector3[count*4];ink=new Color32[count*4];
+            room=count;at=new Vector3[count*4];ink=new Color[count*4];
             var uv=new Vector2[count*4];var tri=new int[count*6];
             for(int i=0;i<count;i++){
                 uv[i*4]=new(0,0);uv[i*4+1]=new(1,0);uv[i*4+2]=new(0,1);uv[i*4+3]=new(1,1);
                 int k=i*4,j=i*6;tri[j]=k;tri[j+1]=k+2;tri[j+2]=k+1;tri[j+3]=k+1;tri[j+4]=k+2;tri[j+5]=k+3;
             }
-            mesh=new Mesh{name=name};mesh.MarkDynamic();mesh.vertices=at;mesh.uv=uv;mesh.colors32=ink;mesh.triangles=tri;
+            mesh=new Mesh{name=name};mesh.MarkDynamic();mesh.vertices=at;mesh.uv=uv;mesh.colors=ink;mesh.triangles=tri;
             mesh.bounds=new Bounds(Vector3.zero,Vector3.one*400);
         }
         public void Put(Vector3 p,float wide,float high,Color c)=>Put(p,right*wide,up*high,c);
         public void Put(Vector3 p,Vector3 a,Vector3 b,Color c){
             if(used>=room)return;
-            int k=used++*4;Color32 q=c;
-            at[k]=p-a-b;at[k+1]=p+a-b;at[k+2]=p-a+b;at[k+3]=p+a+b;ink[k]=ink[k+1]=ink[k+2]=ink[k+3]=q;
+            int k=used++*4;
+            at[k]=p-a-b;at[k+1]=p+a-b;at[k+2]=p-a+b;at[k+3]=p+a+b;ink[k]=ink[k+1]=ink[k+2]=ink[k+3]=c;
         }
         public void Send(){
             for(int k=used*4;k<at.Length;k++){at[k]=Vector3.zero;ink[k]=default;}
-            used=0;mesh.vertices=at;mesh.colors32=ink;
+            used=0;mesh.vertices=at;mesh.colors=ink; // not colors32: the heart of a flame is brighter than 1
         }
     }
     const int puffs=9;
@@ -121,7 +121,7 @@ public sealed partial class Valley {
     void Live(){
         var mat=PlumeMaterial();
         if(mat){
-            air=new Cloudlet("Smoke and fires",chimneys.Length*puffs+(lamps.Length-2)*7+wisps+beams+mostSparks);
+            air=new Cloudlet("Smoke and fires",chimneys.Length*puffs+(lamps.Length-2)*7+2+wisps+beams+mostSparks);
             var t=Model(air.mesh,mat);var r=t.GetComponent<MeshRenderer>();r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
         }
         Rainfall();Snowfall();Flock();InitMarks();Raise();
@@ -206,6 +206,8 @@ public sealed partial class Valley {
         Shader.SetGlobalVector("_Glow",new Vector4(at.x,at.y,at.z,strength));
         Shader.SetGlobalVector("_GlowTint",new Vector4(tint.r,tint.g,tint.b,1));
     }
+    // The heart of a flame: above 1, so that it glows (Plume.shader and the bloom).
+    public static Color Hot(float r,float g,float b,float a){float k=Style.fire;return new Color(r*k,g*k,b*k,a);}
     // A fire that eats at the castle, with the dark smoke over it.
     public void Blaze(Vector3 at,float size,float strength,float seconds,int seed){
         if(strength<=.02f)return;
@@ -214,10 +216,10 @@ public sealed partial class Valley {
             float u=Repeat(seconds*(.42f+.06f*Hash(seed+k))+k/6f,1),s=(.45f+1.1f*u)*size;
             Spark(at+new Vector3((1.4f*now.wind+.5f)*u*u*size+.3f*Sin(seconds+k*2+seed)*u,(.8f+3.8f*u)*size,.1f),s,s,new Color(.13f,.11f,.12f,.62f*strength*Min(1,u*6)*(1-u)));
         }
-        for(int k=0;k<9;k++){
-            float u=Repeat(seconds*(1.1f+.4f*Hash(seed+k*3))+k/9f,1),s=(1-u*.75f)*.42f*size;
-            var p=at+new Vector3(((k%3)-1)*.42f*size*(1-.5f*u)+.12f*Sin(seconds*8+k*2),(.05f+1.5f*u)*size,-.05f);
-            Spark(p,s*.8f,s*1.5f,Color.Lerp(new Color(1,.86f,.40f,.95f*strength),new Color(1,.26f,.05f,.10f*strength),u));
+        for(int k=0;k<15;k++){
+            float u=Repeat(seconds*(1.1f+.4f*Hash(seed+k*3))+k/15f,1),s=(1-u*.8f)*.34f*size;
+            var p=at+new Vector3(((k%5)-2)*.26f*size*(1-.65f*u)+.10f*Sin(seconds*8+k*2),(.05f+(1.15f+.7f*Hash(seed+k))*u)*size,-.05f);
+            Spark(p,s*.55f,s*1.5f,Color.Lerp(Hot(1,.44f,.12f,.55f*strength),new Color(1,.26f,.05f,.10f*strength),u));
         }
     }
     void Flock(){
@@ -261,6 +263,7 @@ public sealed partial class Valley {
                 float size=.26f+1.05f*u;grey.a=.66f*Min(1,u*9)*(1-u)*(1-.5f*now.wet);
                 air.Put(p,size,size*.94f,grey);
             }
+            for(int i=0;i<2;i++)air.Put(lamps[i],.20f,.34f+.05f*Sin(seconds*13+i*2),Hot(1,.58f,.19f,.60f)); // the torches at the gate
             float fire=Clamp01(now.lamps*2.6f);
             if(fire>.02f)for(int i=2;i<lamps.Length;i++){
                 float big=i<4?1.15f:1;
@@ -268,7 +271,7 @@ public sealed partial class Valley {
                 for(int k=0;k<6;k++){
                     float u=Repeat(seconds*(1.25f+.2f*Hash(k+i))+k/6f+Hash(i*3),1),s=(1-u*.72f)*.26f*big;
                     var p=lamps[i]+new Vector3(.10f*Sin(seconds*7+k*2+i)*(1-u),-.05f+.74f*u*big,0);
-                    air.Put(p,s*.8f,s*1.25f,Color.Lerp(new Color(1,.88f,.42f,.95f*fire),new Color(1,.33f,.07f,.15f*fire),u));
+                    air.Put(p,s*.8f,s*1.25f,Color.Lerp(Hot(1,.58f,.19f,.70f*fire),new Color(1,.33f,.07f,.15f*fire),u));
                 }
             }
             Beams(seconds);Wisps(seconds);

@@ -205,6 +205,8 @@ MonoBehaviour:
     warmth: -2
   castEdge: 0
   gateLight: 0.55
+  fire: 2.5
+  fireGlow: 0.9
   haze: {x: 9, y: 42}
   hazeStrength: 0.56
   hazeColour: {r: 0.66, g: 0.76, b: 0.86, a: 1}
