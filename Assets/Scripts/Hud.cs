@@ -266,6 +266,7 @@ public partial class Siege{
         }else if(mode==Mode.Interval&&snipers.Count>0){
             // Nothing is written while they aim. During the kill cam the name stands large in its place, see KillCard.
             if(flight==null&&(sniperAims==0||sniperWho.Length>0)){key="snipers"+sniperKills+sniperWho;text=SniperText;}
+            else hudStripEnd=Min(hudStripEnd,now); // and what still stands there from the wave goes
         }else if(mode==Mode.Interval){
             key="interval";style=danger?HudNoteAlarm:HudNoteInfo;
             text="Sulmi "+(wave+1)+" · "+Legions[wave%Legions.Length].name+" · "+CeilToInt(timer)+" s";
