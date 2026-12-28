@@ -278,7 +278,10 @@ public partial class Siege {
     // viewer in a row add up on one card; the others wait their turn, a little shorter the more of them there are.
     sealed class Present{public string name;public int worth;public float at=-1,grew=-9;}
     readonly System.Collections.Generic.List<Present> presents=new();
+    float thankedAt=-9;
     void Thank(string name,int worth){
+        // Three sizes: up to 9 coins, up to 99, and more. A shower of small ones does not rattle.
+        if(worth>=500||hudNow-thankedAt>.25f){thankedAt=hudNow;Play(worth>=5000?AudioCue.GiftBig:worth>=500?AudioCue.GiftMiddle:AudioCue.GiftSmall);}
         var same=presents.Find(g=>g.name==name);
         if(same!=null){
             same.worth+=worth;same.grew=hudNow;

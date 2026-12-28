@@ -7,6 +7,7 @@ public abstract class SkinnedRig {
     protected readonly HeroModel model;
     protected readonly Transform[] bones;
     protected readonly HeroPose pose;
+    public Transform Head=>bones[head];
     protected readonly int hips,spine,spine1,spine2,neck,head;
     protected readonly HeroModel.Clip idle;
     protected sealed class Side {

@@ -73,7 +73,7 @@ public partial class Siege {
         PlaceQeni(0f);
         qeni.Pose(qeniMotion,clock,dt);
         for(int j=0;j<7;j++)Puff(qeniPos+Vector3.up*.12f,new Vector3(2.1f*Sin(j*2.4f),.65f,2.1f*Cos(j*2.4f)),1.9f);
-        Play(AudioCue.HoundRoar,.88f);
+        Play(AudioCue.Howl);
         HudNotice("Qeni i Sharrit  ·  Bisha e malit",false,2.6f);
         Enter(Cast.Qeni);
     }

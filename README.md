@@ -63,6 +63,8 @@ The castle grows after waves 3, 7 and 15: two banners, a gilded parapet and arch
 
 A match has 21 waves. Whoever beats the last one wins: fireworks, cheering defenders and the three best names for 15 seconds, then a new match (`Victory.cs`).
 
+When a match ends, lost or won, the camera goes to the defender who beat the most enemies (`Crown.cs`). A gold crown comes down on his head, and his name and count stand alone on the screen for the last seconds before the next match. He wears the crown until somebody else earns it.
+
 `python3 Art/Works.py` builds the machines and the castle parts and writes `Assets/Resources/Works.bytes`. It needs no Blender, only `Art/Flag.py` beside it. The castle has four long banners and no other flags: two at the gate (`Art/Castle.py`) and, after wave 3, one on each wall (`Works.py`). `banner()` in `Art/Flag.py` makes them, with the eagle of Skënderbeu's shield.
 
 Soldiers with a skinned body fall in six ways: on their back, on their knees, on their face, on their side, thrown by a heavy blow, or flung aside. They drop their weapon and shield. Every hit makes a man flinch, and a hard one makes him step back. Defenders walk along the wall to a new post, and a man on the move does not shoot.
@@ -123,7 +125,7 @@ Press **F5** on the opening screen or during a match. Drag to orbit or pitch the
 
 ## Play
 
-Choose one of four crests, edit your name, then select **Fillo mbrojtjen** or press Enter. Hold Space or hold the wall to shoot every 0.8 seconds. Escape pauses, and so does the pause button, which replaces the gate percentage while the pointer is on the combat panel; clicking another window does not, so a live stream goes on. M toggles sound and the adaptive score. The pause panel has three controls inside the same battle panel: **Vazhdo**, **Fik zërin / Aktivizo zërin**, and **LËVIZJA** (`Normale` / `E reduktuar`). Reduced motion softens screen shake, hit-stop, flashes and HUD animation and is remembered between sessions. At zero gate health there is one last stand of 45 seconds: see [Viewers decide the match](#viewers-decide-the-match). A second collapse ends the match. Results last five seconds.
+Choose one of four crests, edit your name, then select **Fillo mbrojtjen** or press Enter. Hold Space or hold the wall to shoot every 0.8 seconds. Escape pauses, and so does the pause button, which replaces the gate percentage while the pointer is on the combat panel; clicking another window does not, so a live stream goes on. M toggles sound and the adaptive score. The pause panel has three controls inside the same battle panel: **Vazhdo**, **Fik zërin / Aktivizo zërin**, and **LËVIZJA** (`Normale` / `E reduktuar`). Reduced motion softens screen shake, hit-stop, flashes and HUD animation and is remembered between sessions. At zero gate health there is one last stand of 45 seconds: see [Viewers decide the match](#viewers-decide-the-match). A second collapse ends the match. Results last five seconds, and five more for the crown when somebody has beaten an enemy.
 
 The HUD is in Albanian. The bar and percentage at the top show gate health, Sulmi the wave, Armiq the remaining enemies including queued units, Rekordi the best wave, the three rows the leaders by enemies beaten, and the name and bar on the right the next team reward and the points toward it. Rewards, wave starts and boss warnings now enter through one clipped notice strip; a red ghost segment shows recent gate damage.
 
@@ -185,7 +187,7 @@ Open this directory in **Unity 6000.7.1f1** with Universal RP **17.7.0** and Win
 - **Assets/Scripts/Direction.cs** is the list of camera and light settings; **CameraWork.cs** directs the battle camera.
 - **Assets/Scripts/Valley.cs** contains road sampling, mesh loading and varied mass-unit poses; **Stage.cs** samples the ground height and tests whether the camera can see a spot on it; **Ambience.cs** adds gate embers and drifting pollen.
 - **Assets/Scripts/Siege.cs** contains the simulation, camera controls, scoring, progression, impact feedback and tests. **Kastrioti.cs**, **EagleRig.cs**, **EagleEffects.cs** and **Portrait.cs** own the hero, blade wake, wings and portrait inspection. **Qeni.cs** and **QeniRig.cs** own the Mountain Hound reward, its six-beat state machine, Terror status, follow camera and thirteen-part rig.
-- **Assets/Scripts/AudioLayer.cs** synthesises the cue bank and four adaptive music stems at startup, mixes them through a soft limiter on the listener and exposes offline mix hooks for the review WAV.
+- **Assets/Scripts/AudioLayer.cs** synthesises the cue bank and four adaptive music stems at startup, mixes them through a soft limiter on the listener and exposes offline mix hooks for the review WAV. **Assets/Scripts/Motifs.cs** holds the short tunes: one for each hero, the wolf, the riders and the squad, three sizes of gift, and the crown.
 - **Assets/Scripts/BattleHud.cs** defines the battle layout, safe-zone checks, heraldic badges, health/reward bars and notice strip; **Hud.cs** draws the crests, lobby, pause controls, damage labels and feedback hooks.
 - **Assets/Editor/DistrictImporter.cs** converts the Blender export into imported Unity meshes. The scene uses stable mesh names as asset identifiers.
 

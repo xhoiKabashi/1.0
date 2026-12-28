@@ -37,7 +37,7 @@ public partial class Siege {
         mark=route.Point(roadT);look=-route.Forward(roadT);
         root.SetPositionAndRotation(mark,Quaternion.LookRotation(look));
         eagle.Pose(-1,0,0,0,clock,dt,0,0,0);
-        Play(AudioCue.Horn,.9f);HudNotice("Skënderbeu",false,2.4f);Enter(Cast.Skenderbeu);
+        Play(AudioCue.Skenderbeu);HudNotice("Skënderbeu",false,2.4f);Enter(Cast.Skenderbeu);
     }
     void RetireEagle(){
         if(eagle!=null){retiredAt=clock;eagle.Dispose();Destroy(eagle.root.gameObject);eagle=null;}

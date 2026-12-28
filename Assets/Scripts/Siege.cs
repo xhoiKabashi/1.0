@@ -203,7 +203,7 @@ public partial class Siege:MonoBehaviour {
     void ResetMatch(bool preview=false){
         CutToMain();
         Clear();ClearCharge();ClearDeeds();serial=points=tier=wave=orders=0;used=dronesSeen=false;maxHp=hp=limits[0];bold=touched=nextAsked=0;
-        risen=0;risenAt=wonAt=greatFell=-99;raised=false;
+        risen=0;risenAt=wonAt=greatFell=honoured=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
         world.ClearMarks();presents.Clear();asked.Clear();gone.Clear();greatLeft=1;
@@ -436,7 +436,7 @@ public partial class Siege:MonoBehaviour {
         if(used){Defeat();return;}
         used=true;mode=Mode.Stand;timer=45;orders=ownOrders=0;
     }
-    void Defeat(){RetireMarksman();RetireEagle();RetireQeni();RetireSquad();ClearCharge();calls.Clear();squadDue=false;mode=Mode.Result;timer=5;best=ranking[0].name;Save();Play(AudioCue.GateCollapse);BreakGate();ForgetMatch();Log("The gate fell in wave "+wave+", "+points+" points");}
+    void Defeat(){RetireMarksman();RetireEagle();RetireQeni();RetireSquad();ClearCharge();calls.Clear();squadDue=false;mode=Mode.Result;timer=ResultTime;best=ranking[0].name;Save();Play(AudioCue.GateCollapse);BreakGate();ForgetMatch();Log("The gate fell in wave "+wave+", "+points+" points");}
     void Save(){
         if(capture||smoke)return;
         PlayerPrefs.SetInt("Record",record);PlayerPrefs.SetString("Champion",best);PlayerPrefs.Save();
@@ -450,6 +450,7 @@ public partial class Siege:MonoBehaviour {
         UpdateRuins();
         pops.RemoveAll(p=>clock-p.at>.58f);
         if(mode==Mode.Victory)VictoryTick();
+        HonourTick();
         GrowTick();
         if(mode==Mode.Interval||mode==Mode.Victory){Duel(true);MarksmanTick(true);UpdateQeni();Skirmish();Volley();WalkPosts();}
         if(mode==Mode.Result||mode==Mode.Interval||mode==Mode.Victory){
@@ -625,9 +626,10 @@ public partial class Siege:MonoBehaviour {
         for(int i=0;i<posts.Count;i++){
             // Sixty-seven people: whoever only waits moves on every third frame.
             var p=posts[i];
-            if(Time.captureFramerate==0&&(i+Time.frameCount)%3!=0&&clock-p.draw>.6f&&p.walkFor<=0)continue;
+            if(Time.captureFramerate==0&&(i+Time.frameCount)%3!=0&&!(Honoured&&p==champion)&&clock-p.draw>.6f&&p.walkFor<=0)continue;
             p.a.Pose(p.phase,p.walkFor>0?1:0,p.walkFor>0?0:Clamp01(1-Abs(clock-p.draw-.22f)*4.3f),0,alive+i*1.7f);
         }
+        WearCrown();
         PoseSquad();
         world.crack.gameObject.SetActive(world.opening<.01f&&hp<=maxHp*.6f);
         ShowWear();

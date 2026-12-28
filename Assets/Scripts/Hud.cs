@@ -415,11 +415,11 @@ public partial class Siege{
             float dt=capture||smoke?1f/30f:Clamp(Time.unscaledDeltaTime,0f,.1f);
             hudNow+=dt;UpdateHudMotion(dt);
         }
-        if(mode!=Mode.Ready&&mode!=Mode.Victory){WallNames();OwnMark();Effects();}
-        if(mode==Mode.Victory&&!paused)VictoryScreen();
-        if(paused||mode==Mode.Result||mode==Mode.Victory)Overlay();
-        else if(mode==Mode.Ready)Lobby();else MatchHud();
-        RemoveCard();LiveNote();
+        if(mode!=Mode.Ready&&mode!=Mode.Victory){WallNames();if(!Honoured)OwnMark();Effects();}
+        if(mode==Mode.Victory&&!paused&&!Honoured)VictoryScreen();
+        if(paused||!Honoured&&(mode==Mode.Result||mode==Mode.Victory))Overlay();
+        else if(mode==Mode.Ready)Lobby();else if(!Honoured)MatchHud();
+        HonourCard();RemoveCard();LiveNote();
         if(mask)Guide();
         GUI.matrix=save;
     }

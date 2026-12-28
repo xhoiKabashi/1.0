@@ -28,7 +28,7 @@ public partial class Siege {
         stance=rush=gunSpeed=0;shotL=shotR=volleyStart=-10;flourish=false;
         shooter.Pose(clock,dt,0,0,0,0,0,10,10,root.TransformPoint(0,1,5));
         HudNotice(heavy?"Adem Jashari · Komandanti Legjendar":"Isa Boletini",false,2.4f);
-        Play(AudioCue.Horn,.87f);
+        Play(heavy?AudioCue.Adem:AudioCue.Isa);
         Enter(heavy?Cast.Adem:Cast.Isa);
     }
     Vector3 FiringPoint()=>FiringPoint(gunDistance);
