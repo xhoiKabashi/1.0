@@ -247,7 +247,7 @@ public partial class Siege {
             r.struck.Clear();r.distance=lead-r.file;r.stride=r.file*.314f;
             r.turn=r.thrust=0;r.previous=Road(r,r.distance)+Vector3.back*1.55f;
         }
-        Play(AudioCue.Horn,.9f);HudNotice("Kalorësia   ·   5",false,2.5f);
+        Play(AudioCue.Ride);HudNotice("Kalorësia   ·   5",false,2.5f);
         rideLock=false;Enter(Cast.Riders);
     }
     Vector3 Road(Lancer r,float d){

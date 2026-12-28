@@ -22,6 +22,7 @@ public partial class Siege {
     float squadEnd,squadNext;int salvos;
     void RetireSquad(){foreach(var s in squad)Destroy(s.a.root.gameObject);squad.Clear();}
     void Deploy(){
+        Play(AudioCue.Squad);
         RetireSquad();squadDue=false;squadEnd=clock+12.2f;salvos=0;squadNext=clock+1.05f; // time for seven salvos
         for(int i=0;i<fighters.Length;i++){
             var s=new Rifle{a=new Actor(world,fighters[i],1.12f),place=stands[i],born=clock+i*.08f};

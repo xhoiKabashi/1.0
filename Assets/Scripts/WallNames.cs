@@ -196,7 +196,7 @@ public partial class Siege {
                 if(code>=0x1D400&&code<0x1D6A4){int k=(code-0x1D400)%52;c=(char)(k<26?'A'+k:'a'+k-26);}
                 else if(code>=0x1D7CE&&code<=0x1D7FF)c=(char)('0'+(code-0x1D7CE)%10);
             }else if(c>='\uff01'&&c<='\uff5e')c=(char)(c-0xfee0); // wide letters
-            if(!char.IsSurrogate(c)&&!char.IsControl(c)&&c!='\u200d'&&c!='\ufe0f'&&body.HasCharacter(c))clean.Append(c);
+            if(!char.IsSurrogate(c)&&!char.IsControl(c)&&c!='\u200d'&&c!='\ufe0f'&&body.HasCharacter(c)&&!(c==' '&&clean.Length>0&&clean[clean.Length-1]==' '))clean.Append(c); // no gap where an emoji was
         }
         name=clean.ToString().Trim();
         return name.Length>0?name:"Mbrojtës";

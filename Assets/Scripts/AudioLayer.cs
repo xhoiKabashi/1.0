@@ -49,7 +49,18 @@ public enum AudioCue
     HoundFeast = 14,
     Revolver = 15,
     Burst = 16,
-    Drone = 17
+    Drone = 17,
+    // Tunes, see Motifs.cs: who has come, how big a gift was, the best defender.
+    Skenderbeu = 18,
+    Isa = 19,
+    Adem = 20,
+    Howl = 21,
+    Ride = 22,
+    Squad = 23,
+    GiftSmall = 24,
+    GiftMiddle = 25,
+    GiftBig = 26,
+    Crown = 27
 }
 
 /// <summary>Adaptive music states. <see cref="Boss"/> is an alias for <see cref="HighIntensity"/>.</summary>
@@ -163,7 +174,7 @@ public sealed class AudioMasterLimiter : MonoBehaviour
 /// gain / pan jitter, four synchronised adaptive music stems, pause / mute handling and a
 /// soft-limited master. Plain C# class; instantiate once in Siege and drive it from Update.
 /// </summary>
-public sealed class AudioLayer
+public sealed partial class AudioLayer
 {
     // ------------------------------------------------------------------------------------
     // Public constants and read-only state
@@ -256,10 +267,21 @@ public sealed class AudioLayer
         new CueSpec(0.285f, 0.75f, 0.85f, 0.14f, 0.28f, 0.82f),   // 14 HoundFeast
         new CueSpec(.28f,.6f,.7f,.12f), // Revolver
         new CueSpec(.21f,.9f,.6f,.08f), // Burst
-        new CueSpec(.13f,1.1f,.6f,.20f) // Drone
+        new CueSpec(.17f,1.1f,.6f,.20f), // Drone
+        // The tunes keep their pitch, or they would leave the key of the music.
+        new CueSpec(.36f,0f,.2f,0f,3.0f,.42f), // Skenderbeu
+        new CueSpec(.50f,0f,.2f,0f,2.0f,.42f), // Isa
+        new CueSpec(.38f,0f,.2f,0f,3.2f,.40f), // Adem
+        new CueSpec(.32f,.2f,.2f,0f,2.4f,.45f), // Howl
+        new CueSpec(.33f,0f,.2f,0f,2.2f,.50f), // Ride
+        new CueSpec(.33f,0f,.2f,0f,1.4f,.55f), // Squad
+        new CueSpec(.28f,0f,.5f,.10f), // GiftSmall
+        new CueSpec(.34f,0f,.3f,.05f,.8f,.70f), // GiftMiddle
+        new CueSpec(.37f,0f,.2f,0f,2.4f,.45f), // GiftBig
+        new CueSpec(.38f,0f,.2f,0f,4.0f,.30f) // Crown
     };
 
-    static readonly int[] VariantCounts = { 3, 3, 4, 3, 2, 2, 2, 2, 4, 3, 2, 3, 3, 2, 2, 3, 3, 2 };
+    static readonly int[] VariantCounts = { 3, 3, 4, 3, 2, 2, 2, 2, 4, 3, 2, 3, 3, 2, 2, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1 };
 
     // Adaptive vertical mix: rows = AudioState, columns = stems [Drone, Menu, Battle, High].
     // Values are AudioSource.volume for a stem normalised to ~0.98 peak.
@@ -997,6 +1019,16 @@ public sealed class AudioLayer
             case AudioCue.Revolver: return SynthReport(false,variant);
             case AudioCue.Burst: return SynthReport(true,variant);
             case AudioCue.Drone: return SynthDrone(variant);
+            case AudioCue.Skenderbeu: return SynthSkenderbeu();
+            case AudioCue.Isa: return SynthIsa();
+            case AudioCue.Adem: return SynthAdem();
+            case AudioCue.Howl: return SynthHowl();
+            case AudioCue.Ride: return SynthRide();
+            case AudioCue.Squad: return SynthSquad();
+            case AudioCue.GiftSmall: return SynthGiftSmall(variant);
+            case AudioCue.GiftMiddle: return SynthGiftMiddle(variant);
+            case AudioCue.GiftBig: return SynthGiftBig();
+            case AudioCue.Crown: return SynthCrown();
             default: return SynthUiClick(0);
         }
     }
@@ -1013,7 +1045,7 @@ public sealed class AudioLayer
                 float t=i/(float)SR,u=t/seconds;
                 turn+=(low+motor*3.7f)*(1+.16f*Mathf.Sin(u*3.1416f)+.012f*Mathf.Sin(t*(31+7*motor)))/SR;
                 float saw=0;
-                for(int k=1;k<=7;k++)saw+=Mathf.Sin(6.2831853f*k*turn)/(k<3?1.6f:k);
+                for(int k=1;k<=12;k++)saw+=Mathf.Sin(6.2831853f*k*turn)/(k<3?2.2f:.8f*k); // the whine is in the upper tones
                 b[i]+=.2f*saw*Mathf.Sin(u*3.1416f)*Mathf.Sin(u*3.1416f);
             }
         }
@@ -1076,6 +1108,7 @@ public sealed class AudioLayer
             env *= step;
             b[i] += rattle * 0.085f;
         }
+        AddTimber(b, 0.36f, 1.35f * tune, 0x270 + variant * 11);
         return FinishCue(b);
     }
 
@@ -1150,6 +1183,7 @@ public sealed class AudioLayer
             float at = 0.07f + j * 0.055f + (float)rng.Next() * 0.02f;
             AddNoiseLayer(b, S(at), 0.06f, 1100f + j * 250f, 700f, 1.4f, 0, 0.13f, 0.002f, 0.018f, 0x460 + variant * 17 + j);
         }
+        AddTimber(b, 0.85f, tune, 0x480 + variant * 11);
         return FinishCue(b);
     }
 
@@ -1182,6 +1216,7 @@ public sealed class AudioLayer
             float a = 0.07f + 0.07f * (float)rng.Next();
             AddNoiseLayer(b, S(at), 0.08f, hz, 900f, 1.6f, 0, a, 0.002f, 0.016f, 0x5C0 + variant * 37 + j);
         }
+        AddTimber(b, 0.90f, 0.72f, 0x5F0 + variant * 11);
         AddEcho(b, S(0.17f), 0.16f, 1f);
         return FinishCue(b, 24, 1400);
     }
@@ -1275,6 +1310,8 @@ public sealed class AudioLayer
             b[i] *= Swell(t, duration, 0.22f, duration - 0.80f);
         }
         AddEcho(b, S(0.11f), 0.18f, 1f);
+        AddHej(b, 0.02f, 1.2f, 16, 0x8C0 + variant * 7);
+        AddCourt(b, 0.25f, 0.9f);
         return FinishCue(b, 48, 800);
     }
 
@@ -1356,6 +1393,8 @@ public sealed class AudioLayer
         AddDecayTone(b, 0, 0.05f, 760f * tune, 620f * tune, 0.010f, 0.12f, 0.0008f, 0.009f);
         AddNoiseLayer(b, 0, 0.12f, 1900f, 700f, 1.0f, 0, 0.36f, 0.0015f, 0.027f, 0xA20 + variant * 7);
         AddNoiseLayer(b, 0, 0.10f, 3400f, 2000f, 1.2f, 0, 0.11f, 0.0010f, 0.009f, 0xA40 + variant * 5);
+        AddDecayTone(b, 0, 0.08f, 560f * tune, 470f * tune, 0.012f, 0.46f, 0.0008f, 0.020f);
+        AddDecayTone(b, 0, 0.06f, 980f * tune, 860f * tune, 0.010f, 0.30f, 0.0006f, 0.012f);
         return FinishCue(b, 12, 160);
     }
 
@@ -1410,6 +1449,7 @@ public sealed class AudioLayer
             float a = 0.12f + 0.12f * (float)rng.Next();
             AddNoiseLayer(b, S(at), 0.10f, hz, 600f, 1.4f, 0, a, 0.002f, 0.020f, 0xCA0 + variant * 17 + j);
         }
+        AddTimber(b, 0.70f, 0.82f, 0xCD0 + variant * 11);
         AddEcho(b, S(0.19f), 0.20f, 1f);
         return FinishCue(b, 24, 1200);
     }

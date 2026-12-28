@@ -269,6 +269,7 @@ public class Actor {
     public Transform root,body,l,r,left,right,flag;
     readonly bool hound;
     public void Rifle(bool armed)=>man?.Arm(armed);
+    public Transform Head=>man?.Head;
     public readonly Engine engine; // the ram or the siege tower, which is no man at all
     readonly bool chief,lord,drone;
     readonly Vector3 hipL,hipR;

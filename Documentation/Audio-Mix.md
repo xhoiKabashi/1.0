@@ -257,6 +257,40 @@ Sound-design notes (verified by spectral peaks in §6):
 
 ---
 
+### 4.1 Tunes for heroes and gifts (2026-12-28)
+
+Cues 18–27 are short tunes in D, built in `Assets/Scripts/Motifs.cs`. Each arrival has its own
+instrument, so that it can be told apart with closed eyes.
+
+| # | Cue | Plays when |
+|---|---|---|
+| 18 | `Skenderbeu` | Skënderbeu arrives |
+| 19 | `Isa` | Isa Boletini arrives |
+| 20 | `Adem` | Adem Jashari arrives |
+| 21 | `Howl` | the wolf arrives |
+| 22 | `Ride` | the riders arrive |
+| 23 | `Squad` | the squad arrives |
+| 24 | `GiftSmall` | a gift below 500 points, at most every 0.25 s |
+| 25 | `GiftMiddle` | a gift of 500 to 4,999 points |
+| 26 | `GiftBig` | a gift of 5,000 points or more |
+| 27 | `Crown` | the best defender gets the crown |
+
+Viewers hear the game through a phone, which plays little below about 400 Hz. Gate hits, arrow
+impacts, slams, hooves and the drone therefore got an upper knock or more upper tones. Loudest
+50 ms, through a 400 Hz high-pass that stands in for a phone:
+
+| Cue | Before | After |
+|---|---|---|
+| Gate hit | −32.9 dB | −28.0 dB |
+| Arrow impact | −36.0 dB | −31.3 dB |
+| Hoof | −43.3 dB | −39.3 dB |
+| Ground slam | −29.0 dB | −27.8 dB |
+| Gate collapse | −26.0 dB | −24.3 dB |
+
+The most crowded moment tried (big gift, Adem, riders, two gate hits, slam, cheer and horn within
+one second) peaks at 0.78, below the limiter. These are measurements: nobody has listened to the
+new sounds yet. There are no spoken shouts; the crowd's "Hej!" is synthetic.
+
 ## 5. Adaptive music
 
 **Score.** D Aeolian (D E F G A Bb C), 90 BPM, 4/4, 24 kHz. 16000 samples per beat, 64000 per

@@ -9,7 +9,7 @@ public partial class Siege {
     Direction.View shotFrom,shotNow;
     bool closeUp,shotReady;
     // The moments with a view of their own. Everything else is the battle: the whole castle, or close to the gate.
-    enum Moment{None,Arrival,Victory,Defeat}
+    enum Moment{None,Arrival,Victory,Defeat,Honour}
     Moment moment;
     float hornAt=-99;bool alarmed; // when the army of this wave set out; the gate has been in danger
     float tall,shotAge,shotMove=1,shotTime=1,crowdFor,quietFor;
@@ -30,7 +30,7 @@ public partial class Siege {
         shotAge+=seconds;
         var next=MomentNow();
         if(next!=moment){
-            shotTime=next==Moment.Victory?style.victoryTime:style.momentMove;
+            shotTime=next==Moment.Victory?style.victoryTime:next==Moment.Honour?1.5f:style.momentMove;
             moment=next;closeUp=false;shotFrom=shotNow;shotMove=0;shotAge=0;
         }
         bool fighting=AtTheGate(style.fightReach)>=style.fightEnemies;
@@ -52,11 +52,13 @@ public partial class Siege {
         if(moment==Moment.Arrival){to=style.arrival;to.distance*=1-1.5f*style.push*Clamp01(shotAge/style.arrivalTime.y);}
         if(moment==Moment.Victory)to=style.victory;
         if(moment==Moment.Defeat){to=style.defeat;to.distance*=1-2*style.push*Clamp01(shotAge/5);}
+        if(moment==Moment.Honour)to=HonourView();
         shotNow=Direction.View.Between(shotFrom,to,SmoothStep(0,1,shotMove));
     }
     Moment MomentNow(){
         var style=Style;
         if(!style.useMoments||ReducedMotion||crowd||mask||CastHolds||paused)return paused?moment:Moment.None;
+        if(Honoured)return Moment.Honour;
         if(mode==Mode.Victory)return Moment.Victory;
         if(mode==Mode.Result)return Moment.Defeat;
         if(mode!=Mode.March||great!=null||(wave-1)%style.arrivalEvery!=0)return Moment.None;
@@ -65,7 +67,7 @@ public partial class Siege {
         return t>=0&&t<style.arrivalTime.y&&!Greeted&&AtTheGate(8)==0?Moment.Arrival:Moment.None;
     }
     // The names rest while the castle is far away or lost.
-    bool NamesRest=>moment==Moment.Arrival||moment==Moment.Defeat;
+    bool NamesRest=>moment==Moment.Arrival||moment==Moment.Defeat||moment==Moment.Honour;
     bool Greeted=>posts.Exists(p=>p.lit>=Lit.Join&&hudNow<p.litEnd-.25f);
     void CutToMain(){shotReady=false;moment=Moment.None;alarmed=false;wasClose=false;glide=1;}
 
