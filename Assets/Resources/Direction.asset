@@ -96,6 +96,7 @@ MonoBehaviour:
     wind: 0.6
     mist: 0
     snow: 0
+    beams: 0
     exposure: 0.46
     contrast: 9
     saturation: 9
@@ -112,6 +113,7 @@ MonoBehaviour:
     wind: 0.4
     mist: 0
     snow: 0
+    beams: 1
     exposure: 0.42
     contrast: 10
     saturation: 10
@@ -128,6 +130,7 @@ MonoBehaviour:
     wind: 0.35
     mist: 0
     snow: 0
+    beams: 0
     exposure: 0.6
     contrast: 12
     saturation: 6
@@ -144,6 +147,7 @@ MonoBehaviour:
     wind: 0.3
     mist: 0
     snow: 0
+    beams: 1
     exposure: 0.42
     contrast: 10
     saturation: 4
@@ -160,6 +164,7 @@ MonoBehaviour:
     wind: 1.5
     mist: 0
     snow: 0
+    beams: 0
     exposure: 0.55
     contrast: 14
     saturation: 8
@@ -174,10 +179,11 @@ MonoBehaviour:
     wet: 0
     lamps: 0.7
     wind: 0.15
-    mist: 0.58
+    mist: 0.42
     snow: 0
+    beams: 0
     exposure: 0.18
-    contrast: 12
+    contrast: 16
     saturation: 4
     warmth: 0
   - hour: 6
@@ -192,6 +198,7 @@ MonoBehaviour:
     wind: 0.5
     mist: 0.16
     snow: 1
+    beams: 0
     exposure: 0.12
     contrast: 10
     saturation: 6
