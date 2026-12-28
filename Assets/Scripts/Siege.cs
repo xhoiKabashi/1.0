@@ -41,6 +41,7 @@ public partial class Siege:MonoBehaviour {
         public Vector3 origin;
         public float start,time,arc=2.75f; // arc is how high it climbs above the straight line
         public int dmg,seed;
+        public bool asked; // yours, or a viewer asked for it: its damage is shown
         public Barb barb;
         // Where it is heading, and the ground below. Once its target has fallen, 'lost' is the share of
         // the flight already behind it: the arrow drops on to the ground there instead of vanishing.
@@ -49,7 +50,7 @@ public partial class Siege:MonoBehaviour {
         public Vector3 End(float u)=>lost<0?to:Vector3.Lerp(to,ground,SmoothStep(0,1,InverseLerp(lost,1,u)));
     }
     class Pop{
-        public Vector3 point;public float at;public int damage,id;
+        public Vector3 point;public float at;public int damage,id,spot=-1; // spot: where beside the enemy it stands
     }
     readonly List<Fighter> army=new();
     readonly List<Archer> posts=new(),ranking=new();
@@ -348,7 +349,7 @@ public partial class Siege:MonoBehaviour {
             var e=Target(j);
             if(e==null)continue;
             var barb=BarbOf(tier);
-            Loose(new Arrow{archer=p,f=e,barb=barb,arc=barb==Barb.Ball?0:2.75f,seed=shots++%997,origin=p.a.root.position+Vector3.up*(barb==Barb.Ball?1.7f:1.17f),start=clock+.22f+j*.035f,time=tier>=11?.12f:.31f+.007f*(route.length-e.t),dmg=Hurt(e,Damage(tier,e.total,e.boss))});
+            Loose(new Arrow{archer=p,asked=manual||p==posts[0],f=e,barb=barb,arc=barb==Barb.Ball?0:2.75f,seed=shots++%997,origin=p.a.root.position+Vector3.up*(barb==Barb.Ball?1.7f:1.17f),start=clock+.22f+j*.035f,time=tier>=11?.12f:.31f+.007f*(route.length-e.t),dmg=Hurt(e,Damage(tier,e.total,e.boss))});
         }
     }
     // The gate holds again after the last stand.
@@ -378,7 +379,7 @@ public partial class Siege:MonoBehaviour {
             }
             if(clock<a.start+a.time)continue;
             Struck(a);
-            if(a.lost<0){if(a.deed!=null)HitFor(a.deed,a.f,a.dmg);else Hit(a.f,a.dmg,a.archer);}
+            if(a.lost<0){if(a.deed!=null)HitFor(a.deed,a.f,a.dmg);else Hit(a.f,a.dmg,a.archer,shown:a.asked);}
             else if(a.rifle==null&&a.barb!=Barb.Ball)world.StickArrow(a.ground,a.ground-a.origin,a.barb);
             arrows.RemoveAt(i);
         }
@@ -387,17 +388,15 @@ public partial class Siege:MonoBehaviour {
         viewers=0;for(int i=1;i<posts.Count;i++)if(!posts[i].simulated)viewers++;
         ranking.Sort((a,b)=>Real(a)!=Real(b)?Real(b).CompareTo(Real(a)):a.kills!=b.kills?b.kills.CompareTo(a.kills):a.credit!=b.credit?b.credit.CompareTo(a.credit):a.first!=b.first?a.first.CompareTo(b.first):posts.IndexOf(a).CompareTo(posts.IndexOf(b)));
     }
-    void Hit(Fighter e,int amount,Archer source,Lancer lancer=null,bool sword=false,bool hush=false){
+    void Hit(Fighter e,int amount,Archer source,Lancer lancer=null,bool sword=false,bool hush=false,bool shown=false){
         if(e.hp<=0)return;
         amount=Min(Slice(e,Armour(e,amount),sword,lancer,hush),e.hp);e.hp-=amount;e.hit=.23f;
         if(e.blink<-blinkRest)e.blink=1;
         e.a.Flinch(Clamp01(amount/(float)Mathf.Max(1,e.total)*2.4f));
         if(source!=null){source.credit+=amount;if(source.first==int.MaxValue)source.first=serial++;Sort();}
         if(!sword){
-            var pt=e.crown;
-            var recent=pops.Find(p=>p.id==e.number&&clock-p.at<.16f);
-            if(recent!=null){recent.damage+=amount;recent.at=clock;recent.point=pt;}
-            else pops.Add(new Pop{id=e.number,point=pt,at=clock,damage=amount});
+            // The wall shoots all the time. Only what somebody did himself, or a gift paid for, gets a number.
+            if(shown||acting!=null)Tell(e.number,e.crown,amount);
             if(!hush)Play(AudioCue.ArrowImpact,.58f);
         }
         if(e.hp<=0){
@@ -455,7 +454,7 @@ public partial class Siege:MonoBehaviour {
         if(mode!=Mode.Result){UpdateCharge();UpdateBombs();}
         else{Tumble();FallTick();}
         UpdateRuins();
-        pops.RemoveAll(p=>clock-p.at>.58f);
+        pops.RemoveAll(p=>clock-p.at>popTime);
         if(mode==Mode.Victory)VictoryTick();
         HonourTick();
         GrowTick();
@@ -521,7 +520,7 @@ public partial class Siege:MonoBehaviour {
         UpdateQeni();
         Skirmish();
         if(tier>=4&&clock>=oil){
-            oil=clock+2;for(int i=army.Count-1;i>=0;i--)if(army[i].t>route.length-5)Hit(army[i],450,oilBy);
+            oil=clock+2;for(int i=army.Count-1;i>=0;i--)if(army[i].t>route.length-5)Hit(army[i],450,oilBy,shown:true);
         }
         AskedVolley();Embolden();
         Volley();
