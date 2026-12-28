@@ -414,6 +414,7 @@ public class Actor {
     }
 
     public bool Jointed=>man!=null;
+    public void Retire()=>man?.Retire();
     public void Mark(float blow,float gone=0)=>man?.Mark(blow,gone);
     // A landing or a duck behind cover, legs drawn up in the air, and a change of magazine.
     public void Brace(float crouch,float tuck,float reload){if(man==null)return;man.crouch=crouch;man.tuck=tuck;man.reload=reload;}

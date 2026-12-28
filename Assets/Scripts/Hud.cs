@@ -82,7 +82,7 @@ public partial class Siege{
         ReducedMotion=!capture&&!smoke&&PlayerPrefs.GetInt("ReducedMotion",0)==1;
     }
     void Fill(float x,float y,float w,float h,Color c,Texture tex=null){
-        if(w<=0||h<=0)return;
+        if(w<=0||h<=0||Event.current.type!=EventType.Repaint)return;
         GUI.color=c;GUI.DrawTexture(new Rect(x,y,w,h),tex?tex:Texture2D.whiteTexture);GUI.color=white;
     }
     void Line(Vector2 a,Vector2 b,float w,Color c){
@@ -94,13 +94,23 @@ public partial class Siege{
     void Gem(float x,float y,float w,Color c){
         var m=GUI.matrix;GUI.matrix=m*Matrix4x4.TRS(new(x,y,0),Quaternion.Euler(0,0,45),Vector3.one)*Matrix4x4.Translate(new(-x,-y,0));Fill(x-w/2,y-w/2,w,w,c);GUI.matrix=m;
     }
+    // How wide a text is, measured once.
+    readonly Dictionary<(string,int,bool),float> widths=new();
+    readonly GUIContent words=new();
+    float Wide(string s,int size,bool serif){
+        if(widths.TryGetValue((s,size,serif),out float w))return w;
+        if(widths.Count>600)widths.Clear();
+        return widths[(s,size,serif)]=label.CalcSize(words).x;
+    }
     void Text(float x,float y,float w,float h,string s,float size,Color c,int align=0,bool serif=false){
+        if(Event.current.type!=EventType.Repaint)return;
+        words.text=s;
         label.font=serif?title:body;label.fontSize=RoundToInt(size);
         label.alignment=align==0?TextAnchor.MiddleCenter:align<0?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
         label.normal.textColor=c;
-        float width=label.CalcSize(new GUIContent(s)).x;
+        float width=Wide(s,label.fontSize,serif);
         if(width>w)label.fontSize=FloorToInt(size*w/width);
-        GUI.Label(new Rect(x,y,w,h),s,label);
+        GUI.Label(new Rect(x,y,w,h),words,label);
     }
     void Panel(float x,float y,float w,float h,Texture2D tex=null){
         Fill(x-3,y+4,w+6,h+4,new Color(.044f,.028f,.04f,.64f));

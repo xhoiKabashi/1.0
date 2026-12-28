@@ -31,7 +31,7 @@ public partial class Siege {
 
     // ---- The pause between two waves -------------------------------------------------------------------
     void RetireSnipers(){
-        foreach(var s in snipers){if(s.prey!=null)Release(s.prey);Destroy(s.a.root.gameObject);}
+        foreach(var s in snipers){if(s.prey!=null)Release(s.prey);Dismiss(s.a);}
         snipers.Clear();sniperEnd=-99;EndFlight();
     }
     void SendSnipers(){

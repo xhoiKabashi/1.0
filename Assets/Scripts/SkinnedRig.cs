@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using static UnityEngine.Mathf;
 
@@ -23,18 +24,33 @@ public abstract class SkinnedRig {
     protected SkinnedRig(Transform parent,string id,int look=0){
         root=parent;this.look=look;model=HeroModel.Load(id);
         int n=model.names.Length;
-        bones=new Transform[n];
-        for(int i=0;i<n;i++){
-            var b=bones[i]=new GameObject(model.names[i]).transform;
-            int up=model.parent[i];
-            b.SetParent(up<0?root:bones[up],false);
-            b.localPosition=up<0?model.joint[i]:model.joint[i]-model.joint[up];
+        var frame=Wake(id);
+        if(frame!=null){
+            // As it left the workshop: every bone at rest and in its full size.
+            bones=frame.bones;skin=frame.skin;
+            for(int i=0;i<n;i++){
+                int up=model.parent[i];var b=bones[i];
+                if(up<0)b.SetParent(root,false);
+                b.localPosition=up<0?model.joint[i]:model.joint[i]-model.joint[up];
+                b.localRotation=Quaternion.identity;b.localScale=Vector3.one;
+            }
+            skin.transform.SetParent(root,false);skin.SetShaderUserValue(0);
+            Wear(!model.crowd);
+        }else{
+            bones=new Transform[n];
+            for(int i=0;i<n;i++){
+                var b=bones[i]=new GameObject(model.names[i]).transform;
+                int up=model.parent[i];
+                b.SetParent(up<0?root:bones[up],false);
+                b.localPosition=up<0?model.joint[i]:model.joint[i]-model.joint[up];
+            }
+            skin=new GameObject(id+" body").AddComponent<SkinnedMeshRenderer>();
+            skin.transform.SetParent(root,false);
+            Wear(!model.crowd);
+            skin.bones=bones;skin.rootBone=bones[0];skin.quality=SkinQuality.Bone4;
+            skin.localBounds=new Bounds(Vector3.zero,Vector3.one*5);
         }
-        skin=new GameObject(id+" body").AddComponent<SkinnedMeshRenderer>();
-        skin.transform.SetParent(root,false);
-        Wear(!model.crowd);
-        skin.bones=bones;skin.rootBone=bones[0];skin.quality=SkinQuality.Bone4;
-        skin.localBounds=new Bounds(Vector3.zero,Vector3.one*5);
+        this.id=id;
         pose=new HeroPose(model.animated);
         idle=model.clips["Idle"];
         hips=model.Bone("Hips");spine=model.Bone("Spine");spine1=model.Bone("Spine1");
@@ -47,6 +63,31 @@ public abstract class SkinnedRig {
             // At rest the arm points sideways with the thumb forward.
             b.grip=Quaternion.LookRotation(Vector3.right*b.sign,Vector3.forward);
         }
+    }
+    // ---- The skeletons of the gone wait for the next man of the same kind ----------------------------
+    // A man is some seventy objects. Only these are used again; what he does and knows is made new for everybody.
+    sealed class Frame {public string id;public Transform[] bones;public SkinnedMeshRenderer skin;}
+    const int mostResting=48;
+    static readonly List<Frame> resting=new(); // the oldest first
+    static Transform attic;
+    readonly string id;bool retired;
+    static Frame Wake(string id){
+        if(!attic){resting.Clear();return null;} // another scene, or the game was started again in the editor
+        for(int i=resting.Count-1;i>=0;i--)if(resting[i].id==id){var f=resting[i];resting.RemoveAt(i);return f;}
+        return null;
+    }
+    // Call it right before his root is destroyed. Nobody may pose him afterwards.
+    public void Retire(){
+        if(retired)return;retired=true;
+        if(!attic){resting.Clear();attic=new GameObject("Resting soldiers").transform;attic.gameObject.SetActive(false);}
+        if(resting.Count>=mostResting){
+            var old=resting[0];resting.RemoveAt(0);
+            for(int i=0;i<old.bones.Length;i++)if(old.bones[i].parent==attic)Object.Destroy(old.bones[i].gameObject);
+            Object.Destroy(old.skin.gameObject);
+        }
+        for(int i=0;i<bones.Length;i++)if(model.parent[i]<0)bones[i].SetParent(attic,false);
+        skin.transform.SetParent(attic,false);
+        resting.Add(new Frame{id=id,bones=bones,skin=skin});
     }
     void Wear(bool full){skin.sharedMesh=full?model.mesh:model.crowd;skin.sharedMaterial=model.Dressed(full,look);}
     // For his eyes only, without a material of his own: a blow, and how much of him has turned to dust (Hero.shader).

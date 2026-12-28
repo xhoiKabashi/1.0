@@ -332,6 +332,17 @@ public partial class Siege {
         if(box.Overlaps(PanelNow))box.y=PanelNow.yMax+2;
         return box;
     }
+    static readonly Color plateInk=new(.07f,.06f,.09f,.66f),plateGold=new(.96f,.77f,.42f,1),plateRed=new(.80f,.22f,.18f,.85f);
+    Texture2D goldPlate,redPlate;
+    // A dark plate with a line of two design pixels at its foot, four rows for each of them.
+    static Texture2D Plate(Color line){
+        const int high=(int)TagHeight*4;
+        var t=new Texture2D(1,high,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+        float a=line.a+plateInk.a*(1-line.a);
+        var foot=(line*line.a+plateInk*(plateInk.a*(1-line.a)))/a;foot.a=a;
+        for(int y=0;y<high;y++)t.SetPixel(0,y,y<8?foot:plateInk);
+        t.Apply();return t;
+    }
     void DrawTag(Tag t,Rect box,string text,float k,float alpha){
         bool own=t.owner==posts[0],star=!own&&t.owner.star,loud=k>1.01f&&t.owner.lit>Lit.Shot;
         float shot=Clamp01(1-(clock-t.owner.draw)/.7f);
@@ -340,9 +351,14 @@ public partial class Siege {
             Fill(box.x-3,box.y-3,box.width+6,box.height+6,new Color(trim.r,trim.g,trim.b,alpha));
         }
         // A gift is gold, a new viewer crimson.
-        var plate=!loud?new Color(.07f,.06f,.09f,(k>1.01f?.86f:.66f)*alpha):t.owner.lit==Lit.Gift?new Color(.95f,.74f,.36f,alpha):new Color(.52f,.10f,.11f,alpha);
-        Fill(box.x,box.y,box.width,box.height,plate);
-        Fill(box.x,box.yMax-2*k,box.width,2*k,own||star?new Color(.96f,.77f,.42f,alpha):new Color(.80f,.22f,.18f,alpha*.85f));
+        var plate=!loud?new Color(plateInk.r,plateInk.g,plateInk.b,.86f*alpha):t.owner.lit==Lit.Gift?new Color(.95f,.74f,.36f,alpha):new Color(.52f,.10f,.11f,alpha);
+        // The small names, which are nearly all of them, take one draw each: the line is part of the plate.
+        if(k<=1.01f&&!loud)Fill(box.x,box.y,box.width,box.height,new Color(1,1,1,alpha),own||star?goldPlate??=Plate(plateGold):redPlate??=Plate(plateRed));
+        else{
+            Fill(box.x,box.y,box.width,box.height,plate);
+            var line=own||star?plateGold:plateRed;line.a*=alpha;
+            Fill(box.x,box.yMax-2*k,box.width,2*k,line);
+        }
         tagStyle.fontSize=RoundToInt(t.size*k);
         Color ink=loud?t.owner.lit==Lit.Gift?deep:white:own||star?gold:Color.Lerp(paper,Hex("FFE07A"),shot);ink.a=alpha;
         tagStyle.normal.textColor=ink;
