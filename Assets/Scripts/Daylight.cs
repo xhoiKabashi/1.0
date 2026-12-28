@@ -100,9 +100,10 @@ public sealed partial class Valley {
             mesh=new Mesh{name=name};mesh.MarkDynamic();mesh.vertices=at;mesh.uv=uv;mesh.colors32=ink;mesh.triangles=tri;
             mesh.bounds=new Bounds(Vector3.zero,Vector3.one*400);
         }
-        public void Put(Vector3 p,float wide,float high,Color c){
+        public void Put(Vector3 p,float wide,float high,Color c)=>Put(p,right*wide,up*high,c);
+        public void Put(Vector3 p,Vector3 a,Vector3 b,Color c){
             if(used>=room)return;
-            var a=right*wide;var b=up*high;int k=used++*4;Color32 q=c;
+            int k=used++*4;Color32 q=c;
             at[k]=p-a-b;at[k+1]=p+a-b;at[k+2]=p-a+b;at[k+3]=p+a+b;ink[k]=ink[k+1]=ink[k+2]=ink[k+3]=q;
         }
         public void Send(){
@@ -120,7 +121,7 @@ public sealed partial class Valley {
     void Live(){
         var mat=PlumeMaterial();
         if(mat){
-            air=new Cloudlet("Smoke and fires",chimneys.Length*puffs+(lamps.Length-2)*7+wisps+mostSparks);
+            air=new Cloudlet("Smoke and fires",chimneys.Length*puffs+(lamps.Length-2)*7+wisps+beams+mostSparks);
             var t=Model(air.mesh,mat);var r=t.GetComponent<MeshRenderer>();r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
         }
         Rainfall();Snowfall();Flock();InitMarks();Raise();
@@ -181,6 +182,20 @@ public sealed partial class Valley {
             float wide=5.5f+4*Hash(i+70),span=48+wide*2,x=Repeat(seconds*(.35f+.35f*Hash(i+71))+span*Hash(i+72),span)-span*.5f;
             float z=Lerp(-44,-3,Hash(i*3+73)),side=Clamp01(1-Abs(x)/(span*.5f));
             air.Put(new Vector3(x,.7f+.5f*Hash(i+74),z),wide,1.25f+.7f*Hash(i+75),new Color(.90f,.92f,.94f,.30f*now.mist*Min(1,side*4)));
+        }
+    }
+    // The low sun of the morning and the evening shines in soft beams over the town. They stand behind the last
+    // terrace, so that no name and no soldier is ever under them.
+    const int beams=4;const float beamPlace=24,beamInk=.34f;
+    void Beams(float seconds){
+        if(now.beams<.02f)return;
+        var way=new Vector3(now.sun.x,Max(now.sun.y,.62f*Abs(now.sun.x)),0).normalized; // steep enough to cross the roofs
+        var across=new Vector3(-way.y,way.x,0);
+        var ink=Color.Lerp(now.light*(1/Max(.01f,now.light.maxColorComponent)),new Color(1,.94f,.80f),.5f);
+        for(int i=0;i<beams;i++){
+            float wide=1.3f+1.1f*Hash(i+90),breath=.78f+.22f*Sin(seconds*(.16f+.05f*i)+i*2.1f);
+            ink.a=beamInk*now.beams*breath;
+            air.Put(new Vector3(-15+10.5f*i+2*Hash(i+94)+.5f*Sin(seconds*.07f+i),15,beamPlace+.3f*i),way*23,across*wide,ink);
         }
     }
     // Light, fire and fireworks that the battle asks for: they are drawn with the next picture.
@@ -256,7 +271,7 @@ public sealed partial class Valley {
                     air.Put(p,s*.8f,s*1.25f,Color.Lerp(new Color(1,.88f,.42f,.95f*fire),new Color(1,.33f,.07f,.15f*fire),u));
                 }
             }
-            Wisps(seconds);
+            Beams(seconds);Wisps(seconds);
             foreach(var s in sparks)air.Put(s.at,s.wide,s.high,s.ink);
             sparks.Clear();air.Send();
         }
