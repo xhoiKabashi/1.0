@@ -120,6 +120,10 @@ public sealed partial class Valley {
                 if(surface==1){
                     c=Color.Lerp(new Color(.92f,.77f,.61f),new Color(1,.94f,.80f),variation);
                     alpha*=1-wild;
+                    if(original[i].y>0){ // the mud track, see Track.cs
+                        alpha*=1-SmoothStep(0,1,InverseLerp(-.2f,.5f,original[i].x-original[i].y));
+                        c.g*=.985f;c.b*=.95f;
+                    }
                 }else{
                     c=Color.Lerp(new Color(.29f,.39f,.25f),new Color(.46f,.55f,.34f),variation);
                     alpha*=wild;

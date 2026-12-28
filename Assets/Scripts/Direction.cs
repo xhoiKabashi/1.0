@@ -119,6 +119,7 @@ public sealed class Direction:ScriptableObject {
     [Tooltip("How rough hewn stone, the road and the lawn look in the light. 0 is smooth.")] [Range(0,2)] public float relief=1;
     [Tooltip("Rain marks on the walls, dirt in the joints and at the foot, gravel on the road.")] [Range(0,2)] public float weathering=1;
     [Tooltip("How much the stones of the castle differ from each other. Read when the game starts.")] [Range(0,1)] public float stoneVariety=.8f;
+    [Tooltip("On: a track of pale dry mud with grass over its edges. Off: the cobbled road. Read when the game starts.")] public bool mudTrack=true;
 
     static Direction loaded;
     public static Direction Current{get{

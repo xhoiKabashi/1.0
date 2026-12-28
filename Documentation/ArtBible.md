@@ -160,6 +160,11 @@ feature (§2.4); motion blur is not in the tree.
   sixty-seven names stand before them.
 - **Road and lawn.** Trodden lumps, grit and small stones on the road; soft hills on the lawn. The mean brightness of the
   road must stay where it is: soldiers stand out against a pale road.
+- **Mud track.** `Track.cs` turns the cobbled road of `Art/Road.py` into pale dry mud when the game starts: the setts sink, the
+  earth rises to where they lay and tufts grow over the kerb. `uv.y` of the hillside is where the grass begins, and it switches
+  `mud()` on in `Enamel.shader`. Colours: `_MudLow`, `_MudHigh` in `ArtDirection.cs`. Compared in the preview tool with all six armies by day,
+  at sunset, at night and in rain, enemies stood out about 3% more than on the cobbles, on a calmer ground; on dark mud about 17% less, so keep it
+  pale. `mudTrack` in the Direction asset brings the cobbles back.
 - **Relief in the shade.** Most walls stand in shade, where the sun draws nothing. The ambient light therefore leans a little to the right.
 - **No noise smaller than a pixel.** Every fine layer fades with the size of a pixel in the world.
 - **Soldiers.** `HeroModel.Dressed` has five sets of clothes for each model: lightness, warmth, shine and dust. Commanders and the UÇK keep the plain one.

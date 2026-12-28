@@ -118,6 +118,8 @@ public sealed partial class Valley {
         Shader.SetGlobalVector("_GrassDry",new Vector4(.53f,.53f,.35f));
         Shader.SetGlobalVector("_RoadLow",new Vector4(.70f,.575f,.45f));
         Shader.SetGlobalVector("_RoadHigh",new Vector4(.88f,.765f,.61f));
+        Shader.SetGlobalVector("_MudLow",new Vector4(.74f,.605f,.455f));
+        Shader.SetGlobalVector("_MudHigh",new Vector4(.93f,.80f,.63f));
         Shader.SetGlobalVector("_Moss",new Vector4(.36f,.43f,.25f,.55f));
     }
     void Dress(){
@@ -150,6 +152,7 @@ public sealed partial class Valley {
                     float value=.80f+.36f*wide+.04f*fine-.05f*traffic+.03f*verge-.11f*away;
                     var c=colors[i];c.a=(byte)Clamp(c.a*value,40,255);colors[i]=c;
                 }
+                if(Style.mudTrack){Track(verts,uv,mesh.triangles,town.transform);mesh.uv=uv;}
                 mesh.vertices=verts;mesh.RecalculateBounds();mesh.colors32=colors;Survey(mesh);
                 m.GetComponent<Renderer>().material.SetFloat("_Surface",1);Scans(m);
                 continue;

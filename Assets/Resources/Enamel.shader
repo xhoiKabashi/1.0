@@ -10,7 +10,7 @@ Shader "Kruje/Enamel"{
  #include "LensVeil.hlsl"
  #include "Daylight.hlsl"
  // The palette of the ground and the light edge of the cast, set by Valley.Palette.
- float4 _GrassLow,_GrassHigh,_GrassDry,_RoadLow,_RoadHigh,_CastRim,_Moss;
+ float4 _GrassLow,_GrassHigh,_GrassDry,_RoadLow,_RoadHigh,_MudLow,_MudHigh,_CastRim,_Moss;
  // How rough and how weathered stone and earth are, from the Direction asset: relief, weathering.
  float4 _Craft;
  struct V{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;};
@@ -60,9 +60,21 @@ Shader "Kruje/Enamel"{
  #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  #include "Atmosphere.hlsl"
- struct F {float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 c:COLOR;float3 ws:TEXCOORD1;float lane:TEXCOORD2;nointerpolation float veil:TEXCOORD3;};
- F vert(V i){F o;o.ws=worldPos(i.p.xyz,i.c.rgb);o.p=TransformWorldToHClip(o.ws);o.n=TransformObjectToWorldNormal(i.n);o.c=i.c;o.lane=i.uv.x;o.veil=_Surface<5?1:soldierVeil();return o;}
- float3 field(float2 p,float d){
+ struct F {float4 p:SV_POSITION;float3 n:TEXCOORD0;float4 c:COLOR;float3 ws:TEXCOORD1;float2 lane:TEXCOORD2;nointerpolation float veil:TEXCOORD3;};
+ F vert(V i){F o;o.ws=worldPos(i.p.xyz,i.c.rgb);o.p=TransformWorldToHClip(o.ws);o.n=TransformObjectToWorldNormal(i.n);o.c=i.c;o.lane=i.uv;o.veil=_Surface<5?1:soldierVeil();return o;}
+ // A track of pale dry mud: ruts, clods and the prints of boots and hooves, calmer than the cobbles.
+ float3 mud(float2 p,float d,float verge,float3 grass){
+    float clod=noise(p*4.3),tread=noise(p*float2(2.9,2.3)+float2(17,5));
+    float3 earth=lerp(_MudLow.rgb,_MudHigh.rgb,saturate(.42*noise(p*.83)+.38*noise(p*.36)+.26*clod-.03));
+    float rut=min(abs(d-1.74),abs(d-2.93)+.05)+.10*(clod-.5);
+    earth*=1-.24*(1-smoothstep(.04,.30,rut))+.05*(noise(p*11)-.5);
+    earth*=1-.13*smoothstep(.62,.74,tread)+.07*(1-smoothstep(.28,.40,tread));
+    earth*=1-.12*smoothstep(-.5,.1,d-verge);
+    return lerp(earth,grass,smoothstep(-.05,.32,d-verge+.25*(clod-.5)));
+ }
+ // lane: the distance to the middle of the road and, on a mud track, where the grass begins. See Track.cs.
+ float3 field(float2 p,float2 lane){
+    float d=lane.x;
     float wide=noise(p*.36);
     float speck=noise(p*6);
     // Broad, quiet shapes: small busy detail would compete with the soldiers.
@@ -79,6 +91,7 @@ Shader "Kruje/Enamel"{
     float close=1-smoothstep(.022,.075,reach);
     grass*=1+(.62*(blades-.5)+.34*(clump-.5))*close;
     grass=lerp(grass,_GrassDry.rgb*1.08,.42*close*smoothstep(.64,.86,blades));
+    if(lane.y>0)return mud(p,d,lane.y,grass);
     float3 dirt=lerp(_RoadLow.rgb,_RoadHigh.rgb,.45*noise(p*.827)+.1*speck+.45*wide);
     float edge=d+.45*(noise(p*2.56)-.5)+.22*(speck-.5)+.5*(wide-.5);
     // Two pairs of wheel ruts, pressed into the mesh by Art/Road.py, and damp earth between the setts.
@@ -109,19 +122,20 @@ Shader "Kruje/Enamel"{
     // Relief fades out before it gets smaller than a pixel.
     float reach=max(length(ddx(p)),length(ddy(p)));
     // Art/Road.py marks water with a distance no lawn has.
-    bool water=_Surface==1&&i.lane>50;
+    bool water=_Surface==1&&i.lane.x>50;
+    bool track=_Surface==1&&i.lane.y>0; // see Track.cs
     if(water)albedo=stream(p.xz,v,n);
     else if(_Surface==1){
         // Grass does not hold on a steep face: bare earth in level beds.
         float3 bare=lerp(float3(.44,.36,.27),float3(.60,.51,.40),noise(float2(p.y*7,(p.x+p.z)*.9)));
         albedo=lerp(bare,field(p.xz,i.lane),smoothstep(.52,.78,n.y+.12*(noise(p.xz*3)-.5)));
         // The road is trodden and stony, the lawn soft and hilly.
-        float lawn=smoothstep(4.3,5.2,i.lane),close=1-smoothstep(.05,.13,reach);
+        float lawn=track?smoothstep(-.1,.4,i.lane.x-i.lane.y):smoothstep(4.3,5.2,i.lane.x),close=1-smoothstep(.05,.13,reach);
         float3 lump=slope(p.xz*lerp(1.5,.85,lawn)),grit=slope(p.xz*5.3+9.1);
         albedo*=1+_Craft.y*lerp(.34*(lump.x-.5)+.22*(grit.x-.5)*close,.26*(lump.x-.5),lawn);
         // Small stones lie in the earth, the most beside the ruts.
         float3 stone=slope(p.xz*3.7+21.3);
-        float pebble=smoothstep(.72,.80,stone.x)*close*(1-lawn)*_Craft.y;
+        float pebble=smoothstep(.72,.80,stone.x)*close*(1-lawn)*_Craft.y*(track?.35:1);
         albedo=lerp(albedo,lerp(float3(.62,.57,.50),float3(.86,.81,.73),grit.x),.55*pebble);
         n.xz-=_Craft.x*(lump.yz*lerp(.17,.26,lawn)+grit.yz*(.10*close*(1-lawn))+stone.yz*(.22*pebble));
         n=normalize(n);
@@ -158,7 +172,7 @@ Shader "Kruje/Enamel"{
     }
     // Snow: deep on the grass, trodden on the road, a cap on every stone, roof and branch.
     if(_Weather.w>0&&!water&&(_Surface<=2||_Surface==4)){
-        float trod=_Surface==1?.36+.64*smoothstep(2.5,3.7,i.lane+.8*(noise(p.xz*1.3)-.5)):_Surface==0?.80:.9;
+        float trod=_Surface==1?.36+.64*smoothstep(2.5,3.7,i.lane.x+.8*(noise(p.xz*1.3)-.5)):_Surface==0?.80:.9;
         albedo=snowOn(albedo,_Surface==4?float3(0,.62,0):n,trod*(.80+.20*noise(p.xz*2.1)));
     }
     // Rain darkens the ground and stands in puddles in the hollows of the road.
@@ -167,7 +181,7 @@ Shader "Kruje/Enamel"{
         float up=saturate(n.y*2-1);
         albedo*=1-.12*_Weather.x*up; // a dark road would hide the soldiers
         if(_Surface==1){
-            puddle=_Weather.x*up*smoothstep(.58,.68,noise(p.xz*.55+31.7)*.88+noise(p.xz*1.9)*.12)*(1-smoothstep(3.2,3.6,i.lane));
+            puddle=_Weather.x*up*smoothstep(.58,.68,noise(p.xz*.55+31.7)*.88+noise(p.xz*1.9)*.12)*(1-smoothstep(track?2.7:3.2,track?3.2:3.6,i.lane.x));
             float ring=noise(p.xz*9+float2(_Time.y*3.1,-_Time.y*2.3));
             albedo=lerp(albedo,lerp(float3(.33,.31,.28),float3(.60,.60,.58),.35+.30*ring)*skyTint(),puddle*.8);
         }
@@ -185,7 +199,7 @@ Shader "Kruje/Enamel"{
     float spec=pow(saturate(dot(n,normalize(v+sun))),22);
     if(water||puddle>0)rgb+=(water?1:puddle)*sunTint()*shadow*.5*pow(saturate(dot(n,normalize(v+sun))),90);
     // Cloth, skin, fur and wood of the cast carry a 1 in their coordinate; steel and brass a 0.
-    float dull=_Surface==5?saturate(i.lane):0;
+    float dull=_Surface==5?saturate(i.lane.x):0;
     rgb+=spec*shadow*(_Surface==5?lerp(.34,.022,dull):.038)*float3(1,.862,.66)*sunTint();
     // A light edge lifts the cast off the scenery, strongest where the sky would catch it.
     if(_Surface>=5){
