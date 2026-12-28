@@ -666,6 +666,7 @@ public partial class Siege:MonoBehaviour {
         bool high=eagle!=null||shooter!=null||qeni!=null||charging||(mode==Mode.March&&(Commander||GreatWave)&&(army.Count>0||reserve>0));
         audio.SetState(mode==Mode.Ready?AudioState.Menu:high?AudioState.HighIntensity:AudioState.Battle);
         if(!study&&!inspecting)GlideBack(paused?0:smoke||capture?1f/30:udt);
+        LayShadows();
         if(impactShake>0f){
             if(!study&&!CastHolds){
                 var hard=Style.shake*(impactShake*impactShake*(ReducedMotion?Style.calmShake:1f));
@@ -676,7 +677,7 @@ public partial class Siege:MonoBehaviour {
             impactShake=MoveTowards(impactShake,0f,udt*3.6f);
         }
     }
-    void OnDestroy(){CloseKeeper();CloseLive();audio.Shutdown();}
+    void OnDestroy(){RestoreShadows();CloseKeeper();CloseLive();audio.Shutdown();}
     void Mute(){mute=!mute;PlayerPrefs.SetInt("Muted",mute?1:0);audio.SetMuted(mute);}
     // Isolated fixed-tick comparison. Thirty wave-18 attackers including the
     // commander, ten rows, no archers, oil, new spawns or player input.
