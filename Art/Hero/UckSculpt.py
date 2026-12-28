@@ -351,17 +351,18 @@ def holster():
     return kind(e.mesh(f, 'Holster', 1, 700, (3, 8)), 0)
 
 
-fist, hold, gun, side_arm = closed('Fist', 9.5, True), closed('Hold', 12, False), kalashnikov(.56), holster()
-for hand in (fist, hold):
-    for v in hand.data.vertices:
-        v.co *= .90             # hands no wider than his cuffs
-bodies = {}
-for who in wanted:
-    fighter = who != 'Rifleman'
-    if fighter not in bodies:
-        bodies[fighter] = body(fighter)
-    pieces = dict(Body=bodies[fighter], Head=head(who), Vest=vest(who), Gear=belt(who), Fist=fist, Hold=hold, Rifle=gun)
-    if fighter:
-        pieces['Holster'] = side_arm
-    keep('Uck' + who, pieces)
-    print(who, clock())
+if __name__ == '__main__':          # SniperSculpt.py borrows the shapes above
+    fist, hold, gun, side_arm = closed('Fist', 9.5, True), closed('Hold', 12, False), kalashnikov(.56), holster()
+    for hand in (fist, hold):
+        for v in hand.data.vertices:
+            v.co *= .90             # hands no wider than his cuffs
+    bodies = {}
+    for who in wanted:
+        fighter = who != 'Rifleman'
+        if fighter not in bodies:
+            bodies[fighter] = body(fighter)
+        pieces = dict(Body=bodies[fighter], Head=head(who), Vest=vest(who), Gear=belt(who), Fist=fist, Hold=hold, Rifle=gun)
+        if fighter:
+            pieces['Holster'] = side_arm
+        keep('Uck' + who, pieces)
+        print(who, clock())

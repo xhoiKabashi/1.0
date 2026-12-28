@@ -9,13 +9,13 @@ public partial class Siege {
     Direction.View shotFrom,shotNow;
     bool closeUp,shotReady;
     // The moments with a view of their own. Everything else is the battle: the whole castle, or close to the gate.
-    enum Moment{None,Arrival,Victory,Defeat,Honour}
+    enum Moment{None,Arrival,Victory,Defeat,Honour,Snipers}
     Moment moment;
     float hornAt=-99;bool alarmed; // when the army of this wave set out; the gate has been in danger
     float tall,shotAge,shotMove=1,shotTime=1,crowdFor,quietFor;
     // The last picture of a hero's camera, to glide back from.
     Vector3 lastEye;Quaternion lastView;float lastLens;
-    bool wasClose;float glide=1;
+    bool wasClose,wasFlight;float glide=1;
 
     // Enemies on foot before the gate; a boss counts for a whole group.
     int AtTheGate(float reach){
@@ -30,7 +30,7 @@ public partial class Siege {
         shotAge+=seconds;
         var next=MomentNow();
         if(next!=moment){
-            shotTime=next==Moment.Victory?style.victoryTime:next==Moment.Honour?1.5f:style.momentMove;
+            shotTime=next==Moment.Victory?style.victoryTime:next==Moment.Honour||next==Moment.Snipers?1.5f:style.momentMove;
             moment=next;closeUp=false;shotFrom=shotNow;shotMove=0;shotAge=0;
         }
         bool fighting=AtTheGate(style.fightReach)>=style.fightEnemies;
@@ -53,6 +53,7 @@ public partial class Siege {
         if(moment==Moment.Victory)to=style.victory;
         if(moment==Moment.Defeat){to=style.defeat;to.distance*=1-2*style.push*Clamp01(shotAge/5);}
         if(moment==Moment.Honour)to=HonourView();
+        if(moment==Moment.Snipers){to=style.snipers;to.distance*=1-style.push*Clamp01(shotAge/8);}
         shotNow=Direction.View.Between(shotFrom,to,SmoothStep(0,1,shotMove));
     }
     Moment MomentNow(){
@@ -61,22 +62,23 @@ public partial class Siege {
         if(Honoured)return Moment.Honour;
         if(mode==Mode.Victory)return Moment.Victory;
         if(mode==Mode.Result)return Moment.Defeat;
+        if(snipers.Count>0&&clock<sniperEnd-.3f)return Moment.Snipers;
         if(mode!=Mode.March||great!=null||(wave-1)%style.arrivalEvery!=0)return Moment.None;
         float t=clock-hornAt-style.arrivalTime.x;
         // Whoever comes in or sends a gift is at the wall, and a fight at the gate matters more.
         return t>=0&&t<style.arrivalTime.y&&!Greeted&&AtTheGate(8)==0?Moment.Arrival:Moment.None;
     }
     // The names rest while the castle is far away or lost.
-    bool NamesRest=>moment==Moment.Arrival||moment==Moment.Defeat||moment==Moment.Honour;
-    bool Greeted=>posts.Exists(p=>p.lit>=Lit.Join&&hudNow<p.litEnd-.25f);
+    bool NamesRest=>moment==Moment.Arrival||moment==Moment.Defeat||moment==Moment.Honour||flight!=null;
+    bool Greeted=>posts.Exists(p=>p.lit is Lit.Join or Lit.Gift&&hudNow<p.litEnd-.25f);
     void CutToMain(){shotReady=false;moment=Moment.None;alarmed=false;wasClose=false;glide=1;}
 
     // After the battle camera stands: come back from the close view of a hero without a jump.
     void GlideBack(float seconds){
-        bool close=portraitView||CastHolds||rideLock;
+        bool close=portraitView||CastHolds||rideLock||flight!=null;
         var c=world.camera;var t=c.transform;
-        if(close){wasClose=true;lastEye=t.position;lastView=t.rotation;lastLens=c.fieldOfView;return;}
-        if(wasClose){wasClose=false;glide=ReducedMotion||mode!=Mode.March?1:0;}
+        if(close){wasClose=true;wasFlight=flight!=null;lastEye=t.position;lastView=t.rotation;lastLens=c.fieldOfView;return;}
+        if(wasClose){wasClose=false;glide=ReducedMotion||mode!=Mode.March&&!wasFlight?1:0;}
         if(glide>=1)return;
         glide=MoveTowards(glide,1,seconds/Style.returnTime);
         float u=SmoothStep(0,1,glide);

@@ -263,6 +263,10 @@ public partial class Siege{
         if(mode==Mode.Stand){
             key="stand";style=HudNoteAlarm;
             text=StandText;
+        }else if(mode==Mode.Interval&&snipers.Count>0){
+            // Nothing is written while they aim. During the kill cam the name stands large in its place, see KillCard.
+            if(flight==null&&(sniperAims==0||sniperWho.Length>0)){key="snipers"+sniperKills+sniperWho;text=SniperText;}
+            else hudStripEnd=Min(hudStripEnd,now); // and what still stands there from the wave goes
         }else if(mode==Mode.Interval){
             key="interval";style=danger?HudNoteAlarm:HudNoteInfo;
             text="Sulmi "+(wave+1)+" · "+Legions[wave%Legions.Length].name+" · "+CeilToInt(timer)+" s";
@@ -419,7 +423,7 @@ public partial class Siege{
         if(mode==Mode.Victory&&!paused&&!Honoured)VictoryScreen();
         if(paused||!Honoured&&(mode==Mode.Result||mode==Mode.Victory))Overlay();
         else if(mode==Mode.Ready)Lobby();else if(!Honoured)MatchHud();
-        HonourCard();RemoveCard();LiveNote();
+        HonourCard();KillCard();RemoveCard();LiveNote();
         if(mask)Guide();
         GUI.matrix=save;
     }

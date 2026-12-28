@@ -4,28 +4,26 @@ using System.Collections.Generic;
 using System.IO;
 using static UnityEngine.Mathf;
 
-// Who may stand on the wall, and for how long. A viewer who has been silent for a while gives his place to
-// the next one, and the streamer can remove somebody with a right click on his name.
+// Who may stand on the wall, and for how long. A viewer who has been silent for a minute (Asleep, in Snipers.cs)
+// gives his place to the next one when the wall is full, and the streamer can remove somebody with a right click on his name.
 public partial class Siege {
-    const float silence=300,longSilence=1200,shortSilence=60; // seconds: usually; for givers and the towers; when a gift needs a place
+    const float silence=300; // so long he still counts as here for the last stand
     const int MostGone=1000;
     // Those who gave up their place. Whoever comes back in the same match has his kills again.
     readonly List<Archer> gone=new();
     // How many viewers have been heard of lately. The last stand asks only as much as they can do.
     int Here{get{int n=0;for(int i=1;i<posts.Count;i++)if(!posts[i].simulated&&viewTime-posts[i].seen<=silence)n++;return n;}}
-    Archer Longest(bool gift){
+    Archer Longest(){
         Archer most=null;
-        foreach(var p in posts){
-            if(p==posts[0]||p.simulated||p.walkFor>0)continue;
-            float quiet=viewTime-p.seen,least=p.gave>0||p.star?longSilence:gift?shortSilence:silence;
-            if(quiet>least&&(most==null||p.seen<most.seen))most=p;
-        }
+        foreach(var p in posts)if(Asleep(p)&&(most==null||p.seen<most.seen))most=p;
         return most;
     }
     // The new one stands where the old one stood. The old one keeps what he has done, also what a hero of his still does.
     Archer Replace(Archer old,Archer now){
         now.a=old.a;now.row=old.row;now.place=old.place;now.phase=old.phase;
-        now.draw=-3;now.cool=now.walkFor=0;now.litAt=now.litEnd=-9;now.star=false;now.likes=0;now.seen=viewTime;
+        now.draw=-3;now.cool=now.walkFor=0;
+        if(old.walkFor>0&&old.walkAt>clock){now.walkFor=old.walkFor;now.walkAt=old.walkAt;now.from=old.from;} // for whom a sniper made room
+        now.litAt=now.litEnd=-9;now.star=false;now.likes=0;now.seen=viewTime;
         posts[posts.IndexOf(old)]=now;ranking[ranking.IndexOf(old)]=now;
         asked.Remove(old);tagsReady=false;
         return now;
@@ -47,7 +45,7 @@ public partial class Siege {
     }
     bool Banned(string id)=>id!=null&&removed.Contains(id);
     string Spare(){
-        string free=Array.Find(names,n=>!posts.Exists(p=>string.Equals(p.given,n,StringComparison.OrdinalIgnoreCase)));
+        string free=Array.Find(names,n=>n!=names[0]&&!posts.Exists(p=>string.Equals(p.given,n,StringComparison.OrdinalIgnoreCase)));
         return free??"Mbrojtës";
     }
     void Remove(Archer p){
@@ -64,6 +62,7 @@ public partial class Siege {
         foreach(var d in rides)d.by.Remove(p);
         foreach(var c in calls)c.deed.by.Remove(p);
         if(oilBy==p)oilBy=null;
+        if(sniperWho==p.name)sniperWho="";
         if(best==p.name){best="";Save();}
         presents.RemoveAll(g=>g.name==p.name);
         if(hudNoticeText!=null&&hudNoticeText.Contains(shown)){hudNoticeText="";hudNoticeEnd=-1;}

@@ -60,6 +60,16 @@ public sealed class Direction:ScriptableObject {
     public View defeat=new(){at=new Vector3(.8f,2,0),screen=new Vector2(540,1010),pitch=14,yaw=-5,lens=30,distance=52};
     [Tooltip("When the gate has less than this share left, the camera goes to it once, whatever else it shows.")] [Range(0,1)] public float alarm=.25f;
 
+    [Header("Snipers")]
+    [Tooltip("Off: nobody shoots at the silent viewers.")] public bool useSnipers=true;
+    [Tooltip("Seconds without a message, a like, a follow or a gift after which the snipers may shoot a viewer.")] [Min(5)] public float patience=60;
+    [Tooltip("The same for a viewer who has sent a gift in this match.")] [Min(5)] public float giverPatience=300;
+    [Tooltip("So many are shot in one pause at most.")] [Range(0,3)] public int mostShot=3;
+    [Tooltip("Behind the snipers, with the castle over them.")]
+    public View snipers=new(){at=new Vector3(2,1.2f,-22.5f),screen=new Vector2(560,1060),pitch=11,yaw=-3,lens=30,distance=62};
+    [Tooltip("How often in a match the camera follows the bullet of a sniper to its target. 0 is never.")] [Range(0,10)] public int killCams=2;
+    [Tooltip("At least so many waves between two of them.")] [Min(1)] public int killCamGap=6;
+
     [Header("Shake when the gate is hit")]
     [Tooltip("Sideways, upwards (metres) and roll (degrees), for the hardest blow.")] public Vector3 shake=new(.16f,.12f,.22f);
     [Tooltip("The share that is left with 'reduced motion'.")] [Range(0,1)] public float calmShake=.28f;

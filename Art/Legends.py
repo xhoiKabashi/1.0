@@ -431,7 +431,8 @@ for s in [-1,1]:
         y=-2.12;h=rnd(.182,2.92)
         for f in range(int(h*6)):
             x+=rnd(-.093,.093)
-            tip((x,y,4.923-f*.157),(x+rnd(-.167,.166),y-.063,4.67-f*.157),rnd(.054,.127),random.choice(['3d4624','48502a','292f21','656532']))
+            leaf=(x,y,4.923-f*.157),(x+rnd(-.167,.166),y-.063,4.67-f*.157),rnd(.054,.127),random.choice(['3d4624','48502a','292f21','656532'])
+            if j>=13:tip(*leaf) # none on the gate towers: the two flags hang there
 for group in range(6):
     start('Underbrush'+str(group))
     for j in range(115):

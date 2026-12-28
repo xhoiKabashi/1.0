@@ -18,7 +18,9 @@ public partial class Siege {
 
     // A few lines each frame. While the game is paused they wait; a gift is confirmed once it is in the file, see Keep.cs.
     void ReadLive(){
-        if(liveLine==null||paused)return;
+        if(paused)return;
+        MindTheLine();
+        if(liveLine==null)return;
         for(int i=0;i<20&&liveLine.Next(out var line);i++){
             try{Take(line);}
             catch(Exception e){Debug.LogException(e);}
@@ -38,7 +40,8 @@ public partial class Siege {
         if(p!=null)p.seen=viewTime;
         if(line[0]=="chat"){if(p==null)Join(line[2],line[1]);else Ask(p);}
         else if(line[0]=="follow"){if(Join(line[2],line[1]))Viewer(line[2],line[1]).a.Cheer(1);}
-        else if(line[0]=="like"&&p!=null&&line.Length>3&&int.TryParse(line[3],out int count)){
+        else if(line[0]=="like"&&p==null){if(gone.Exists(o=>o.id==line[1]))Join(line[2],line[1]);} // he gave up his place, or was shot
+        else if(line[0]=="like"&&line.Length>3&&int.TryParse(line[3],out int count)){
             p.likes=Mathf.Min(p.likes+count,2*LikesPerShot);
             if(p.likes>=LikesPerShot){p.likes-=LikesPerShot;Ask(p);}
         }

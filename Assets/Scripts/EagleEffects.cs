@@ -29,6 +29,48 @@ public sealed class EagleEffects {
     public void Shot(Vector3 from,Vector3 to,float time,bool special,bool reduced){
         bolts.Add(new Bolt{muzzle=from,end=to,at=time,size=reduced?.32f:special?1.31f:1});
     }
+    // The red line of a sniper's sight. It lasts for one picture, so whoever aims calls this for each.
+    readonly List<(Vector3 from,Vector3 to,float strength)> lasers=new(4);
+    static readonly Color red=new(1,.10f,.06f),rose=new(1,.62f,.52f);
+    public void Laser(Vector3 from,Vector3 to,float strength)=>lasers.Add((from,to,strength));
+    // The air behind a bullet, also for one picture.
+    static readonly Color mist=new(.93f,.96f,1);
+    readonly List<(Vector3 a,Vector3 b,float wa,float wb,float fa,float fb)> streaks=new(8);
+    readonly List<(Vector3 at,Vector3 way,float radius,float strength)> rings=new(8);
+    public void Streak(Vector3 a,Vector3 b,float wideA,float wideB,float strongA,float strongB)=>streaks.Add((a,b,wideA,wideB,strongA,strongB));
+    public void Ring(Vector3 at,Vector3 way,float radius,float strength)=>rings.Add((at,way,radius,strength));
+    void Air(Camera camera){
+        foreach(var s in streaks){
+            var n=Vector3.Cross(camera.transform.forward,s.b-s.a).normalized;
+            Vertex(s.a-n*s.wa,mist,0);Vertex(s.a,mist,s.fa);Vertex(s.b-n*s.wb,mist,0);Vertex(s.b,mist,s.fb);Strip();
+            Vertex(s.a,mist,s.fa);Vertex(s.a+n*s.wa,mist,0);Vertex(s.b,mist,s.fb);Vertex(s.b+n*s.wb,mist,0);Strip();
+        }
+        foreach(var r in rings){
+            var side=Vector3.Cross(Vector3.up,r.way).normalized;var up=Vector3.Cross(r.way,side);
+            for(int i=0;i<28;i++){
+                Vector3 At(int k,float size){float a=k*2*PI/28;return r.at+(side*Cos(a)+up*Sin(a))*size;}
+                Vertex(At(i,r.radius*.72f),mist,0);Vertex(At(i,r.radius),mist,r.strength);Vertex(At(i+1,r.radius*.72f),mist,0);Vertex(At(i+1,r.radius),mist,r.strength);Strip();
+            }
+        }
+        streaks.Clear();rings.Clear();
+    }
+    void Lasers(Camera camera){
+        foreach(var (from,to,strength) in lasers){
+            var n=Vector3.Cross(camera.transform.forward,to-from).normalized;
+            for(int k=0;k<2;k++){
+                float w=k==0?.105f:.035f;var c=k==0?red:rose;float a=(k==0?.60f:1)*strength;
+                Vertex(from-n*w,c,a*.7f);Vertex(from+n*w,c,a*.7f);Vertex(to-n*w,c,a);Vertex(to+n*w,c,a);Strip();
+            }
+            // The point where it rests.
+            var spot=to-camera.transform.forward*.9f;
+            for(int i=0;i<8;i++){
+                float a=i*PI/4,b=a+PI/4;
+                Vector3 At(float x)=>spot+(camera.transform.right*Cos(x)+camera.transform.up*Sin(x))*.26f;
+                Vertex(spot,rose,strength);Vertex(At(a),red,.5f*strength);Vertex(spot,rose,strength);Vertex(At(b),red,.5f*strength);Strip();
+            }
+        }
+        lasers.Clear();
+    }
     void Tracers(Camera camera,float clock){
         foreach(var b in bolts){
             float t=Clamp01((clock-b.at)/.129f);
@@ -252,7 +294,7 @@ public sealed class EagleEffects {
         }
     }
     public void Draw(float clock,Camera camera,int stage,float u,Vector3 center){
-        if(!visible&&shells.Count==0&&bolts.Count==0&&trail.Count==0&&waves.Count==0&&arcs.Count==0&&cuts.Count==0&&cracks.Count==0&&stage!=3)return;
+        if(!visible&&shells.Count==0&&bolts.Count==0&&trail.Count==0&&waves.Count==0&&arcs.Count==0&&cuts.Count==0&&cracks.Count==0&&lasers.Count==0&&streaks.Count==0&&rings.Count==0&&stage!=3)return;
         while(trail.Count>0&&clock-trail[0].time>trailLife)trail.RemoveAt(0);
         while(arcs.Count>0&&clock-arcs[0].time>arcLife)arcs.RemoveAt(0);
         while(cuts.Count>0&&clock-cuts[0].time>cutLife)cuts.RemoveAt(0);
@@ -260,7 +302,7 @@ public sealed class EagleEffects {
         while(waves.Count>0&&clock-waves[0].time>.41f)waves.RemoveAt(0);
         vertices.Clear();triangles.Clear();tint.Clear();
         while(bolts.Count>0&&clock-bolts[0].at>.129f)bolts.RemoveAt(0);
-        Tracers(camera,clock);Brass(camera,clock);
+        Tracers(camera,clock);Brass(camera,clock);Lasers(camera);Air(camera);
         if(stage==3)Wings(center,camera,u);
         Cracks(clock);Crescents(clock);Wake(clock);Strikes(camera,clock);
         foreach(var w in waves){

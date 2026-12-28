@@ -416,6 +416,8 @@ public class Actor {
     public bool Jointed=>man!=null;
     // A landing or a duck behind cover, legs drawn up in the air, and a change of magazine.
     public void Brace(float crouch,float tuck,float reload){if(man==null)return;man.crouch=crouch;man.tuck=tuck;man.reload=reload;}
+    // A sniper: on one knee, and how far up he aims, in degrees.
+    public void Kneel(float kneel,float raise){if(man==null)return;man.kneel=kneel;man.raise=raise;}
     public Vector3 Chest=>man!=null?man.Chest:root.position+Vector3.up;
     public void Die(Fall kind,float age,float dt,bool mirror,float time)=>man.Die(kind,age,dt,mirror,time);
     // The five stiff parts of the older figures at least let go: arms fly up, legs trail.

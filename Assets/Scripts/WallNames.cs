@@ -36,7 +36,7 @@ public partial class Siege {
     }
     void Post(Archer p,int place){
         int row=place/10,col=place%10;p.place=place;p.row=row;
-        p.walkFor=0;
+        p.walkFor=0;p.a.root.gameObject.SetActive(true);
         p.a.root.position=Frame.Slot(row,col);
         p.a.root.rotation=Quaternion.Euler(0,180+(Frame.Columns[row][col]-540)*.048f+12*Sin(place*2.87f),0);
         tagsReady=false;
@@ -91,7 +91,8 @@ public partial class Siege {
         foreach(var p in posts){
             if(p.walkFor<=0)continue;
             var to=Frame.Slot(p.row,p.place%10);float u=(clock-p.walkAt)/p.walkFor;
-            if(u>=1){Post(p,p.place);p.a.Cheer(.8f);continue;}
+            if(u<0)continue;
+            if(u>=1){if(!p.a.root.gameObject.activeSelf)Puff(to,Vector3.up*.6f,1.4f);Post(p,p.place);p.a.Cheer(.8f);continue;}
             var root=p.a.root;var was=root.position;
             var at=Vector3.Lerp(p.from,to,u);float all=Vector3.Distance(p.from,to);
             float floor=Floor(at.z);
@@ -107,8 +108,8 @@ public partial class Siege {
     }
 
     // ---- A name that grows for a few seconds ---------------------------------------------------------
-    enum Lit{Shot,Tower,Join,Gift}
-    static readonly (float size,float time)[] shine={(1.35f,1.3f),(1.6f,2.6f),(1.75f,3.2f),(1.95f,4)};
+    enum Lit{Shot,Tower,Join,Gift,Aimed}
+    static readonly (float size,float time)[] shine={(1.35f,1.3f),(1.6f,2.6f),(1.75f,3.2f),(1.95f,4),(1,9)};
     const int MostLit=3;
     // At most three names are big at the same time. A shot waits its turn; the rest push the oldest
     // or least important one out.
@@ -131,7 +132,7 @@ public partial class Siege {
         p.lit=why;p.litSize=shine[(int)why].size;p.litEnd=hudNow+shine[(int)why].time;
     }
     float Swell(Archer p){
-        if(hudNow>=p.litEnd)return 1;
+        if(hudNow>=p.litEnd||p.lit==Lit.Aimed)return 1;
         float grow=SmoothStep(0,1,(hudNow-p.litAt)/.16f),fade=SmoothStep(0,1,(p.litEnd-hudNow)/.25f);
         float pop=ReducedMotion?0:.12f*Sin(PI*Clamp01((hudNow-p.litAt)/.34f));
         return 1+(p.litSize-1+pop)*Min(grow,fade);
@@ -140,12 +141,12 @@ public partial class Siege {
     // Join returns false when every place is taken. Two people on TikTok may carry the same name,
     // so whoever comes from there is known by his id.
     Archer Viewer(string name,string id=null)=>posts.Find(p=>id!=null?p.id==id:string.Equals(p.name,name,System.StringComparison.OrdinalIgnoreCase));
-    public bool Join(string name,string id=null,bool gift=false){
+    public bool Join(string name,string id=null){
         if(Banned(id))return false;
         var p=Viewer(name,id);
         if(p==null){
-            if(Enlist(name))p=posts[^1];
-            else if((p=MakeRoom(name,id,gift))==null){if(id==null)HudNotice("Kështjella është plot",true,2);return false;}
+            if(Enlist(name)){p=posts[^1];if(id!=null&&gone.Exists(o=>o.id==id))p=Replace(p,Guest(name,id));} // with his kills, if he was here before
+            else if((p=MakeRoom(name,id))==null){if(id==null)HudNotice("Kështjella është plot",true,2);return false;}
             p.id=id;p.likes=0;
             p.a.Rifle(tier>=11);p.a.Cheer(1);
         }
@@ -154,11 +155,11 @@ public partial class Siege {
     }
     // The wall is full: the simulated defender who did least gives his place to the viewer, then the
     // viewer who has been silent for longest.
-    Archer MakeRoom(string name,string id,bool gift){
+    Archer MakeRoom(string name,string id){
         Archer least=null;
-        foreach(var p in posts)if(p.simulated&&!p.star&&p.walkFor<=0&&(least==null||p.kills<least.kills))least=p;
+        foreach(var p in posts)if(p.simulated&&!p.star&&(p.walkFor<=0||p.walkAt>clock)&&(least==null||p.kills<least.kills))least=p;
         if(least==null){
-            if((least=Longest(gift))==null)return null;
+            if((least=Longest())==null)return null;
             Leave(least);
         }
         return Replace(least,Guest(name,id));
@@ -175,10 +176,10 @@ public partial class Siege {
         if(mode==Mode.Ready||mode==Mode.Result||mode==Mode.Victory){
             int i=early.FindIndex(g=>g.id==id&&(id!=null||string.Equals(g.name,name,System.StringComparison.OrdinalIgnoreCase)));
             if(i<0)early.Add((name,worth,id));else early[i]=(early[i].name,early[i].worth+worth,id);
-            if(Join(name,id,true)){var who=Viewer(name,id);who.a.Cheer(1);Light(who,Lit.Gift);}
+            if(Join(name,id)){var who=Viewer(name,id);who.a.Cheer(1);Light(who,Lit.Gift);}
             return;
         }
-        if(Viewer(name,id)==null&&!Join(name,id,true)){if(mode==Mode.Stand)Hold(1+worth/100,null);Thank(name,worth);Award(worth);return;}
+        if(Viewer(name,id)==null&&!Join(name,id)){if(mode==Mode.Stand)Hold(1+worth/100,null);Thank(name,worth);Award(worth);return;}
         var p=Viewer(name,id);p.simulated=false;p.seen=viewTime;p.gave+=worth;
         if(mode==Mode.Stand)Hold(1+worth/100,p);
         p.credit+=worth;if(p.first==int.MaxValue)p.first=serial++;Sort();
@@ -286,7 +287,7 @@ public partial class Siege {
                 Spread(inside);order.AddRange(inside);
             }
             // Yours first, then the towers, then the front rows.
-            int Rank(Tag t)=>t.owner==posts[0]?0:t.owner.star?1:Frame.Rows.Length+1-t.owner.row;
+            int Rank(Tag t)=>Aimed(t.owner)?-1:t.owner==posts[0]?0:t.owner.star?1:Frame.Rows.Length+1-t.owner.row;
             for(int i=1;i<order.Count;i++){
                 var t=order[i];int j=i;
                 for(;j>0&&Rank(order[j-1])>Rank(t);j--)order[j]=order[j-1];
@@ -294,7 +295,7 @@ public partial class Siege {
             }
             for(int i=0;i<order.Count;i++){
                 var t=order[i];
-                t.shown=t.box.yMin>=clear.yMin&&t.box.yMax<=clear.yMax&&Abs(t.box.center.x-t.want)<=MostSlide&&!Covered(t.box);
+                t.shown=t.box.yMin>=clear.yMin&&t.box.yMax<=clear.yMax&&Abs(t.box.center.x-t.want)<=MostSlide&&!Covered(t.box)||Aimed(t.owner)&&t.box.xMin>=clear.xMin&&t.box.xMax<=clear.xMax;
                 for(int j=0;j<i&&t.shown;j++)t.shown=!order[j].shown||!order[j].box.Overlaps(t.box);
             }
             if(still&&hudNow-tagsAt>1)foreach(var t in order)t.alpha=t.shown?1:0;
@@ -309,6 +310,7 @@ public partial class Siege {
         big.Clear();
         foreach(var row in tags)foreach(var t in row)if(t.alpha>.01f&&Swell(t.owner)>1.01f)big.Add((t,Swollen(t)));
         for(int row=0;row<Frame.Rows.Length;row++)foreach(var t in tags[row]){
+            if(t.owner.simulated&&t.owner.walkAt>clock&&t.owner.walkFor>0)continue; // he is not there yet
             float alpha=t.alpha;
             // The small ones step back where a big one lies over them.
             foreach(var (other,box) in big)if(other==t)alpha=0;else if(box.Overlaps(t.box))alpha*=.30f;
@@ -347,6 +349,8 @@ public partial class Siege {
         float room=(own?CrestRoom:star?StarRoom:0)*k;
         GUI.Label(new Rect(box.x+room,box.y-1.5f*k,box.width-room,box.height),text,tagStyle);
         if(star)Fill(box.x+4*k,box.center.y-8.5f*k,17*k,17*k,new Color(1,1,1,alpha),starBadge);
+        // Silent for too long, or a sniper aims at him already: only a small sight, no red plate.
+        if(!loud&&(Marked(t.owner)||Aimed(t.owner)))Fill(box.xMax-11,box.y-11,22,22,new Color(1,1,1,alpha),aimBadge);
         // It swells for a moment with every order you give.
         if(own&&alpha>.5f)Crest(portrait,box.x+17*k,box.center.y,(20+Max(0,.3f-clock+lastOrder)*16)*k,true);
     }
