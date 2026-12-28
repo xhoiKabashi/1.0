@@ -49,6 +49,12 @@ public abstract class SkinnedRig {
         }
     }
     void Wear(bool full){skin.sharedMesh=full?model.mesh:model.crowd;skin.sharedMaterial=model.Dressed(full,look);}
+    // For his eyes only, without a material of his own: a blow, and how much of him has turned to dust (Hero.shader).
+    uint marked;
+    public void Mark(float blow,float gone){
+        uint now=(uint)RoundToInt(Clamp01(blow)*255)|(uint)RoundToInt(Clamp01(gone)*255)<<8;
+        if(now!=marked)skin.SetShaderUserValue(marked=now);
+    }
     // The full body from about 170 pixels in a picture 1920 high; the gap keeps it from switching to and fro.
     protected void Detail(){
         if(!model.crowd||!lens)return;
