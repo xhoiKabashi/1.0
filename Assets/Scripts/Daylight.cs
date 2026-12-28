@@ -26,6 +26,7 @@ public sealed partial class Valley {
         hour=next;before=now;after=Style.Of(next);turnTime=Max(.01f,seconds);turning=seconds>0?0:1;
         if(seconds<=0){now=after;Shine(now);}
     }
+    public bool Damp=>now.wet>.2f||now.snow>.2f;
     // The portrait room has its own light.
     void Relight(bool plain)=>Shine(plain?Direction.Plain:now,plain?1:Style.castEdge);
     void Shine(Direction.Look k)=>Shine(k,Style.castEdge);
@@ -46,6 +47,7 @@ public sealed partial class Valley {
         Shader.SetGlobalVector("_Haze",new Vector4(style.haze.x,style.haze.y,style.hazeStrength,1));
         Shader.SetGlobalVector("_HazeTint",new Vector4(style.hazeColour.r,style.hazeColour.g,style.hazeColour.b,1));
         Shader.SetGlobalVector("_Fore",new Vector4(-style.foregroundReach.x,-style.foregroundReach.y,style.foreground,1));
+        Shader.SetGlobalVector("_Craft",new Vector4(style.relief,style.weathering,0,1));
         if(tint!=null){tint.postExposure.Override(k.exposure);tint.contrast.Override(k.contrast);tint.saturation.Override(k.saturation);warmth.temperature.Override(k.warmth);}
         if(paneLight)paneLight.color=new Color(1,1,1,Clamp01(k.lamps*1.5f-.15f));
         if(!sunlight)sunlight=RenderSettings.sun;

@@ -8,6 +8,7 @@ Shader "Kruje/Hero"{
   _Dress("Colour of the army for red cloth, strength",Vector)=(0,0,0,0)
   _Cloth("Cloth: depth, richness of colour",Vector)=(0,0,0,0)
   _Edge("Light edge: strength, falloff",Vector)=(1,3,0,0)
+  _Wear("Lightness, warmth, shine, dust",Vector)=(0,0,0,0)
   _Soldier("Dissolves at the lens",Float)=0
  }
  SubShader{
@@ -15,7 +16,7 @@ Shader "Kruje/Hero"{
  HLSLINCLUDE
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  CBUFFER_START(UnityPerMaterial)
- float _Relief;float4 _Leaf,_Edge,_Cloth,_Dress;float _Soldier;
+ float _Relief;float4 _Leaf,_Edge,_Cloth,_Dress,_Wear;float _Soldier;
  CBUFFER_END
  #include "LensVeil.hlsl"
  #include "Daylight.hlsl"
@@ -73,6 +74,10 @@ Shader "Kruje/Hero"{
     float3 dyed=saturate(grey+(albedo-grey)*(1+_Cloth.y));
     dyed*=1-_Cloth.x*(1-max(dyed.r,max(dyed.g,dyed.b)));
     albedo=lerp(albedo,dyed,1-metal);
+    // His own set of clothes: a little lighter or darker, warmer or cooler, and with more or less dust.
+    albedo*=(1+_Wear.x*(1-.5*metal))*(1+_Wear.y*float3(1,0,-1));
+    albedo=lerp(albedo,float3(.56,.47,.36),_Wear.w*(1-.6*metal)*(.35+.65*saturate(1-ao))*.7);
+    gloss=saturate(gloss*(1+_Wear.z));
     float3 v=GetWorldSpaceNormalizeViewDir(p);
     // Skirts stretched between running legs turn further than their bones: trust the surface there.
     if(_Soldier>.5){

@@ -252,7 +252,7 @@ public partial class Siege {
             if(still&&hudNow-tagsAt>1)foreach(var t in order)t.alpha=t.shown?1:0;
         }
         float step=Clamp(hudNow-tagsAt,0,.1f)*5;tagsAt=hudNow;
-        foreach(var line in tags)foreach(var t in line)t.alpha=MoveTowards(t.alpha,t.shown?1:0,step);
+        foreach(var line in tags)foreach(var t in line)t.alpha=MoveTowards(t.alpha,t.shown&&!NamesRest?1:0,step);
     }
     void WallNames(){
         if(Event.current.type!=EventType.Repaint)return;

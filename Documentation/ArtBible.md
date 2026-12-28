@@ -101,12 +101,12 @@ no blood: hits throw dust or sparks. No depth of field and no miniature look in 
 
 ### 2.2 Two grades
 
-`ArtDirection.Grade()` builds a global volume (priority 64, post-processing on, FXAA on camera):
+`ArtDirection.Grade()` builds a global volume (priority 64, post-processing on):
 
 | Setting | Battle | Portrait (F10) |
 |---|---|---|
 | Tonemapping | Neutral | Neutral |
-| Post exposure / contrast / saturation | by the hour, day +0.38 / 9 / +9 | +0.10 / 10 / −2 |
+| Post exposure / contrast / saturation | by the hour, day +0.46 / 9 / +9 | +0.10 / 10 / −2 |
 | White balance temperature / tint | by the hour, day +7 / −2 | +4 / −2 |
 | Film grain / response | 0.03 / 0.70 | 0.09 / 0.70 |
 | Vignette intensity / smoothness / colour | 0.07 / 0.42 / `#090C0F` | 0.12 / 0.42 / `#090C0F` |
@@ -147,19 +147,38 @@ feature (§2.4); motion blur is not in the tree.
   frames. Fix the backdrop/camera bounds; do not mask the seam with bloom or blur.
 - **SSAO is part of the shadows:** it grounds wall courses, figures and the gate under the warm
   sun. Tune it on the PC renderer feature (§2.4), not by painting darker pigments or raising
-  vignette. The soft-daylight pass reduced it to intensity 0.46 so crevices still read without
-  re-introducing the hard contrast. Keep SSAO off on any non-PC/mobile quality where it would cost too much.
+  vignette. It must run *after opaque* from the plain depth: the game's shaders have no DepthNormals pass and do not
+  read the occlusion texture, so with the old settings (source Depth Normals, before opaque) it cost time and drew nothing. Keep SSAO off on any non-PC/mobile quality where it would cost too much.
+
+### 2.3b Surfaces — 2026-12-28
+
+`Enamel.shader` gives stone and earth their relief; `relief`, `weathering` and `stoneVariety` in the Direction asset set how much.
+
+- **Stone.** `Quarried()` in `ArtDirection.cs` turns the small colour difference between two stones (Art/Castle.py) into a
+  visible one: lighter or darker, warmer or cooler. The shader adds a hewn face (two octaves of noise with their slope),
+  rain marks on upright faces, dirt in the joints and at the foot. The courtyard and terraces get less than half of it, because
+  sixty-seven names stand before them.
+- **Road and lawn.** Trodden lumps, grit and small stones on the road; soft hills on the lawn. The mean brightness of the
+  road must stay where it is: soldiers stand out against a pale road.
+- **Mud track.** `Track.cs` turns the cobbled road of `Art/Road.py` into pale dry mud when the game starts: the setts sink, the
+  earth rises to where they lay and tufts grow over the kerb. `uv.y` of the hillside is where the grass begins, and it switches
+  `mud()` on in `Enamel.shader`. Colours: `_MudLow`, `_MudHigh` in `ArtDirection.cs`. Compared in the preview tool with all six armies by day,
+  at sunset, at night and in rain, enemies stood out about 3% more than on the cobbles, on a calmer ground; on dark mud about 17% less, so keep it
+  pale. `mudTrack` in the Direction asset brings the cobbles back.
+- **Relief in the shade.** Most walls stand in shade, where the sun draws nothing. The ambient light therefore leans a little to the right.
+- **No noise smaller than a pixel.** Every fine layer fades with the size of a pixel in the world.
+- **Soldiers.** `HeroModel.Dressed` has five sets of clothes for each model: lightness, warmth, shine and dust. Commanders and the UÇK keep the plain one.
 
 ### 2.4 Renderer and post stack (PC quality)
 
 The project runs the **PC** quality level (`QualitySettings`: `m_CurrentQuality: 1`; Mobile is 0),
 which uses [PC_RPAsset.asset](../Assets/Settings/PC_RPAsset.asset) with
 [PC_Renderer.asset](../Assets/Settings/PC_Renderer.asset) as its default renderer. The renderer
-carries one active feature, `ScreenSpaceAmbientOcclusion` (Intensity 0.46, DirectLightingStrength
-0.26, Radius 0.36, Samples 1, Falloff 100, Downsample off, AfterOpaque off, AOMethod 0, Source 1).
+carries one active feature, `ScreenSpaceAmbientOcclusion` (Intensity 0.40, Radius 0.5,
+Samples 1, Falloff 240, Downsample off, AfterOpaque on, AOMethod 0, Source 0 = Depth).
 Pipeline: HDR, MSAA 4, depth and opaque textures required, main light shadow map 4096, soft
 shadows, shadow distance 170, 4 additional lights per object with a 2048 shadow map. In `Dress()`
-the camera gets post-processing on and FXAA (`FastApproximateAntialiasing`); the global volume is
+the camera gets post-processing on and no second edge filter, because MSAA already smooths the edges; the global volume is
 priority 64. Vignette, film grain, white balance, SMH, bloom and Neutral tonemapping are per-grade (§2.2); portrait DoF is
 Bokeh-only and off elsewhere. Motion blur, filmic DOF on the battle camera and any custom post
 passes are not present.
@@ -392,7 +411,6 @@ rim (`_BumpScale` .78 rusty else 1.05; `_Smoothness` .58 rusty, .17 wall, .11 pl
 | `weathered_brown_planks` | 1.94 m | ~528 px/m | .62 | Supply yard / rail fences |
 | `weathered_brown_planks` | 2.0 m | ~512 px/m | .57 | Gate door leaves |
 | `rock_face` | 2.87 m | ~357 px/m | .72 | Limestone outcrops |
-| `rocky_trail` | 16 m | ~64 px/m | .27 | Runtime `Highlands()` far backdrop, surface 5 (XY + .38·z shear, light 1.03) |
 | `rusty_metal_02` | 0.68 m | ~1506 px/m | .29/.44 by cloth; `.084/.175` chased hero; `.084/.214` keyed company | Costume overlay on bodies, limbs, mounts, standard (projection `/0.68`) |
 | `sky` | 2K crop (~703×734 px) | n/a | 1 | Far-plane quad, UV crop u .361–.704, v .036–.753; no relief pass |
 
@@ -405,10 +423,10 @@ Box projection uses the dominant normal axis in `Weathering.Projection`; ground 
   these ranges; if a replacement is 2K, halve its tile or accept the doubled density and re-check
   the overlay alpha.
 - **Resolution.** 1K is the working resolution for environment scans; the single panorama is 2K.
-  Do not move to 4K for a 720×1280 / 1080×1920 target. The whole diffuse set is 9 JPGs = 5.81 MB
-  on disk (8×1K + 2K sky).
-- **No unused maps.** `rocky_trail.jpg` was shipped and credited but unsampled until the current
-  backdrop pass; `rocky_terrain_03` appears only in the ground colour-preservation branch and has
+  Do not move to 4K for a 720×1280 / 1080×1920 target. The whole diffuse set is 8 JPGs = 4.8 MB
+  on disk (7×1K + 2K sky).
+- **No unused maps.** `rocky_trail.jpg` left with the scan over the highlands: the peaks melt into the sky and the
+  scan stayed as pale streaks. `rocky_terrain_03` appears only in the ground colour-preservation branch and has
   no file. Keep the set and [Art/Credits.md](../Art/Credits.md) truthful when usage changes.
 - **Overlay discipline.** Keep overlays low-alpha (0.27–0.77 environment, 0.084–0.44 character) and
   transparent above the sunlit base pass. The lit `Scan` pass samples shadows and adds normal/spec
@@ -720,7 +738,7 @@ needs an entry there with a redistribution-compatible licence before merge.
 
 | Asset | Location | Source / licence |
 |---|---|---|
-| Photographic scans (8×1K + sky 2K) | [Assets/StreamingAssets/Materials](../Assets/StreamingAssets/Materials) | Poly Haven, **CC0**: `castle_wall_slates`, `forest_ground_04`, `rock_face`, `rocky_terrain_02`, `rocky_trail`, `rough_plaster_broken`, `rusty_metal_02`, `weathered_brown_planks`, `kloofendal_48d_partly_cloudy_puresky` (sky). `Art/clouds.hdr` is the 2K panorama; `Art/Sky.py` tone-maps it to `sky.jpg`. |
+| Photographic scans (7×1K + sky 2K) | [Assets/StreamingAssets/Materials](../Assets/StreamingAssets/Materials) | Poly Haven, **CC0**: `castle_wall_slates`, `forest_ground_04`, `rock_face`, `rocky_terrain_02`, `rough_plaster_broken`, `rusty_metal_02`, `weathered_brown_planks`, `kloofendal_48d_partly_cloudy_puresky` (sky). `Art/clouds.hdr` is the 2K panorama; `Art/Sky.py` tone-maps it to `sky.jpg`. |
 | District geometry | [Art/District.py](../Art/District.py), [Road.py](../Art/Road.py), [Landscape.py](../Art/Landscape.py), `District.blend`, `ExportDistrict.py` → [Assets/District.fort](../Assets/District.fort) | Project-owned procedural geometry: pass, hillside, terraces, gate, bastions, town, keep, outcrops, fences, supply yard, banners, ridges. |
 | Army, hero, standard, flora | [Art/Legends.py](../Art/Legends.py), [Art/Eagle.py](../Art/Eagle.py), [Art/Portrait.py](../Art/Portrait.py) → `Legends.blend` → `Assets/Resources/Legends.bytes` | Project-owned procedural geometry. `Legends.py` builds army, standard and flora; before export it execs `Eagle.py`, which execs `Portrait.py` to build Skënderbeu's armour, cape, face, beard, mail and helmet. Neither is a standalone export. Regenerating overwrites hand edits. |
 | The banners of the armies and the drones | [Art/Armies.py](../Art/Armies.py), with [Art/Figure.py](../Art/Figure.py) and [Art/Library.py](../Art/Library.py) → `Armies.blend` → `Assets/Resources/Armies.bytes` | Project-owned procedural geometry, no party symbols or national flags; the drones follow a model sheet supplied by the project owner |
@@ -748,7 +766,7 @@ generator, re-export, and keep the `.blend`/`.bytes`/`.fort` outputs in sync (`L
 `Legends.bytes`, `Cavalry.py` → `Lancers.bytes`, `Foundry.py` → `Foundry.bytes`,
 `ExportDistrict.py` → `District.fort`, `Sky.py` → `sky.jpg`). Hero reference images are references
 only; do not project or trace them as textures. Keep credits truthful when usage changes (for
-example `rocky_trail.jpg` moving from unused to the far highlands).
+example `rocky_trail.jpg` leaving the project with the scan over the highlands).
 
 ---
 

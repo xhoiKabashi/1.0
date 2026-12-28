@@ -57,6 +57,28 @@ public partial class Siege {
         (new(-8.6f,5.8f,-1.1f),1.6f),(new(10.4f,5.8f,-1.1f),1.6f),(new(-8.3f,9.7f,18.3f),2.1f),(new(3.4f,5.2f,.2f),1.1f),(new(7.4f,9.7f,18.2f),2.1f),
         (new(-12.2f,7.0f,.2f),1.5f),(new(12.9f,7.0f,.2f),1.5f),(new(8.6f,19.4f,21.5f),2.4f)};
     readonly float[] burning=new float[8];
+    // The gate gives way: the doors burst open, and stone dust rolls out over the bridge.
+    float brokeAt=-99;
+    void BreakGate(){
+        brokeAt=clock;impactShake=1;arrows.Clear();quiver?.Clear();
+        var gate=Frame.At(570,1221);
+        for(int i=0;i<3;i++)Scatter(gate+new Vector3((i-1)*1.3f,1.2f+.5f*(i%2),-.3f));
+        for(int j=0;j<26;j++)Puff(gate+new Vector3(((j*7)%13-6)*.36f,.3f+.28f*(j%7),-.4f),new Vector3(Sin(j*2.4f)*2.4f,.5f+.9f*(j%3),-2.6f-Cos(j*1.7f)),2.6f+.5f*(j%4));
+    }
+    void FallTick(){
+        float t=clock-brokeAt;
+        // They swing past the stop and come back a little.
+        world.Gate(t<.32f?t*t/.1024f:1-.10f*Exp(-5*(t-.32f))*Abs(Sin(9*(t-.32f))));
+        if(Floor(t*5)>Floor((t-dt)*5)&&t<4){
+            int j=(int)(t*5);
+            Puff(Frame.At(570,1221)+new Vector3(Sin(j*2.4f)*1.8f,.3f,-.6f),new Vector3(Sin(j*1.7f)*1.2f,.9f,-1.3f),3);
+        }
+        // The drones fly on over the castle.
+        foreach(var e in army)if(e.air)e.a.root.position+=(new Vector3(0,.32f,1)*(7*dt+4*dt*t));
+        // The army cheers, one man after the other.
+        foreach(var e in army)if(!e.air&&Floor((t-dt+e.number*.13f)/1.3f)<Floor((t+e.number*.13f)/1.3f))e.a.Cheer(1);
+        if(dust.particleCount>0)dust.Simulate(dt,false,false,false);
+    }
     void Burn(float seconds){
         float life=(float)hp/Max(1,maxHp);
         int n=mode==Mode.Result?fires.Length:mode==Mode.Ready||mode==Mode.Victory?0:life<=.25f?5:life<=.5f?2:0;

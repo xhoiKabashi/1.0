@@ -46,6 +46,20 @@ public sealed class Direction:ScriptableObject {
     [Tooltip("Seconds of the way back from a hero to the battle.")] [Min(.1f)] public float returnTime=1.1f;
     [Tooltip("How much nearer the close view creeps while it lasts. 0.06 is six percent.")] [Range(0,.2f)] public float push=.06f;
 
+    [Header("Moments")]
+    [Tooltip("Off: no camera of its own for a new army, a gate in danger, a victory and a defeat.")] public bool useMoments=true;
+    [Tooltip("Behind the army that comes up the road, with the castle over it.")]
+    public View arrival=new(){at=new Vector3(5.6f,1.2f,-30),screen=new Vector2(560,1240),pitch=13,yaw=-9,lens=34,distance=30};
+    [Tooltip("The first army has it, and then every so many waves.")] [Min(1)] public int arrivalEvery=3;
+    [Tooltip("Seconds after the horn before the camera goes there, and how long it stays.")] public Vector2 arrivalTime=new(1.4f,5.6f);
+    [Tooltip("Seconds of the way to one of these views and back.")] [Min(.1f)] public float momentMove=2.2f;
+    [Tooltip("Where the camera goes while the fireworks burn: up and back, for more sky.")]
+    public View victory=new(){at=new Vector3(.8f,0,0),screen=new Vector2(540,1310),pitch=17,yaw=5,lens=26,distance=122};
+    [Tooltip("Seconds of the way there.")] [Min(.1f)] public float victoryTime=9;
+    [Tooltip("The broken gate, when the castle has fallen.")]
+    public View defeat=new(){at=new Vector3(.8f,2,0),screen=new Vector2(540,1010),pitch=14,yaw=-5,lens=30,distance=52};
+    [Tooltip("When the gate has less than this share left, the camera goes to it once, whatever else it shows.")] [Range(0,1)] public float alarm=.25f;
+
     [Header("Shake when the gate is hit")]
     [Tooltip("Sideways, upwards (metres) and roll (degrees), for the hardest blow.")] public Vector3 shake=new(.16f,.12f,.22f);
     [Tooltip("The share that is left with 'reduced motion'.")] [Range(0,1)] public float calmShake=.28f;
@@ -76,7 +90,7 @@ public sealed class Direction:ScriptableObject {
     // A soldier has to stand out on a phone at every hour, so even the night is a bright, blue one.
     [Header("Light of every hour")]
     public Look[] hours={
-        new(){hour=Hour.Day,sun=new(-1,.66f,-.42f),light=new(1.85f,1.42f,.9f),sky=new(.88f,.93f,1.06f),clouds=new(1,.93f,.82f),skyTop=new(.1f,.38f,.7f),skyLow=new(.86f,.93f,.95f),wind=.6f,exposure=.38f,contrast=9,saturation=9,warmth=7},
+        new(){hour=Hour.Day,sun=new(-1,.66f,-.42f),light=new(2.05f,1.55f,.95f),sky=new(.72f,.80f,1.0f),clouds=new(1,.93f,.82f),skyTop=new(.1f,.38f,.7f),skyLow=new(.86f,.93f,.95f),wind=.6f,exposure=.46f,contrast=9,saturation=9,warmth=7},
         new(){hour=Hour.Sunset,sun=new(-1,.40f,-.46f),light=new(2.25f,1.16f,.5f),sky=new(.74f,.74f,.98f),clouds=new(1,.72f,.54f),skyTop=new(.3f,.27f,.52f),skyLow=new(1,.56f,.3f),lamps=.45f,wind=.4f,exposure=.42f,contrast=10,saturation=10,warmth=10},
         new(){hour=Hour.Night,sun=new(-.45f,1,-.62f),light=new(.52f,.68f,1.1f),sky=new(.36f,.47f,.78f),clouds=new(.17f,.22f,.38f),skyTop=new(.03f,.06f,.19f),skyLow=new(.2f,.3f,.55f),lamps=1,wind=.35f,exposure=.6f,contrast=12,saturation=6,warmth=-4},
         new(){hour=Hour.Morning,sun=new(1,.56f,-.36f),light=new(1.5f,1.12f,.86f),sky=new(.9f,.9f,1.02f),clouds=new(1,.88f,.82f),skyTop=new(.36f,.52f,.78f),skyLow=new(1,.8f,.7f),lamps=.12f,wind=.3f,exposure=.42f,contrast=10,saturation=4,warmth=3},
@@ -100,6 +114,12 @@ public sealed class Direction:ScriptableObject {
     [ColorUsage(false)] public Color hazeColour=new(.66f,.76f,.86f);
     [Tooltip("How much darker the ground nearest to the camera is, and where that begins and ends, in metres before the gate.")] [Range(0,.6f)] public float foreground=.18f;
     public Vector2 foregroundReach=new(16,40);
+
+    [Header("Surfaces")]
+    [Tooltip("How rough hewn stone, the road and the lawn look in the light. 0 is smooth.")] [Range(0,2)] public float relief=1;
+    [Tooltip("Rain marks on the walls, dirt in the joints and at the foot, gravel on the road.")] [Range(0,2)] public float weathering=1;
+    [Tooltip("How much the stones of the castle differ from each other. Read when the game starts.")] [Range(0,1)] public float stoneVariety=.8f;
+    [Tooltip("On: a track of pale dry mud with grass over its edges. Off: the cobbled road. Read when the game starts.")] public bool mudTrack=true;
 
     static Direction loaded;
     public static Direction Current{get{

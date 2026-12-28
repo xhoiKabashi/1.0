@@ -34,7 +34,7 @@ public sealed partial class ArmsMan : SkinnedRig {
     public static bool Has(string role)=>System.Array.IndexOf(models,Model(role))>=0;
     public static void Preload(){foreach(var id in models)HeroModel.Load(id);}
 
-    public ArmsMan(Transform parent,string role,float own):base(parent,Model(role)){
+    public ArmsMan(Transform parent,string role,float own):base(parent,Model(role),Model(role).EndsWith("Chief")||role.StartsWith("Uck")?0:(int)(own*61)%HeroModel.looks){
         root.localScale=Vector3.one*growth;
         this.own=phase=own;
         string id=Model(role);bool leader=id.EndsWith("Chief");

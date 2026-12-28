@@ -21,6 +21,17 @@ public sealed class HeroModel {
         if(!cache.TryGetValue(id,out var m)||!m.material)cache[id]=m=new HeroModel(id);
         return m;
     }
+    // Men of one army do not come out of one mould: cloth faded or fresh, leather warmer or cooler, steel dull or
+    // bright, more or less dust of the road. x: lightness, y: warmth, z: shine, w: dust. The first is the plain one.
+    static readonly Vector4[] wear={Vector4.zero,new(-.16f,.05f,.25f,.10f),new(.13f,-.05f,-.30f,.34f),new(-.05f,.09f,-.12f,.20f),new(.07f,-.08f,.15f,0)};
+    public static int looks=>wear.Length;
+    readonly Material[] near=new Material[wear.Length],far=new Material[wear.Length];
+    public Material Dressed(bool full,int look){
+        var plain=full?material:distant;if(look==0)return plain;
+        var made=full?near:far;
+        if(!made[look]){made[look]=new Material(plain);made[look].SetVector("_Wear",wear[look]);}
+        return made[look];
+    }
     public int Bone(string name)=>System.Array.IndexOf(names,name);
 
     HeroModel(string id){

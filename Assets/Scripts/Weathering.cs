@@ -80,7 +80,7 @@ public sealed partial class Valley {
                 mat.SetFloat("_Metal",key=="rusty_metal_02"?.62f:0f);
                 // What the close cameras may dissolve: armour with its soldier, walls, rocks
                 // and wood as scenery, the ground never.
-                mat.SetFloat("_Veil",key=="rusty_metal_02"?2:key=="forest_ground_04"||key=="rocky_terrain_02"||key=="rocky_trail"?0:1);
+                mat.SetFloat("_Veil",key=="rusty_metal_02"?2:key=="forest_ground_04"||key=="rocky_terrain_02"?0:1);
                 mat.renderQueue=2512;
             }else{
                 mat=new Material(Shader.Find("Sprites/Default")){name=key,mainTexture=image};
@@ -120,6 +120,10 @@ public sealed partial class Valley {
                 if(surface==1){
                     c=Color.Lerp(new Color(.92f,.77f,.61f),new Color(1,.94f,.80f),variation);
                     alpha*=1-wild;
+                    if(original[i].y>0){ // the mud track, see Track.cs
+                        alpha*=1-SmoothStep(0,1,InverseLerp(-.2f,.5f,original[i].x-original[i].y));
+                        c.g*=.985f;c.b*=.95f;
+                    }
                 }else{
                     c=Color.Lerp(new Color(.29f,.39f,.25f),new Color(.46f,.55f,.34f),variation);
                     alpha*=wild;
@@ -128,9 +132,6 @@ public sealed partial class Valley {
                 c*=.84f+ao*.25f;
             }else{
                 float sat=Max(c.r,c.b,c.g)-Min(c.r,c.g,c.b);
-                if(surface==5){
-                    uv[i]=new Vector2(p.x,p.y+p.z*.38f)/tile;
-                }
                 if(surface==3){
                     alpha*=1-InverseLerp(.13f,.32f,sat);
                     if(key=="castle_wall_slates")

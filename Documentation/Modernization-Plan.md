@@ -39,7 +39,7 @@ The tree already has uncommitted changes. Everything here leaves those changes i
   artist team.
 - Post-processing is present rather than absent: colour adjustments, film grain, vignette,
   shadows/midtones/highlights and bloom are configured in `ArtDirection.cs` (around lines
-  194–214). FXAA is enabled on the camera.
+  194–214). FXAA was on the camera until 2026-12-28; 4× MSAA smooths the edges now.
 - The project has real review tooling (`-showcase`, `-ride`, `-kastrioti`, `-portrait`,
   deterministic stills and encoded clips), which is exactly what a visual polish loop needs.
 
