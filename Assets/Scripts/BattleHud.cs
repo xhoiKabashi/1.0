@@ -55,7 +55,7 @@ public static class BattleLayout {
 }
 
 public partial class Siege {
-    Texture2D plate,menuPlate,noticePlate,alarmPlate,giftPlate,gateBadge,flagBadge,enemyBadge,starBadge,skullBadge,rankBadge,holdBadge,brassBar,ghostBar;
+    Texture2D plate,menuPlate,noticePlate,alarmPlate,giftPlate,gateBadge,flagBadge,enemyBadge,starBadge,skullBadge,aimBadge,rankBadge,holdBadge,brassBar,ghostBar;
     static readonly Color[] medals={Hex("F3C978"),Hex("C9D2DC"),Hex("D49A72")};
     static readonly Color paper=Hex("FFF5E6"),quiet=Hex("E2D5C0"),mint=Hex("B8E4C4"),scarlet=Hex("F6A58C");
     // Notice strip treatments: ordinary info, alarm, reward, wave start and boss warning.
@@ -155,6 +155,14 @@ public partial class Siege {
         icon.Shape("1B2730",39,82,43,82,43,97,39,97);
         icon.Shape("1B2730",57,82,61,82,61,97,57,97);
         skullBadge=icon.Bake("Enemies beaten");
+        // The sight of a sniper.
+        icon=new Insignia();
+        icon.Shape("3A0508",50,2,69,6,84,16,94,31,98,50,94,69,84,84,69,94,50,98,31,94,16,84,6,69,2,50,6,31,16,16,31,6);
+        icon.Shape("FF4A3A",50,8,66,11,80,20,89,34,92,50,89,66,80,80,66,89,50,92,34,89,20,80,11,66,8,50,11,34,20,20,34,11);
+        icon.Shape("3A0508",50,20,61,22,71,29,78,39,80,50,78,61,71,71,61,78,50,80,39,78,29,71,22,61,20,50,22,39,29,29,39,22);
+        icon.Shape("FFF1E0",45,4,55,4,55,40,45,40);icon.Shape("FFF1E0",45,60,55,60,55,96,45,96);
+        icon.Shape("FFF1E0",4,45,40,45,40,55,4,55);icon.Shape("FFF1E0",60,45,96,45,96,55,60,55);
+        aimBadge=icon.Bake("Sniper sight");
         icon=new Insignia();
         icon.Shape("FFFFFF",50,0,98,23,93,76,50,100,7,76,2,23);
         rankBadge=icon.Bake("Rank");
@@ -322,7 +330,7 @@ public partial class Siege {
         float offset=ReducedMotion||staged?0f:(1f-SmoothStep(0f,1f,enter))*14f-exit*12f;
         bool alarm=hudStripStyle==HudNoteAlarm||hudStripStyle==HudNoteBoss;
         Texture2D frame=alarm?alarmPlate:noticePlate;
-        Texture2D badge=hudStripStyle==HudNoteReward?starBadge:hudStripStyle==HudNoteFell?skullBadge:(alarm?enemyBadge:flagBadge);
+        Texture2D badge=hudStripStyle==HudNoteReward?starBadge:hudStripStyle==HudNoteFell?skullBadge:snipers.Count>0?aimBadge:(alarm?enemyBadge:flagBadge);
         Color ink=hudStripStyle==HudNoteReward?gold:cream;
         GUI.BeginGroup(strip);
         Fill(0,offset,strip.width,strip.height,new Color(1,1,1,alpha),frame);

@@ -25,16 +25,17 @@ public sealed partial class ArmsMan : SkinnedRig {
     float phase,pace,recoil,last;
     // Set from outside: how deep he crouches, how far his feet are drawn up in a jump, and 0 to 1 through a change of magazine.
     public float crouch,tuck,reload;
+    public float kneel,raise;                               // down on his right knee, 0 to 1; how far up he aims, in degrees
 
     static readonly string[] models={"Serb","SerbChief","Nazi","NaziChief","Ottoman","OttomanChief",
         "Greek","GreekChief","Italian","ItalianChief","Roman","RomanChief","Archer","Highlander","Veteran",
-        "UckLeader","UckRifleman","UckVeteran","UckScout","UckRecon"};
+        "UckLeader","UckRifleman","UckVeteran","UckScout","UckRecon","Sniper"};
     // The first army has older names for its men.
     static string Model(string role)=>role.StartsWith("Guard")?"Ottoman":role=="Chief"?"OttomanChief":role=="Bow"?"Archer":role=="Hood"?"Highlander":role;
     public static bool Has(string role)=>System.Array.IndexOf(models,Model(role))>=0;
     public static void Preload(){foreach(var id in models)HeroModel.Load(id);}
 
-    public ArmsMan(Transform parent,string role,float own):base(parent,Model(role),Model(role).EndsWith("Chief")||role.StartsWith("Uck")?0:(int)(own*61)%HeroModel.looks){
+    public ArmsMan(Transform parent,string role,float own):base(parent,Model(role),Model(role).EndsWith("Chief")||role.StartsWith("Uck")||role=="Sniper"?0:(int)(own*61)%HeroModel.looks){
         root.localScale=Vector3.one*growth;
         this.own=phase=own;
         string id=Model(role);bool leader=id.EndsWith("Chief");
@@ -62,6 +63,7 @@ public sealed partial class ArmsMan : SkinnedRig {
         if(id=="Nazi"){fore=.33f;muzzle=new(0,.047f,.98f);}
         if(id=="NaziChief"){fore=.24f;muzzle=new(0,.10f,.68f);}
         if(id.StartsWith("Uck")){rise=.075f;lower=.055f;fore=.33f;muzzle=new(0,.102f,.77f);}
+        if(id=="Sniper"){rise=.10f;lower=.06f;fore=.42f;muzzle=new(0,.138f,1.07f);}
         if(model.Bone("String")>=0){
             drill=Drill.Draw;bow=weapon;line=bones[model.Bone("String")];arrow=bones[model.Bone("Arrow")];
             brace=line.localPosition.y;musket=bones[model.Bone("Musket")];
@@ -129,7 +131,7 @@ public sealed partial class ArmsMan : SkinnedRig {
         float lunge=drill==Drill.Swing?.20f*cut-.08f*lift*(1-cut):stab?.27f*cut-.09f*lift*(1-cut):0;
         float stepOut=(drill==Drill.Swing?.24f:stab?.34f:0)*cut*still;
         float hard=SmoothStep(0,1,InverseLerp(.35f,.95f,jolt));
-        var weight=new Vector3(side*.03f*jolt,-.05f*jolt-.07f*hard-.10f*fear-.09f*Max(0,lunge)/.2f*cut-.40f*crouch,lunge-.10f*jolt-.06f*recoil-.05f*fear);
+        var weight=new Vector3(side*.03f*jolt,-.05f*jolt-.07f*hard-.10f*fear-.09f*Max(0,lunge)/.2f*cut-.40f*crouch-.52f*kneel,lunge-.10f*jolt-.06f*recoil-.05f*fear);
         for(int i=0;i<2;i++){
             var b=sides[i];
             knees[i]=bones[b.calf].position-(bones[b.thigh].position+(i==0?a0:a1))*.5f+root.forward*(.05f*s);
@@ -150,7 +152,14 @@ public sealed partial class ArmsMan : SkinnedRig {
             if(i==front&&stepOut>0)at+=root.forward*(stepOut*s)+Vector3.up*(.10f*s*Sin(PI*cut));
             if(i!=front&&hard>0)at+=root.forward*(-.20f*hard*still*s)+Vector3.up*(.07f*s*Sin(PI*hard));
             at+=Vector3.up*(tuck*(i==0?.34f:.22f)*s)+root.forward*(tuck*(i==0?.16f:-.12f)*s);
-            Step(sides[i],at,knees[i],Quaternion.Slerp(i==0?shoe0:shoe1,(i==0?shoe0:shoe1)*Quaternion.Euler(28,0,0),tuck));
+            var shoe=Quaternion.Slerp(i==0?shoe0:shoe1,(i==0?shoe0:shoe1)*Quaternion.Euler(28,0,0),tuck);
+            if(kneel>0){
+                // The left foot stands before him; the right knee is on the ground and its foot behind him, on the toes.
+                at=Vector3.Lerp(at,root.TransformPoint(i==0?new Vector3(-.17f,ankle,.40f):new Vector3(.17f,ankle+.07f,-.42f)),kneel);
+                knees[i]=Vector3.Lerp(knees[i].normalized,root.rotation*(i==0?new Vector3(-.12f,.5f,1):new Vector3(.15f,-.6f,1)).normalized,kneel);
+                shoe=Quaternion.Slerp(shoe,root.rotation*Quaternion.Euler(i==0?0:58,i==0?-8:6,0),kneel);
+            }
+            Step(sides[i],at,knees[i],shoe);
         }
     }
     void Kick(float act,float dt){
@@ -219,7 +228,11 @@ public sealed partial class ArmsMan : SkinnedRig {
         var across=Quaternion.LookRotation(new Vector3(-.46f,.50f+.10f*cheer,.62f))*Quaternion.Euler(2*breath+3*step,0,8);
         var level=Quaternion.Euler(-3-7*recoil+.6f*breath,-2,0);
         var turnTo=Quaternion.Slerp(across,level,ready);
+        // Up at the wall: the rifle turns about its butt, and he leans back a little.
+        float high=raise*ready;
+        if(high!=0)turnTo=Quaternion.Euler(-high,0,0)*turnTo;
         var place=drift+Vector3.Lerp(new Vector3(.17f+.012f*step,1.13f+.22f*cheer,.33f),new Vector3(.15f,1.545f-lower,.44f-.05f*recoil),ready);
+        if(high!=0)place+=Quaternion.Euler(-high,0,0)*Vector3.forward*.30f-Vector3.forward*.30f;
         weapon.SetLocalPositionAndRotation(place,turnTo);
         // The right hand lies around the wrist of a stock, or around the pistol grip of an AK-47.
         if(rise>0)Hold(sides[1],Vector3.zero,new Vector3(-.35f,.25f,.90f),new Vector3(.75f,-1,-.45f),new Vector3(0,.987f,.16f));
@@ -233,7 +246,7 @@ public sealed partial class ArmsMan : SkinnedRig {
                 r<2.6f?belt:r<3.6f?Vector3.Lerp(belt,well,SmoothStep(0,1,r-2.6f)):Vector3.Lerp(well,grasp,SmoothStep(0,1,(r-3.6f)/1.4f));
         }
         Hold(sides[0],grasp,Vector3.Lerp(new Vector3(.75f,.45f,.25f),new Vector3(.45f,.80f,.35f),ready),new Vector3(-.5f,-1,-.05f));
-        Turn(head,Quaternion.Euler(6*ready,-blade*.7f,-7*ready));
+        Turn(head,Quaternion.Euler(6*ready-.75f*high,-blade*.7f,-7*ready));
     }
     // Both hands on the spear: upright across the body, then level and forward from the hip.
     void Thrust(float ready,float back,float step,float breath,float cheer){

@@ -1,6 +1,6 @@
 """The soldiers of the armies (all but the Serb) and the UÇK soldiers, stage 3: skeleton, weights and movement.
 
-blender -b -P Art/Hero/SoldierRig.py -- Nazi           (or Ottoman, Roman, Greek, Italian)
+blender -b -P Art/Hero/SoldierRig.py -- Nazi           (or Ottoman, Roman, Greek, Italian, Sniper)
 blender -b -P Art/Hero/SoldierRig.py -- Nazi chief
 blender -b -P Art/Hero/SoldierRig.py -- UckLeader      (or UckRifleman, UckVeteran, UckScout, UckRecon)
 
@@ -16,13 +16,13 @@ sys.dont_write_bytecode = True
 sys.path.append(str(Path.cwd() / 'Art/Hero'))
 from Soldier import *
 
-base = next((a for a in sys.argv if a in ('Ottoman', 'Roman', 'Greek', 'Italian')), 'Nazi')
+base = next((a for a in sys.argv if a in ('Ottoman', 'Roman', 'Greek', 'Italian', 'Sniper')), 'Nazi')
 chief = 'chief' in sys.argv
 squad = next((a for a in sys.argv if a.startswith('Uck')), None)     # built like the German
 name = squad or base + ('Chief' if chief else '')
-german = base in ('Nazi', 'Italian')       # a coat and trousers; the others wear skirts
+german = base in ('Nazi', 'Italian', 'Sniper')       # a coat and trousers; the others wear skirts
 ancient = base in ('Roman', 'Greek')
-K = {'Nazi': .00222, 'Italian': .00223, 'Ottoman': .00226}.get(base, .00230)   # sheet pixels to rig units; all are as tall as the Serb
+K = {'Nazi': .00222, 'Sniper': .00222, 'Italian': .00223, 'Ottoman': .00226}.get(base, .00230)   # sheet pixels to rig units; all are as tall as the Serb
 bpy.ops.wm.open_mainfile(filepath=str(work / f'{name}.blend'))
 me = bpy.data.objects['Hero'].data
 for piece in (4, 6, 7):
@@ -40,7 +40,7 @@ def bone(name, p, up=None):
 
 # Rows of the hips, the three joints of the spine, the neck and the head; the knee
 HIPS, S0, S1, S2, NECK, HEAD, KNEE = {
-    'Nazi': (455, 505, 570, 655, 790, 830, 252), 'Italian': (450, 500, 566, 652, 788, 826, 244), 'Ottoman': (452, 500, 565, 648, 778, 816, 238),
+    'Nazi': (455, 505, 570, 655, 790, 830, 252), 'Italian': (450, 500, 566, 652, 788, 826, 244), 'Sniper': (455, 505, 570, 655, 790, 830, 252), 'Ottoman': (452, 500, 565, 648, 778, 816, 238),
     'Roman': (425, 474, 540, 628, 766, 806, 222), 'Greek': (420, 468, 534, 622, 756, 794, 236)}[base]
 bone('Hips', (0, HIPS, 4))
 bone('Spine', (0, S0, 6), 'Hips')
@@ -66,7 +66,7 @@ if not german and not chief:
     bone('Shield', (0, 0, 0))
 if ancient and not chief:
     bone('Hilt', (0, HIPS, 0), 'Hips')         # the sword in its scabbard, for those who fight with the spear
-rows_, wide_, zr, zs = CAPE[base]
+rows_, wide_, zr, zs = CAPE.get(base, CAPE['Nazi'])
 ROWS = [FLOOR - r for r in np.interp([.035, .25, .44, .65, .90], [0, 1], [rows_[0], rows_[-1]])]
 HALF = lambda y: np.interp(FLOOR - y, rows_, wide_)
 if chief:
@@ -170,8 +170,8 @@ add('Neck', nape)
 add('Head', head - lap - nape)
 add('Hand', (part == 2).astype(float), True)
 add('Weapon', (part == 4).astype(float))
-if squad:
-    spine((part == 8).astype(float))                    # the vest bends with his back
+if squad or base == 'Sniper':
+    spine((part == 8).astype(float))                    # the vest, and a sniper's pack, bend with his back
     add('RightUpLeg', (part == 9).astype(float))        # the holster
 # Everything on the belt moves as one with the hips; the disc lies on the chest.
 gear = (part == 5).astype(float)

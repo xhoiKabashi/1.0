@@ -79,6 +79,18 @@ Five UÇK soldiers come at 7,500 points and then every 10,000: squad leader, rif
 
 The figures are built one by one by `UckSculpt.py`, `UckPaint.py` and `SoldierRig.py` in `Art/Hero` (`blender -b -P Art/Hero/UckSculpt.py -- Leader`, the same for `UckPaint.py`, then `SoldierRig.py -- UckLeader`); `python3 Art/Landing.py` builds the landings. Places, timing and bursts are in **Assets/Scripts/Squad.cs**. The badges show the eagle of the flag and no letters.
 
+## Snajperët
+
+In every pause between two waves two or three enemy snipers run up to the road, kneel down and aim at the wall with a red laser (`Snipers.cs`). They shoot viewers who have been silent for 60 seconds: no message, no like, no follow, no gift. Whoever has sent a gift in this match has five minutes.
+
+- **Warning:** a silent viewer gets a small red sight on his name already during the wave. In the pause the names of those who are aimed at turn big and red, and the strip says "Snajperët! Shkruaj ose pëlqe!". One message or like before the shot saves him.
+- **At most three** are shot in one pause, those who were silent longest first. A simulated defender takes the place about three seconds later, so the wall never empties. When nobody is silent, two snipers search the wall with their lasers and leave in smoke.
+- **Coming back:** a message, a like, a follow or a gift brings him back at once, with his kills.
+- **Never shot:** you, the simulated defenders, and anybody while the line to TikTok is down and for a minute after it. TikTok does not tell who leaves the LIVE, so silence is the only sign.
+- There is no blood: sparks, dust and splinters of stone. The pause lasts about 7 seconds, and 9 when three are shot; it was 5.
+
+Whether they come, the seconds, the number of shots and the camera are under **Snipers** in the Direction asset. To try it without TikTok, press **N** a few times during a wave (test keys), wait a minute and press **F4**. The figure is made from a model sheet by `SniperSculpt.py`, `SniperPaint.py`, `SoldierRig.py -- Sniper` and `Crowd.py Sniper` in `Art/Hero`; it carries no patches, flags or letters.
+
 ## Isa Boletini and Adem Jashari
 
 Press **I** during a wave for Isa Boletini or **J** for Adem Jashari (Komandanti Legjendar). **F8** selects Skënderbeu. Each shortcut replaces the active human hero and leaves the score unchanged. **F9** toggles slow-motion follow. In **F10** portrait mode, use **I**, **J** or **F8** to inspect any of the three without affecting the match. Drag to orbit and scroll to zoom.
@@ -163,7 +175,7 @@ The difficulty curve is `Toughness`, `Fury` and `Pause` in **Assets/Scripts/Army
 ### Safe for a long LIVE
 
 - **Saved match** (`Keep.cs`): the match is written to a file every three seconds, and half a second after a gift. After a crash the menu offers **Vazhdo ndeshjen**. The wave begins again with the soldiers who were left; points, gate, names, kills and waiting heroes are as they were. The helper forgets a gift only when it is in the file, so a crash neither loses one nor counts it twice. A finished match leaves nothing to continue.
-- **Places** (`Guests.cs`): when the wall is full, a new viewer gets the place of whoever has been silent longest, after 5 minutes at the earliest. Those on a tower and those who gave a gift keep theirs for 20 minutes. For a viewer who sends a gift, one minute of silence is enough. Whoever comes back in the same match has his kills again. The last stand counts only viewers heard in the last 5 minutes.
+- **Places** (`Guests.cs`): when the wall is full, a new viewer gets the place of whoever has been silent longest, after one minute at the earliest, or five for those who gave a gift. The snipers go by the same rule. Whoever comes back in the same match has his kills again. The last stand counts only viewers heard in the last 5 minutes.
 - **Names:** the helper replaces bad names and links with "Mbrojtës" and a number (`Live/names.js`). To remove somebody yourself, click his name with the right mouse button, on the wall, in the top three or on a gift, and then **Hiqe**. He stays out in later matches too; a gift from him still counts, without his name. To let him back, delete his line in `removed.txt`.
 - **Logs:** `Live/log` has a file for each day with every gift, the coins, the points and whether the game has counted it. The game writes gifts, waves and errors to its own `log` folder. Both delete files after 30 days.
 

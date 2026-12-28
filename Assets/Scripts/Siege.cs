@@ -198,7 +198,7 @@ public partial class Siege:MonoBehaviour {
         EndCast(false);followUntil=0;RetireQeni();
         foreach(var e in army)Destroy(e.a.root.gameObject);
         ClearRuins();calls.Clear();squadDue=false;army.Clear();arrows.Clear();quiver?.Clear();gainedAt=-9;pops.Clear();ClearBombs();RetireSquad();RetireEagle();
-        RetireMarksman();
+        RetireMarksman();RetireSnipers();
     }
     void ResetMatch(bool preview=false){
         CutToMain();
@@ -218,6 +218,7 @@ public partial class Siege:MonoBehaviour {
         }else{Play(AudioCue.Horn,.85f);OpenGifts();}
     }
     void Begin(){
+        RetireSnipers();
         mode=Mode.March;wave++;number=0;nextSpawn=hornAt=clock;
         world.Daytime(HourOf(wave),wave==1?0:7);
         reserve=Min(128,RoundToInt(8*Pow(1.30f,Min(12,wave-1))));
@@ -452,7 +453,7 @@ public partial class Siege:MonoBehaviour {
         if(mode==Mode.Victory)VictoryTick();
         HonourTick();
         GrowTick();
-        if(mode==Mode.Interval||mode==Mode.Victory){Duel(true);MarksmanTick(true);UpdateQeni();Skirmish();Volley();WalkPosts();}
+        if(mode==Mode.Interval||mode==Mode.Victory){Duel(true);MarksmanTick(true);UpdateQeni();Skirmish();Volley();WalkPosts();UpdateSnipers();}
         if(mode==Mode.Result||mode==Mode.Interval||mode==Mode.Victory){
             timer-=dt;
             if(timer<=0){if(mode!=Mode.Interval)ResetMatch();else Begin();}
@@ -525,6 +526,7 @@ public partial class Siege:MonoBehaviour {
             Play(AudioCue.Bell);Play(AudioCue.CrowdCheer,.8f);
             foreach(var p in posts)p.a.Cheer(1f);
             foreach(var s in squad)s.a.Cheer(1f);
+            SendSnipers();
         }
     }
     // Free points, heroes and defeats, for the editor, development builds and -test. Off for a stream.
@@ -613,6 +615,7 @@ public partial class Siege:MonoBehaviour {
         DuelCamera(seconds);
         if(!portraitView&&!CastHolds)FollowCharge(seconds);
         float alive=clock+(CastHolds?castTime:0);
+        PoseSnipers(); // their lasers are drawn with the rest
         wake?.Draw(clock,world.camera,stage,stage<0?0:stepTime/duration[stage],
             mark+Vector3.up*(2.61f*heroGrowth+elevation));
         DrawArrows();

@@ -263,6 +263,8 @@ public partial class Siege{
         if(mode==Mode.Stand){
             key="stand";style=HudNoteAlarm;
             text=StandText;
+        }else if(mode==Mode.Interval&&snipers.Count>0){
+            key="snipers"+sniperKills+sniperWho;style=sniperAims==0?HudNoteInfo:HudNoteAlarm;text=SniperText;
         }else if(mode==Mode.Interval){
             key="interval";style=danger?HudNoteAlarm:HudNoteInfo;
             text="Sulmi "+(wave+1)+" · "+Legions[wave%Legions.Length].name+" · "+CeilToInt(timer)+" s";

@@ -90,7 +90,7 @@ public sealed class HeroModel {
         Texture2D Map(string file,bool linear){
             var tex=new Texture2D(2,2,TextureFormat.RGBA32,true,linear){name=id+" "+file,anisoLevel=file.StartsWith("Crowd")?1:8,wrapMode=TextureWrapMode.Clamp};
             // Many different men are in memory at once: the colours and masks of these are packed and take a quarter of the space.
-            var pack=(id.StartsWith("Uck")||id.StartsWith("Greek")||id.StartsWith("Italian")||id.StartsWith("Roman"))&&file!="Normal";
+            var pack=(id.StartsWith("Uck")||id.StartsWith("Greek")||id.StartsWith("Italian")||id.StartsWith("Roman")||id=="Sniper")&&file!="Normal";
             tex.LoadImage(File.ReadAllBytes(Path.Combine(folder,id+file+".png")),!pack);
             if(pack){tex.Compress(true);tex.Apply(false,true);}
             return tex;
@@ -129,6 +129,7 @@ public sealed class HeroModel {
             if(!castle)foreach(var (army,dress,leaf) in liveries)if(id.StartsWith(army)){
                 material.SetVector("_Dress",dress);material.SetVector("_Leaf",leaf);
             }
+            if(id=="Sniper")material.SetVector("_Cloth",new Vector4(.04f,.35f)); // camouflage, but not lost on the road
             material.SetVector("_Edge",castle?new Vector4(1.3f,4):new Vector4(1.5f,4.5f));
         }
         if(id=="Adem"){
