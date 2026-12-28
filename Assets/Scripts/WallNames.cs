@@ -140,14 +140,37 @@ public partial class Siege {
     public bool Join(string name){
         var p=Viewer(name);
         if(p==null){
-            if(!Enlist(name)){HudNotice("Kështjella është plot",true,2);return false;}
-            p=posts[^1];p.a.Rifle(tier>=11);p.a.Cheer(1);Sort();
+            if(Enlist(name))p=posts[^1];
+            else if((p=MakeRoom(name))==null){HudNotice("Kështjella është plot",true,2);return false;}
+            p.a.Rifle(tier>=11);p.a.Cheer(1);Sort();
         }
+        p.simulated=false;
         Light(p,Lit.Join);return true;
     }
+    // The wall is full: the simulated defender who did least gives his place to the viewer.
+    Archer MakeRoom(string name){
+        Archer least=null;
+        foreach(var p in posts)if(p.simulated&&!p.star&&p.walkFor<=0&&(least==null||p.kills<least.kills))least=p;
+        if(least==null)return null;
+        least.name=least.given=name;least.kills=least.credit=0;least.first=int.MaxValue;
+        tagsReady=false;return least;
+    }
+    // Gifts that arrive in the menu, after a defeat or during the fireworks count for the match that follows.
+    readonly List<(string name,int worth)> early=new();
+    void OpenGifts(){
+        if(early.Count==0)return;
+        var all=early.ToArray();early.Clear();
+        foreach(var (name,worth) in all)Gift(name,worth);
+    }
     public void Gift(string name,int worth){
+        if(mode==Mode.Ready||mode==Mode.Result||mode==Mode.Victory){
+            int i=early.FindIndex(g=>string.Equals(g.name,name,System.StringComparison.OrdinalIgnoreCase));
+            if(i<0)early.Add((name,worth));else early[i]=(early[i].name,early[i].worth+worth);
+            if(Join(name)){var who=Viewer(name);who.a.Cheer(1);Light(who,Lit.Gift);}
+            return;
+        }
         if(Viewer(name)==null&&!Join(name)){Thank(name,worth);Award(worth);return;}
-        var p=Viewer(name);
+        var p=Viewer(name);p.simulated=false;
         p.credit+=worth;if(p.first==int.MaxValue)p.first=serial++;Sort();
         p.a.Cheer(1);Light(p,Lit.Gift);Thank(p.name,worth);Award(worth,p);
     }
@@ -167,6 +190,21 @@ public partial class Siege {
         }
         name=clean.ToString().Trim();
         return name.Length>0?name:"Mbrojtës";
+    }
+    // For the ranking: a long name is cut, not shrunk until nobody can read it.
+    readonly Dictionary<(string,float,float),string> briefs=new();
+    string Brief(string name,float width,float size){
+        if(briefs.TryGetValue((name,width,size),out var s))return s;
+        if(briefs.Count>400)briefs.Clear();
+        s=Plain(name);label.font=body;label.fontSize=RoundToInt(size*.8f); // down to four fifths it may still shrink
+        if(label.CalcSize(new GUIContent(s)).x>width){
+            var parts=new System.Globalization.StringInfo(s);
+            for(int n=parts.LengthInTextElements-1;n>0;n--){
+                s=parts.SubstringByTextElements(0,n).TrimEnd()+"…";
+                if(label.CalcSize(new GUIContent(s)).x<=width)break;
+            }
+        }
+        return briefs[(name,width,size)]=s;
     }
     void Fit(Tag tag){
         float extra=12+(tag.owner==posts[0]?CrestRoom:tag.owner.star?StarRoom:0);
