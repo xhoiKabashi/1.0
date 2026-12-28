@@ -324,30 +324,65 @@ public partial class Siege{
             if(now>=hudStripEnd+exitDur){hudStripKey="";hudStripEvent=false;}
         }
     }
-    readonly List<Rect> damageLabels=new();
-    void Effects(){
-        ChargeEffects();
-        damageLabels.Clear();
+    // The damage that is told: at most three numbers at once, and never one on a name.
+    const int mostPops=3;
+    const float popTime=.8f,popAdd=.45f,popRise=30;
+    const int popSize=30,sweepSize=34;
+    // id -1 is a whole sweep of the sword. Blows on the same enemy add up in one number; when three are up,
+    // further damage joins the youngest, so that none is lost.
+    void Tell(int id,Vector3 point,int amount){
+        var p=pops.Find(o=>o.id==id&&clock-o.at<popAdd);
+        if(p==null&&pops.Count>=mostPops){if(id==-1)pops.RemoveAt(0);else p=pops[^1];}
+        if(p!=null)p.damage+=amount;
+        else pops.Add(new Pop{id=id,point=point,at=clock,damage=amount});
+    }
+    // Where a number may stand, from the crown of the enemy: how far to the side, and how far down.
+    static readonly (float side,float down)[] spots={(0,-58),(54,12),(-54,12),(54,74),(-54,74),(0,120),(54,136),(-54,136),
+        (120,-10),(-120,-10),(120,60),(-120,60),(0,185),(120,130),(-120,130),(190,30),(-190,30),(190,100),(-190,100),(260,60),(-260,60)};
+    readonly List<Rect> damageLabels=new(),taken=new();
+    void Numbers(){
+        damageLabels.Clear();if(pops.Count==0)return;
+        taken.Clear();
+        foreach(var row in tags)if(row!=null)foreach(var t in row)if(t.alpha>.01f)taken.Add(t.box);
+        foreach(var (_,box) in big)taken.Add(box);
+        taken.Add(PanelNow);if(NoticeUp)taken.Add(BattleLayout.Notice);if(GiftUp)taken.Add(BattleLayout.Gift);
+        // The red arrows of the three who are nearest to the gate.
+        foreach(var e in leaders)if(e.hp>0){var at=OnScreen(e.crown);float k=Nearness(e.crown);taken.Add(new Rect(at.x-46*k,at.y-50*k,92*k,64*k));}
+        var clear=BattleLayout.Clear;
         foreach(var p in pops){
-            float t=(clock-p.at)/.58f;if(t>1)continue;
+            float t=(clock-p.at)/popTime;if(t>1)continue;
             bool sweep=p.id==-1;
             string number=p.damage.ToString();
-            int size=sweep?34:27;
-            float width=number.Length*size*.62f+10;
+            int size=sweep?sweepSize:popSize;
+            float wide=number.Length*size*.62f+10,high=size+8;
             var from=OnScreen(p.point);if(from.y<-60)continue;
-            float x=Clamp(from.x,width/2,1080-width/2);
-            var box=new Rect(x-width/2,from.y-50*t-62,width,39);
-            // Reserve space for older labels first and keep the health bar clear.
-            for(int i=0;i<damageLabels.Count;i++){
-                var other=damageLabels[i];
-                if(box.Overlaps(other)){box.y=other.y-box.height-2;i=-1;}
+            // Over the enemy, or beside him, or in front of him: the first place that is free all the way up.
+            bool Free(int spot,out Rect box){
+                var (side,down)=spots[spot];
+                float x=side==0?0:side+Sign(side)*wide/2;
+                box=new Rect(Clamp(from.x+x,clear.xMin+wide/2,clear.xMax-wide/2)-wide/2,from.y+down-high,wide,high);
+                var way=new Rect(box.x,box.y-popRise,wide,high+popRise);
+                if(way.yMin<clear.yMin||way.yMax>1900)return false; // the road goes on under the chat
+                foreach(var r in taken)if(way.Overlaps(r))return false;
+                foreach(var r in damageLabels)if(way.Overlaps(r))return false;
+                return true;
             }
-            damageLabels.Add(box);
-            Text(box.x+2,box.y+3,width,39,number,size,deep);
-            Text(box.x-1,box.y-1,width,39,number,size,deep);
-            Text(box.x,box.y,width,39,number,size,sweep?gold:cream);
-            for(int k=0;k<5;k++)Gem(x+Cos(5*k)*74*t,from.y+40+Sin(5*k)*60*t,10*(1-t),gold);
+            if(p.spot<0||!Free(p.spot,out var box)){
+                int spot=0;while(!Free(spot,out box))if(++spot==spots.Length)break;
+                if(spot==spots.Length)continue; // no room: rather no number than one on a name
+                p.spot=spot;
+            }
+            damageLabels.Add(new Rect(box.x,box.y-popRise,wide,high+popRise));
+            float y=box.y-popRise*(1-(1-t)*(1-t)),alpha=Clamp01((1-t)*4);
+            var ink=sweep?gold:cream;ink.a=alpha;var edge=deep;edge.a=alpha;
+            Text(box.x+2,y+3,wide,high,number,size,edge);
+            Text(box.x-1,y-1,wide,high,number,size,edge);
+            Text(box.x,y,wide,high,number,size,ink);
         }
+    }
+    void Effects(){
+        ChargeEffects();
+        if(Event.current.type==EventType.Repaint)Numbers();
         foreach(var e in army)if(e.boss||e.hp<e.total){
             if(e.kind.great)continue; // it has a bar of its own
             var pt=OnScreen(e.crown);float k=Nearness(e.crown);if(leaders.Contains(e))continue;Bar(pt.x-37*k,pt.y,74*k,12,(float)e.hp/e.total,red);

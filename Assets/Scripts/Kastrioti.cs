@@ -127,8 +127,7 @@ public partial class Siege {
         }
         if(contacts>0){
             // Keep a single readable total above the struck ranks.
-            pops.Add(new Pop{id=-1,point=impactCenter/contacts+Vector3.up*5.4f,
-                at=clock,damage=damageDone-beforeDamage});
+            Tell(-1,impactCenter/contacts+Vector3.up*5.4f,damageDone-beforeDamage);
             slashes+=contacts;
             shake=(heavy?1:.61f)*(ReducedMotion?.32f:1f);holdTime=(heavy?.078f:.043f)*(ReducedMotion?.45f:1f);
             Play(AudioCue.SteelHit,.9f);if(heavy)Play(AudioCue.GateHit,.6f);

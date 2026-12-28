@@ -245,9 +245,6 @@ public partial class Siege {
         return height;
     }
 
-    void QeniPop(Fighter e,int amount,Vector3 at){
-        pops.Add(new Pop{id=e.number,point=e.crown,at=clock,damage=amount});
-    }
     void QeniTake(Fighter e){
         army.Remove(e);
         if(e.a==bearer)PassFlag();
@@ -296,7 +293,7 @@ public partial class Siege {
                 qeniVictim=primary;
             }else{
                 int lost=primary.hp;
-                QeniPop(primary,lost,primary.position);
+                Tell(primary.number,primary.crown,lost);
                 Vector3 at=primary.position;
                 qeniMeal=primary.a.root;qeniPrey=primary.a;qeniPinned=clock;
                 qeniPrey.Mark(0); // no blow may still colour him
