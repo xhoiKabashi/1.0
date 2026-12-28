@@ -33,15 +33,15 @@ public sealed class Direction:ScriptableObject {
     [Header("Battle camera")]
     [Tooltip("The whole castle with all the names, and the road.")]
     public View main=new(){at=new Vector3(.8f,0,0),screen=new Vector2(560,1128),pitch=25,yaw=0,lens=22,distance=127};
-    [Tooltip("The gate and the road before it, above the chat, while the enemy fights there.")]
-    public View fight=new(){at=new Vector3(.8f,0,0),screen=new Vector2(550,860),pitch=18,yaw=-8,lens=30,distance=92};
+    [Tooltip("The gate, the whole castle over it and the road before it, while the enemy fights there. No closer than the main view.")]
+    public View fight=new(){at=new Vector3(.8f,0,0),screen=new Vector2(550,985),pitch=21,yaw=-8,lens=30,distance=96};
     [Tooltip("The same moment with a great enemy, who has to fit under the panel.")]
-    public View giant=new(){at=new Vector3(.8f,0,0),screen=new Vector2(560,930),pitch=18,yaw=-7,lens=27,distance=102};
+    public View giant=new(){at=new Vector3(.8f,0,0),screen=new Vector2(560,1010),pitch=20,yaw=-7,lens=27,distance=110};
     [Tooltip("Off: the camera stays on the whole castle all the time.")] public bool useFight=true;
     [Tooltip("So many enemies must be near the gate before the camera goes there. A boss is enough alone.")] [Min(1)] public int fightEnemies=3;
-    [Tooltip("Near the gate means nearer than this, in metres of road.")] public float fightReach=20;
-    [Tooltip("Shortest and longest time on the fight at the gate, in seconds.")] public Vector2 fightTime=new(8,24);
-    [Tooltip("Shortest time on the whole castle between two views of the fight, in seconds.")] public float mainTime=5;
+    [Tooltip("Near the gate means nearer than this, in metres of road.")] public float fightReach=12;
+    [Tooltip("Shortest and longest time on the fight at the gate, in seconds.")] public Vector2 fightTime=new(6,14);
+    [Tooltip("Shortest time on the whole castle between two views of the fight, in seconds.")] public float mainTime=8;
     [Tooltip("Seconds that a move between the two views takes.")] [Min(.1f)] public float moveTime=1.3f;
     [Tooltip("Seconds of the way back from a hero to the battle.")] [Min(.1f)] public float returnTime=1.1f;
     [Tooltip("How much nearer the close view creeps while it lasts. 0.06 is six percent.")] [Range(0,.2f)] public float push=.06f;
@@ -49,7 +49,7 @@ public sealed class Direction:ScriptableObject {
     [Header("Moments")]
     [Tooltip("Off: no camera of its own for a new army, a gate in danger, a victory and a defeat.")] public bool useMoments=true;
     [Tooltip("Behind the army that comes up the road, with the castle over it.")]
-    public View arrival=new(){at=new Vector3(6,1.2f,-38),screen=new Vector2(560,900),pitch=13,yaw=-9,lens=34,distance=32};
+    public View arrival=new(){at=new Vector3(4,1.2f,-22),screen=new Vector2(560,1100),pitch=18,yaw=-6,lens=30,distance=64};
     [Tooltip("The first army has it, and then every so many waves.")] [Min(1)] public int arrivalEvery=3;
     [Tooltip("Seconds after the horn before the camera goes there, and how long it stays.")] public Vector2 arrivalTime=new(1.4f,5.6f);
     [Tooltip("Seconds of the way to one of these views and back.")] [Min(.1f)] public float momentMove=2.2f;

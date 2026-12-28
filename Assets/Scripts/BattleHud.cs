@@ -3,13 +3,19 @@ using static UnityEngine.Mathf;
 
 // Shared design coordinates for the overlay, hit area, and build checks.
 public static class BattleLayout {
-    public static readonly Rect Panel=new(20,190,684,258);
+    // The battle panel and the two strips below it are drawn at 684 wide and shown this much smaller, from their
+    // upper left corner, so that the castle has room around them.
+    public const float Compact=.85f;
+    public static readonly Vector2 Corner=new(20,190);
+    static Rect Shown(Rect r)=>new(Corner.x+(r.x-Corner.x)*Compact,Corner.y+(r.y-Corner.y)*Compact,r.width*Compact,r.height*Compact);
+    public static readonly Rect PanelArt=new(20,190,684,258),NoticeArt=new(20,456,684,52),GiftArt=new(20,512,684,54),PauseArt=new(586,196,108,62);
+    public static readonly Rect Panel=Shown(PanelArt);
     // The larger panel of the pause and the result.
     public static readonly Rect Menu=new(20,190,684,290);
-    public static readonly Rect Notice=new(20,456,684,52);
+    public static readonly Rect Notice=Shown(NoticeArt);
     // Who just gave a gift. The names behind it fade while it is up.
-    public static readonly Rect Gift=new(20,512,684,54);
-    public static readonly Rect Pause=new(586,196,108,62);
+    public static readonly Rect Gift=Shown(GiftArt);
+    public static readonly Rect Pause=Shown(PauseArt);
     public static readonly Rect[] PauseToggles={new(48,354,200,88),new(260,354,200,88),new(472,354,200,88)};
     public static readonly Rect Wall=new(20,600,1040,550);
     public static readonly Rect[] Masks={
@@ -199,7 +205,13 @@ public partial class Siege {
         }
     }
     void MatchHud(){
-        var box=BattleLayout.Panel;
+        var full=GUI.matrix;const float k=BattleLayout.Compact;
+        GUI.matrix=full*Matrix4x4.TRS(BattleLayout.Corner*(1-k),Quaternion.identity,new Vector3(k,k,1));
+        BattlePanel();
+        GUI.matrix=full;
+    }
+    void BattlePanel(){
+        var box=BattleLayout.PanelArt;
         Fill(box.x,box.y,box.width,box.height,white,plate);
         float life=Clamp01((float)hp/Max(1,maxHp));
         bool danger=life<=.25f;
@@ -218,8 +230,8 @@ public partial class Siege {
         Track(36,205,506,46,hudBar,hudBar<=.25f?red:hudBar<=.6f?brassBar:green,10,hudGhost,hudFlash,pulse);
         // The pause button is for whoever plays, not for those who watch: it takes the place of the
         // percentage while the pointer is on the panel.
-        var button=BattleLayout.Pause;
-        if(box.Contains(pointer)){
+        var button=BattleLayout.PauseArt;
+        if(BattleLayout.Panel.Contains(pointer)){
             Fill(button.center.x-29,button.center.y-29,58,58,white,holdBadge);
             if(Tap(button.x,button.y,button.width,button.height)){paused=true;audio.Pause(true);}
         }else{
@@ -244,9 +256,9 @@ public partial class Siege {
         Text(414,384,280,54,shown+" / 2500",40,deep);Text(412,382,280,54,shown+" / 2500",40,white);
         // While a great enemy fights, its bar comes back after a moment, whatever message is still running.
         bool read=hudNow-hudStripAt>1.8f;
-        if(great!=null&&great.t>greatSpotShown&&(hudStripKey.Length==0||read))GreatBar(BattleLayout.Notice);
-        else if(hudStripKey.Length>0)DrawNotice(BattleLayout.Notice);
-        GiftCard(BattleLayout.Gift);
+        if(great!=null&&great.t>greatSpotShown&&(hudStripKey.Length==0||read))GreatBar(BattleLayout.NoticeArt);
+        else if(hudStripKey.Length>0)DrawNotice(BattleLayout.NoticeArt);
+        GiftCard(BattleLayout.GiftArt);
     }
     const float greatSpotShown=8;
     void GreatBar(Rect at){
