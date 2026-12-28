@@ -203,6 +203,7 @@ public partial class Siege:MonoBehaviour {
     void ResetMatch(bool preview=false){
         CutToMain();
         Clear();ClearCharge();ClearDeeds();serial=points=tier=wave=orders=0;used=dronesSeen=false;maxHp=hp=limits[0];bold=touched=nextAsked=0;
+        killCams=0;
         risen=0;risenAt=wonAt=greatFell=honoured=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
@@ -602,6 +603,7 @@ public partial class Siege:MonoBehaviour {
         if(inspecting&&bearer!=null&&bearer.flag)bearer.flag.gameObject.SetActive(true);
         if(!inspecting&&!portraitView&&paused)FollowCharge(0);
         if(paused||inspecting)DuelCamera(0);
+        if(paused&&!inspecting)FlightCamera(0);
         if(paused||inspecting||(viewBlend>.001f&&mode!=Mode.Ready&&clock>2))return;
         float seconds=Min(Time.deltaTime,.15f);
         if(holdTime>0){
@@ -609,11 +611,13 @@ public partial class Siege:MonoBehaviour {
         }
         // The shooters walk at normal speed; only their volleys are slowed down.
         if(CastHolds)seconds=0;
+        seconds*=FlightPace;
         accum+=seconds*(cast==Cast.Riders?.62f:portraitView?(shooter!=null?Lerp(1,.71f,stance):.71f):follow&&charging&&!capture?.7f:1f);
         while(accum+1e-6f>=dt){accum-=dt;Tick();}
         AdvanceCast(Min(Time.deltaTime,.15f));
         DuelCamera(seconds);
         if(!portraitView&&!CastHolds)FollowCharge(seconds);
+        FlightCamera(Min(Time.deltaTime,.1f));
         float alive=clock+(CastHolds?castTime:0);
         PoseSnipers(); // their lasers are drawn with the rest
         wake?.Draw(clock,world.camera,stage,stage<0?0:stepTime/duration[stage],

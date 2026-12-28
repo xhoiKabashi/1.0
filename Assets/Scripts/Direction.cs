@@ -66,7 +66,9 @@ public sealed class Direction:ScriptableObject {
     [Tooltip("The same for a viewer who has sent a gift in this match.")] [Min(5)] public float giverPatience=300;
     [Tooltip("So many are shot in one pause at most.")] [Range(0,3)] public int mostShot=3;
     [Tooltip("Behind the snipers, with the castle over them.")]
-    public View snipers=new(){at=new Vector3(4.2f,1.2f,-13),screen=new Vector2(620,1055),pitch=12,yaw=-4,lens=30,distance=70};
+    public View snipers=new(){at=new Vector3(2,1.2f,-22.5f),screen=new Vector2(560,1060),pitch=11,yaw=-3,lens=30,distance=62};
+    [Tooltip("How often in a match the camera follows the bullet of a sniper to its target. 0 is never.")] [Range(0,10)] public int killCams=2;
+    [Tooltip("At least so many waves between two of them.")] [Min(1)] public int killCamGap=6;
 
     [Header("Shake when the gate is hit")]
     [Tooltip("Sideways, upwards (metres) and roll (degrees), for the hardest blow.")] public Vector3 shake=new(.16f,.12f,.22f);

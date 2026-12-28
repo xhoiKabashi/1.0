@@ -13,7 +13,7 @@ public partial class Siege {
         public Vector3 at; // where he aims
     }
     const float arrive=1.9f,sniperShot=3.8f,betweenShots=.95f,seek=2.6f,manCome=2.7f;
-    static readonly Vector3[] nests={new(4.5f,0,-12.6f),new(8.7f,0,-12.5f),new(6.4f,0,-14.4f)};
+    static readonly Vector3[] nests={new(.2f,0,-22.4f),new(4.6f,0,-21.8f),new(2.2f,0,-24.0f)};
     readonly List<Sniper> snipers=new();
     float sniperAt=-99,sniperEnd=-99;
     int sniperAims,sniperKills;string sniperWho="";bool sniperHit; // whose name the strip shows, and whether he was shot or spared
@@ -32,7 +32,7 @@ public partial class Siege {
     // ---- The pause between two waves -------------------------------------------------------------------
     void RetireSnipers(){
         foreach(var s in snipers){if(s.prey!=null)Release(s.prey);Destroy(s.a.root.gameObject);}
-        snipers.Clear();sniperEnd=-99;
+        snipers.Clear();sniperEnd=-99;EndFlight();
     }
     void SendSnipers(){
         RetireSnipers();
@@ -45,7 +45,7 @@ public partial class Siege {
         // The one on the left takes the target on the left, so that their red lines do not cross.
         prey.Sort((a,b)=>a.a.root.position.x.CompareTo(b.a.root.position.x));
         for(int i=0;i<Max(2,prey.Count);i++){
-            var s=new Sniper{a=new Actor(world,"Sniper",1.3f),place=nests[i],from=nests[i]+new Vector3(i==1?-1.2f:i==0?-2.4f:-1.6f,0,-6.4f),due=clock+sniperShot+i*betweenShots};
+            var s=new Sniper{a=new Actor(world,"Sniper",1.3f),place=nests[i],from=nests[i]+new Vector3(i==1?-.6f:i==0?-1.4f:-1f,0,-6.4f),due=clock+sniperShot+i*betweenShots};
             if(i<prey.Count)s.prey=prey[prey.Count==3&&i>0?3-i:i]; // the third one kneels between the others
             s.a.root.SetPositionAndRotation(s.from,Quaternion.LookRotation(s.place-s.from));
             s.at=new Vector3(s.place.x,7,1);snipers.Add(s);
@@ -56,6 +56,8 @@ public partial class Siege {
     }
     void UpdateSnipers(){
         if(snipers.Count==0)return;
+        // While the camera follows a bullet the others wait.
+        if(flight!=null){sniperEnd+=dt;timer+=dt;foreach(var s in snipers)s.due+=dt;}
         if(clock>=sniperEnd){
             foreach(var s in snipers)for(int j=0;j<12;j++)
                 Puff(s.place+new Vector3(.5f*Sin(j*2.4f),.2f+.2f*j,.4f*Cos(j*2.4f)),new Vector3(1.1f*Sin(j*2.4f),.4f,.6f*Cos(j*2.4f)),2.7f,new Color(.80f,.88f,1));
@@ -71,7 +73,7 @@ public partial class Siege {
             s.aim=MoveTowards(s.aim,u>=1?1:0,dt*1.9f);
             // He lets go of whoever wakes up, or is not there any more.
             if(s.prey!=null&&(!posts.Contains(s.prey)||!Silent(s.prey))){
-                if(posts.Contains(s.prey)&&!s.prey.simulated){sniperWho=s.prey.name;sniperHit=false;Release(s.prey);Light(s.prey,Lit.Join);s.prey.a.Cheer(1);}
+                if(posts.Contains(s.prey)&&!s.prey.simulated)Spared(s.prey);
                 s.prey=null;
             }
             if(s.prey!=null&&t>=.9f&&!Aimed(s.prey))Light(s.prey,Lit.Aimed);
@@ -82,19 +84,25 @@ public partial class Siege {
             var line=s.at-root.position;line.y=0;
             var walk=s.place-s.from;
             root.rotation=Quaternion.Slerp(root.rotation,Quaternion.LookRotation(u<1?walk:line),1-Exp(-dt*9));
-            if(s.prey!=null&&clock>=s.due&&s.prey.walkFor<=0)ShootSilent(s);
+            if(s.prey!=null&&clock>=s.due&&s.prey.walkFor<=0){
+                if(KillCamDue)Follow(s);
+                else{var p=s.prey;s.prey=null;Fire(s,p.a.Chest);wake.Shot(s.a.Muzzle,s.at,clock,true,ReducedMotion);Fell(p,(s.at-s.a.Muzzle).normalized);}
+            }
         }
     }
     void Release(Archer p){if(p.lit==Lit.Aimed)p.litEnd=Min(p.litEnd,hudNow);}
-    // No blood: sparks, dust and splinters of stone, and he falls. A simulated defender takes the place a little later.
-    void ShootSilent(Sniper s){
-        var p=s.prey;var body=p.a;s.prey=null;s.shot=clock;s.at=body.Chest;
-        var from=s.a.Muzzle;var way=(s.at-from).normalized;
-        wake??=new EagleEffects();wake.Shot(from,s.at,clock,true,ReducedMotion);wake.Burst(s.at,clock);
-        Play(AudioCue.Revolver);Play(AudioCue.ThunderSlam,.35f);
+    void Spared(Archer p){sniperWho=p.name;sniperHit=false;Release(p);Light(p,Lit.Join);p.a.Cheer(1);}
+    void Fire(Sniper s,Vector3 to){
+        s.shot=clock;s.at=to;var from=s.a.Muzzle;var way=(to-from).normalized;
+        wake??=new EagleEffects();Play(AudioCue.Revolver);
         for(int j=0;j<3;j++)Puff(from,way*(1.5f+j)+Vector3.up*(.4f+.3f*j),.7f);
-        for(int j=0;j<6;j++)Puff(s.at,new Vector3(1.5f*Sin(j*2.4f),.5f+.3f*Cos(j*1.7f),1.2f*Cos(j*2.4f)),1.1f,new Color(.84f,.80f,.72f));
-        Scatter(s.at+Vector3.forward*.3f);impactShake=Min(1,impactShake+.22f);
+    }
+    // No blood: sparks, dust and splinters of stone, and he falls. A simulated defender takes the place a little later.
+    void Fell(Archer p,Vector3 way,bool near=false){
+        var body=p.a;var at=body.Chest;
+        wake??=new EagleEffects();if(!near)wake.Burst(at,clock);Play(AudioCue.ThunderSlam,.35f);
+        for(int j=0;j<6;j++)Puff(at,new Vector3(1.5f*Sin(j*2.4f),.5f+.3f*Cos(j*1.7f),1.2f*Cos(j*2.4f)),near?.55f:1.1f,new Color(.84f,.80f,.72f));
+        if(!near)Scatter(at+Vector3.forward*.3f);impactShake=Min(1,impactShake+.22f);
         Release(p);sniperKills++;sniperWho=p.name;sniperHit=true;
         Log("Shot "+Clean(p.name)+" after "+RoundToInt(Quiet(p))+" s of silence");
         string spare=Spare();Leave(p);
@@ -107,7 +115,7 @@ public partial class Siege {
         Sort();
     }
     // The strip over the castle while they are there.
-    string SniperText=>sniperWho.Length>0?Brief(sniperWho,sniperHit?250:300,38)+(sniperHit?" u vra · shkruaj për t'u kthyer":" shpëtoi!"):
+    string SniperText=>flight!=null&&flight.landed<0?Brief(flight.prey.name,300,38)+" në shënjestër":sniperWho.Length>0?Brief(sniperWho,sniperHit?250:300,38)+(sniperHit?" u vra · shkruaj për t'u kthyer":" shpëtoi!"):
         sniperAims==0?"Snajperët: të gjithë janë aktivë":"Snajperët! Shkruaj ose pëlqe!";
 
     void PoseSnipers(){
@@ -117,7 +125,7 @@ public partial class Siege {
             s.a.Kneel(SmoothStep(0,1,s.kneel),s.aim*Atan2(way.y-1.35f*s.a.root.localScale.y,flat)*Rad2Deg+5*kick);
             s.a.Pose(s.phase,s.step,SmoothStep(0,1,s.aim)*(1-.10f*kick),0,clock);
             // The red line shows the viewers who is meant.
-            if(s.aim>.85f&&clock>s.shot+.35f){
+            if(flight==null&&s.aim>.85f&&clock>s.shot+.35f){
                 wake??=new EagleEffects();
                 wake.Laser(s.a.Muzzle,s.at,s.prey!=null?1:.45f);
             }

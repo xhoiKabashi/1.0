@@ -15,7 +15,7 @@ public partial class Siege {
     float tall,shotAge,shotMove=1,shotTime=1,crowdFor,quietFor;
     // The last picture of a hero's camera, to glide back from.
     Vector3 lastEye;Quaternion lastView;float lastLens;
-    bool wasClose;float glide=1;
+    bool wasClose,wasFlight;float glide=1;
 
     // Enemies on foot before the gate; a boss counts for a whole group.
     int AtTheGate(float reach){
@@ -69,16 +69,16 @@ public partial class Siege {
         return t>=0&&t<style.arrivalTime.y&&!Greeted&&AtTheGate(8)==0?Moment.Arrival:Moment.None;
     }
     // The names rest while the castle is far away or lost.
-    bool NamesRest=>moment==Moment.Arrival||moment==Moment.Defeat||moment==Moment.Honour;
+    bool NamesRest=>moment==Moment.Arrival||moment==Moment.Defeat||moment==Moment.Honour||flight!=null;
     bool Greeted=>posts.Exists(p=>p.lit is Lit.Join or Lit.Gift&&hudNow<p.litEnd-.25f);
     void CutToMain(){shotReady=false;moment=Moment.None;alarmed=false;wasClose=false;glide=1;}
 
     // After the battle camera stands: come back from the close view of a hero without a jump.
     void GlideBack(float seconds){
-        bool close=portraitView||CastHolds||rideLock;
+        bool close=portraitView||CastHolds||rideLock||flight!=null;
         var c=world.camera;var t=c.transform;
-        if(close){wasClose=true;lastEye=t.position;lastView=t.rotation;lastLens=c.fieldOfView;return;}
-        if(wasClose){wasClose=false;glide=ReducedMotion||mode!=Mode.March?1:0;}
+        if(close){wasClose=true;wasFlight=flight!=null;lastEye=t.position;lastView=t.rotation;lastLens=c.fieldOfView;return;}
+        if(wasClose){wasClose=false;glide=ReducedMotion||mode!=Mode.March&&!wasFlight?1:0;}
         if(glide>=1)return;
         glide=MoveTowards(glide,1,seconds/Style.returnTime);
         float u=SmoothStep(0,1,glide);
