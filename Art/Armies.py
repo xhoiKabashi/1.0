@@ -35,54 +35,90 @@ pennon('Serb','edge','d98f24','4a3a2c',STEEL);pennon('Greek','edge','2f4f86','d9
 pennon('Nazi','edge','4a504e','23242a',STEEL);pennon('Roman','square',VIOLET,VIOLETd)
 wear(0)
 
-# The drones. Forward is +Y; the origin hangs in the middle of the hull. Valley.Actor puts a rotor on
-# each arm and spins it.
-SHELL,SHELLl,HAZARD,EYE='4a525c','707a86','f0a02c','ff4a34'
-def hub(x,y,z):
-    limb([((x,y,z-.10),.050),((x,y,z+.02),.055)],BLACK,10);limb([((x,y,z-.03),.060),((x,y,z-.015),.060)],HAZARD,10)
-start('ScoutBody') # a racing quadcopter with a warhead strapped under it
-tube([(0,-.02,-.085,.12,.30),(0,0,-.05,.17,.37),(0,0,.03,.17,.37),(0,-.02,.085,.11,.28),(0,-.04,.10,.05,.16)],[SHELL,SHELL,SHELLl,SHELLl],20)
-for sx in (-1,1):
-    for sy in (-1,1):limb([((sx*.08,sy*.15,0),.056),((sx*.56,sy*.52,.03),.040)],HAZARD,8);hub(sx*.56,sy*.52,.06)
-    ball(sx*.40,-.38,.055,.03,EYE if sx<0 else '58d06a',n=8)
-tube([(0,-.08,.095,.085,.17),(0,-.08,.175,.080,.16)],'2c3138',4);limb([((0,-.18,.18),.014),((0,-.32,.42),.006)],BLACK,5)
-ball(0,.345,.0,.085,BLACK,.07,.085,14);ball(0,.40,.0,.045,EYE,.03,.045,12)
-limb([((0,-.40,-.16),.028),((0,-.28,-.16),.032),((0,-.02,-.16),.036),((0,.06,-.16),.075),((0,.22,-.16),.082),((0,.46,-.155),.016),((0,.50,-.155),.012)],['59643f']*4+['6d7a4c',BRASS],14)
-for sx in (-1,0,1):limb([((sx*.05,-.40,-.16),.012),((sx*.13,-.46,-.16 if sx else -.05),.006)],'59643f',4)
-for t in (-.18,.02):limb([((0,t,-.16),.050),((0,t+.03,-.16),.050)],HAZARD,10)
-start('ScoutRotor')
-def blades(n,r,w):
-    limb([((0,0,.0),.032),((0,0,.035),.022)],HAZARD,8)
-    for k in range(n):
-        a=k*2*pi/n
+# The drones, after the model sheet of the project owner: a delta wing with a fin on each tip and a
+# propeller that pushes. One unit is a metre of the sheet, 2.5 wide and 3.5 long. Forward is +Y; the origin
+# hangs in the middle of the hull. The propeller is a part of its own, which Valley.Actor spins about Y.
+SPAN,ROOT=1.24,.16
+def nose(x):return .66-(x-ROOT)/(SPAN-ROOT)*1.80 # the leading edge
+TAIL=-1.60
+def lift(x,y):
+    """Half the thickness of the wing, x out from the middle and y along the hull."""
+    v=min(1,max(0,(nose(x)-y)/(nose(x)-TAIL)))
+    return (.125-.095*(x-ROOT)/(SPAN-ROOT))*(sin(pi/2*min(1,v/.28))**.8 if v<.28 else .10+.90*cos((v-.28)/.72*pi/2))
+def drone(name,skin,light,line,ring,engine,blade):
+    start(name+'Body')
+    hull=((1.75,.006),(1.735,.045),(1.68,.088),(1.58,.128),(1.44,.163),(1.28,.187),(1.10,.202),(.875,.206),(.865,.210),(.81,.210),(.80,.206),(.55,.205),(.1,.190),(-.4,.180),(-.9,.190),(-1.25,.200),(-1.46,.180),(-1.50,.150))
+    limb([((0,y,0),r) for y,r in hull],[light]*6+[skin]*2+[ring]+[skin]*8,28)
+    for s in (-1,1):
+        for up in (-1,1):
+            def f(u,v):
+                x=ROOT+(SPAN-ROOT)*u;y=nose(x)+(TAIL-nose(x))*v**1.5
+                return (s*x,y,up*lift(x,y))
+            drape((lambda u,v:f(u,v)) if s==up else (lambda u,v:f(1-u,v)),12,14,skin)
+        face_at=[(s*x,TAIL,z*lift(x,TAIL)) for x,z in ((ROOT,1),(SPAN,1),(SPAN,-1),(ROOT,-1))]
+        i=len(verts);verts.extend(Vector(q)-piv for q in face_at);face([i,i+1,i+2,i+3][::s],line)
+        # The fin: a plate with a chamfered edge, taller below the wing than above.
+        side=[(-1.12,-.02),(-1.33,.27),(-1.68,.26),(-1.68,-.37),(-1.33,-.40),(-1.16,-.12)]
+        mid=(-1.45,-.05);i=len(verts)
+        for x,q in ((SPAN-.012,.94),(SPAN,1),(SPAN+.034,1),(SPAN+.046,.94)):
+            for y,z in side:verts.append(Vector((s*x,mid[0]+(y-mid[0])*q,mid[1]+(z-mid[1])*q))-piv)
+        for h in range(3):
+            for k in range(6):
+                q=[i+h*6+k,i+h*6+(k+1)%6,i+h*6+6+(k+1)%6,i+h*6+6+k];face(q[::-s],light)
+        face([i+k for k in range(6)][::s],skin);face([i+18+k for k in range(6)][::-s],skin)
+        ball(s*(SPAN+.03),-1.09,-.02,.028,EYE,n=8)
+        limb([((s*.68,-.20,0),.016),((s*.68,.02,0),.013),((s*.68,.13,0),.006)],line,6)
+        # Seams: the elevons and the hatches, on both faces of the wing.
+        for up in (-1,1):
+            def seam(points,w=.007,c=line):
+                for (x0,y0),(x1,y1) in zip(points,points[1:]):
+                    d=math.hypot(x1-x0,y1-y0);a,b=(y0-y1)/d*w,(x1-x0)/d*w;n=max(1,round(d/.14))
+                    def g(u,v):
+                        x=x0+(x1-x0)*u+a*(1-2*v);y=y0+(y1-y0)*u+b*(1-2*v);return (s*x,y,up*(lift(x,y)+.004))
+                    drape((lambda u,v:g(u,v)) if s==up else (lambda u,v:g(1-u,v)),n,1,c)
+            seam([(.27,-1.42),(1.22,-1.42)],.012);seam([(.27,-1.42),(.27,-1.59)],.010);seam([(.68,-1.42),(.68,-1.59)],.010)
+            seam([(.68,-.26),(.68,-1.40)]);seam([(.24,-.34),(1.08,-1.12)])
+            for box in ([(.34,-.90),(.62,-.90),(.62,-1.32),(.34,-1.32)],[(.26,.16),(.44,-.12),(.44,-.30),(.26,-.16)],[(.78,-1.06),(.90,-1.13),(.98,-1.32),(.78,-1.32)]):seam(box+box[:1])
+    # The dome of the aerial, the air scoop below, and the hatches along the back.
+    ball(0,.52,.195,.085,light,.20,.085,14);ball(0,-1.05,-.17,.10,skin,.24,.09,12)
+    def back(points):
+        for p,q in zip(points,points[1:]):
+            n=max(1,round(math.dist(p,q)/.06));at=[]
+            for k in range(n+1):
+                a,y=(p[0]+(q[0]-p[0])*k/n),(p[1]+(q[1]-p[1])*k/n);r=next(r0+(r1-r0)*(y0-y)/(y0-y1) for (y0,r0),(y1,r1) in zip(hull,hull[1:]) if y>=y1);at.append(((r*sin(a),y,r*cos(a)),.0065))
+            limb(at,line,4)
+    for y0,y1,a in ((.74,.24,.75),(.18,-.16,.65),(-.62,-.76,.35),(-.86,-1.16,.60)):back([(-a,y0),(a,y0),(a,y1),(-a,y1),(-a,y0)])
+    # Its number, on the back and on the outside of both fins.
+    strokes={'M':[(0,0),(0,1),(.35,.4),(.7,1),(.7,0)],'2':[(0,.8),(.2,1),(.5,1),(.65,.75),(0,0),(.7,0)],'1':[(.15,.75),(.4,1),(.4,0)],'4':[(.55,0),(.55,1),(0,.3),(.75,.3)]}
+    def write(place,size):
+        for k,sign in enumerate('M214'):
+            limb([(place((k*1.0-1.85+x)*size,(y-.5)*size),size*.075) for x,y in strokes[sign]],'2b3036',4)
+    for s in (-1,1):write(lambda x,y:(s*(SPAN+.047),-1.49+s*x,.10+y),.082)
+    write(lambda x,y:(.198*sin(x/.198),-1.27+y,.198*cos(x/.198)),.062)
+    # Four cylinders round the crankcase.
+    limb([((0,-1.46,0),.125),((0,-1.60,0),.115),((0,-1.70,0),.085),((0,-1.80,0),.045)],engine,14)
+    for k in range(4):
+        d=Vector((sin(k*pi/2),0,cos(k*pi/2)));o=Vector((0,-1.60,0))
+        limb([(o+d*r,w) for r,w in ((.09,.050),(.12,.050),(.125,.066),(.14,.066),(.145,.050),(.16,.050),(.165,.066),(.18,.066),(.185,.050),(.215,.045))],engine,10)
+    start(name+'Propeller',(0,-1.84,0))
+    limb([((0,-1.78,0),.070),((0,-1.84,0),.078),((0,-1.90,0),.062),((0,-1.95,0),.036),((0,-1.985,0),.004)],light,14)
+    for s in (-1,1):
         def f(u,v):
-            q=.03+(r-.03)*u;h=(v-.5)*w*(1.1-.55*u);return (cos(a)*q-sin(a)*h,sin(a)*q+cos(a)*h,.02+h*.28)
-        drape(lambda u,v:f(u,1-v),6,2,lambda u,v:HAZARD if u>.84 else 'b9c1c9')
-blades(3,.40,.085)
-start('BomberBody') # a heavy six-armed carrier: skids, battery case, and a rack of bombs
-tube([(0,0,-.16,.26,.36),(0,0,-.11,.33,.45),(0,0,.05,.33,.45),(0,0,.13,.25,.36),(0,0,.16,.12,.18)],['59643f','59643f','6d7a4c','6d7a4c'],24)
-tube([(0,-.05,.15,.20,.27),(0,-.05,.27,.18,.25)],'2c3138',4);limb([((0,.10,.20),.018),((0,.10,.52),.010)],BLACK,6);ball(0,.10,.55,.055,IVORY,.055,.03,12)
-for k in range(6):
-    a=k*pi/3+pi/6;x,y=.98*sin(a),.98*cos(a)
-    limb([((.24*sin(a),.30*cos(a),0),.062),((x,y,.05),.040)],'59643f',10);hub(x,y,.09)
-    limb([((x*.62,y*.62,.03),.058),((x*.68,y*.68,.032),.058)],HAZARD,10)
-for s in (-1,1):
-    for y in (-.26,.26):limb([((s*.22,y,-.10),.026),((s*.40,y*1.1,-.52),.020)],GUN,7)
-    limb([((s*.40,-.46,-.52),.024),((s*.40,.46,-.52),.024)],GUN,8)
-    ball(s*.20,.40,.03,.035,EYE,n=8)
-ball(0,.42,-.12,.105,BLACK,n=14);ball(0,.50,-.14,.055,'7fc4ff',.03,.055,12)
+            w=.052*(.55+1.5*u-1.75*u**3)*(2*v-1);t=1.0-.72*u
+            return (s*w*cos(t),-1.84+w*sin(t),s*(.05+.47*u))
+        for turn in (0,1):drape((lambda u,v:f(u,1-v)) if turn else f,8,2,blade)
+EYE,HAZARD='ff4a34','f0a02c'
+drone('Shahed','7f878e','8f979d','5d656c','4b535b','434a51','7c848c')
+drone('HeavyShahed','535d66','616c75','2e353b',HAZARD,'2d3338','4d565e')
 def bomb(x,y,z):
     limb([((x,y,z+.02),.026),((x,y,z-.04),.066),((x,y,z-.20),.076),((x,y,z-.30),.042),((x,y,z-.34),.008)],['59643f',HAZARD,'59643f','59643f'],12)
     for k in range(4):a=k*pi/2+pi/4;limb([((x+.02*cos(a),y+.02*sin(a),z+.0),.016),((x+.075*cos(a),y+.075*sin(a),z+.09),.010)],GUN,4)
-for x in (-.15,.15):
-    for y in (-.17,.17):bomb(x,y,-.20)
-start('BomberRotor');blades(2,.46,.11)
 start('DroneBomb');bomb(0,0,.15)
 start('Bolt') # shot by a crossbow; it flies towards +Y
 limb([((0,-.24,0),.014),((0,.20,0),.014)],'b99b6c',6);limb([((0,.18,0),.030),((0,.34,0),.002)],STEELl,6)
 for t in (0,pi/2,pi):drape(lambda u,v:(cos(t)*.055*(u*2-1),-.24+.13*v,sin(t)*.055*(u*2-1)),2,1,'d9d2c2')
 
 assert all(len(m[2])<65536 for m in parts)
-for name in ('ScoutBody','ScoutRotor','BomberBody','BomberRotor','DroneBomb','Bolt','Standard'):soft.update(occlusion(name,.42))
-save(root/'Assets/Resources/Armies.bytes',['Scout','Bomber','Drone','Bolt','Standard'])
+for name in ('Shahed','HeavyShahed','DroneBomb','Bolt','Standard'):soft.update(occlusion(name,.42))
+save(root/'Assets/Resources/Armies.bytes',['Shahed','HeavyShahed','Drone','Bolt','Standard'])
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'Art/Armies.blend'))

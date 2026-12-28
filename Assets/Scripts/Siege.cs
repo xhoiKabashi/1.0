@@ -331,7 +331,7 @@ public partial class Siege:MonoBehaviour {
             var e=Target(j);
             if(e==null)continue;
             var barb=BarbOf(tier);
-            Loose(new Arrow{archer=p,f=e,barb=barb,arc=barb==Barb.Ball?0:2.75f,seed=shots++%997,origin=p.a.root.position+Vector3.up*(barb==Barb.Ball?1.7f:1.17f),start=clock+.22f+j*.035f,time=tier>=11?.12f:.31f+.007f*(route.length-e.t),dmg=RoundToInt(Damage(tier,e.total,e.boss)*Ward(e))});
+            Loose(new Arrow{archer=p,f=e,barb=barb,arc=barb==Barb.Ball?0:2.75f,seed=shots++%997,origin=p.a.root.position+Vector3.up*(barb==Barb.Ball?1.7f:1.17f),start=clock+.22f+j*.035f,time=tier>=11?.12f:.31f+.007f*(route.length-e.t),dmg=Hurt(e,Damage(tier,e.total,e.boss))});
         }
     }
     int shots;

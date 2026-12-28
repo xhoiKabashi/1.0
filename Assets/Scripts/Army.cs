@@ -6,7 +6,7 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 // Who marches on the gate: one army per wave, each with its own way of fighting, and the drones
-// that fly above them from the second wave on. The figures come from Art/Soldiers.py (the first
+// that fly over them into the gate from the second wave on. The figures come from Art/Soldiers.py (the first
 // army) and Art/Armies.py.
 public partial class Siege {
     // Everything is a factor on the strength of the wave, except rest (seconds between two blows)
@@ -33,8 +33,9 @@ public partial class Siege {
         italian=new(){role="Italian",life=.8f,pace=1.35f},
         nazi=new(){role="Nazi",life=1.05f,pace=.9f,rifle=true},
         roman=new(){role="Roman",life=.95f,pace=.85f,ward=.7f},
-        scout=new(){role="Scout",size=1.55f,life=.12f,pace=1.6f,blow=.6f,height=4.3f},
-        bomber=new(){role="Bomber",size=1.4f,life=.7f,pace=.8f,blow=.4f,rest=2.8f,height=5.6f};
+        // One blow and the drone is gone, so it is a heavy one; two arrows at most bring it down (Hurt).
+        shahed=new(){role="Shahed",size=1.15f,life=.12f,pace=1.6f,blow=1.5f,height=4.3f},
+        heavyShahed=new(){role="HeavyShahed",size=1.65f,life=.2f,pace=1.1f,blow=3,height=5.6f};
     static Kind Officer(string role,float pace=1,float rest=1.28f,float ward=1,bool rifle=false)=>
         new(){role=role,size=1.92f,pace=pace,rest=rest,ward=ward,rifle=rifle};
     static readonly Legion[] Legions={
@@ -54,8 +55,8 @@ public partial class Siege {
     // The men who push an engine and shoot from it belong to the army of the wave.
     string[] Crew=>Array.ConvertAll(Host.ranks,r=>r.role);
     Kind Muster(){
-        if(!drill&&wave>=5&&number%13==9)return bomber;
-        if(!drill&&wave>=2&&number%7==5)return scout;
+        if(!drill&&wave>=5&&number%13==9)return heavyShahed;
+        if(!drill&&wave>=2&&number%7==5)return shahed;
         return Host.ranks[number%Host.ranks.Length];
     }
     float Pace(Fighter e)=>(wave==1?4.85f:Min(5.8f,4.2f+.13f*wave))*e.kind.pace;
@@ -71,6 +72,8 @@ public partial class Siege {
     void Strike(float amount)=>Strike(RoundToInt(amount));
     // Shields stop arrows, not musket balls.
     float Ward(Fighter e)=>tier>=11?1:e.kind.ward;
+    // What one arrow or burst does. A drone falls to the second one at the latest, whatever the wave.
+    int Hurt(Fighter e,int damage)=>e.air?Max(damage,(e.total+1)/2):RoundToInt(damage*Ward(e));
     Vector3 GateFront=>Frame.At(570,1221)+Vector3.up*1.35f;
 
     // The standard goes to the next man on foot; drones carry nothing.
@@ -107,34 +110,27 @@ public partial class Siege {
     }
 
     // ---- Drones -------------------------------------------------------------------------------
-    // A scout keeps its height until the last stretch and then dives at the doors.
-    float Altitude(Fighter e)=>(e.kind==scout?Lerp(e.kind.height,1.5f,SmoothStep(0,1,InverseLerp(route.length-10,route.length-1,e.t))):e.kind.height)
-        +.16f*Sin(clock*2.1f+e.phase);
+    // They keep their height until the last stretch and then dive at the doors.
+    float Glide(Fighter e,float t)=>Lerp(e.kind.height,1.5f,SmoothStep(0,1,InverseLerp(route.length-2.4f*e.kind.height,route.length-1,t)));
+    float Altitude(Fighter e)=>Glide(e,e.t)+.16f*Sin(clock*2.1f+e.phase);
     void Sight(){
         Play(AudioCue.Drone,.9f);
         if(!dronesSeen&&mode==Mode.March)HudNotice("Dronë në qiell!",true,2.4f);
         dronesSeen=true;
     }
-    // They fly over the queue. A scout blows itself up at the gate; a bomber stops short of it and
-    // drops one bomb after another until it is shot down.
+    // They fly over the queue and blow themselves up at the gate.
     void Fly(Fighter e,float speed){
-        float stop=route.length-(e.kind==bomber?5.5f:.9f);
-        float stride=Min(speed*dt,Max(0,stop-e.t));
-        if(e.recoil>0){float push=Min(e.recoil,dt*7);e.recoil-=push;stride=-Min(push,Max(0,e.t-4.9f));}
-        e.t+=stride;e.step=MoveTowards(e.step,stride>0?1:0,dt*3);e.hit=Max(0,e.hit-dt);
-        Locate(e);
-        if(e.t<stop-.01f||mode!=Mode.March)return;
-        if(e.kind==scout){e.spent=true;return;}
-        float was=e.attack;e.attack+=dt;
-        if(was<.32f&&e.attack>=.32f)
-            bombs.Add(new Bomb{root=world.Part("DroneBomb",null),from=e.position+Vector3.down*.7f,to=GateFront,born=clock,power=Blow(e)});
-        if(e.attack>e.kind.rest)e.attack=0;
+        // A plane cannot be pushed back: a hit only holds it up for a moment.
+        if(e.recoil>0){e.recoil-=dt;speed*=.4f;}
+        e.t+=speed*dt;e.hit=Max(0,e.hit-dt);Locate(e);
+        e.a.dive=Atan(Glide(e,e.t-.5f)-Glide(e,e.t+.5f))*Rad2Deg;
+        if(e.t>=route.length-.9f)e.spent=true;
     }
     void CrashDrones(){
         for(int i=army.Count-1;i>=0;i--){
             var e=army[i];if(!e.spent)continue;
             army.RemoveAt(i);e.hp=0; // arrows in flight lose their target
-            Blast(e.position);Destroy(e.a.root.gameObject);
+            Blast(e.position,.8f*e.kind.size);Destroy(e.a.root.gameObject);
             dronesCrashed++;Strike(Blow(e));
         }
     }
@@ -155,7 +151,7 @@ public partial class Siege {
         wake??=new EagleEffects();wake.Burst(at,clock);
         Play(AudioCue.ThunderSlam,.4f*size);
     }
-    // Everything that flies at the gate: the bombs that fall from drones and the bolts of the crossbows.
+    // What flies at the gate: the bombs of the siege tower and the bolts of the crossbows.
     struct Bomb {public Transform root;public Vector3 from,to;public float born,power;public bool bolt;}
     readonly List<Bomb> bombs=new();
     const float bombFall=.62f,boltFlight=.30f;
@@ -177,7 +173,7 @@ public partial class Siege {
             b.root.localScale=Vector3.one*1.6f;
             if(u<1)continue;
             bombs.RemoveAt(i);Destroy(b.root.gameObject);
-            bombsHit++;Blast(to,.8f);Strike(b.power);
+            Blast(to,.8f);Strike(b.power);
         }
     }
     void ClearBombs(){foreach(var b in bombs)Destroy(b.root.gameObject);bombs.Clear();}
@@ -185,7 +181,7 @@ public partial class Siege {
     // ---- Review -------------------------------------------------------------------------------
     // -armies: every army in turn at a defended gate, two pictures each in Review/Armies, and a check
     // that its kinds, its commander, the rifles and the drones all do their work.
-    int shotsFired,dronesCrashed,bombsHit;
+    int shotsFired,dronesCrashed;
     IEnumerator ArmyReview(){
         var folder=Path.Combine(review,"Armies");Directory.CreateDirectory(folder);review=folder;
         for(int k=0;k<Legions.Length;k++){
@@ -200,12 +196,12 @@ public partial class Siege {
                 if(frame==40||frame==200){yield return new WaitForEndOfFrame();Shot(Legions[k].flag+(frame==40?"March":"Gate"));}
                 else yield return null;
             }
-            bool whole=seen.Contains(Host.officer.role)&&seen.Contains("Scout")&&seen.Contains("Bomber")&&Array.TrueForAll(Host.ranks,r=>seen.Contains(r.role));
+            bool whole=seen.Contains(Host.officer.role)&&seen.Contains("Shahed")&&seen.Contains("HeavyShahed")&&Array.TrueForAll(Host.ranks,r=>seen.Contains(r.role));
             Debug.Log($"Army {Host.name}: wave {wave}, {string.Join(" ",seen)}, gate lost {start-hp}");
             if(!whole||hp>=start)Debug.LogError("Army regression "+Host.name);
         }
-        Debug.Log($"Army review complete: {shotsFired} shots, {dronesCrashed} drones crashed, {bombsHit} bombs");
-        if(shotsFired==0||dronesCrashed==0||bombsHit==0)Debug.LogError("Army weapons regression");
+        Debug.Log($"Army review complete: {shotsFired} shots, {dronesCrashed} drones crashed");
+        if(shotsFired==0||dronesCrashed==0)Debug.LogError("Army weapons regression");
         Application.Quit();
     }
 }

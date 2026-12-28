@@ -132,8 +132,8 @@ public partial class Siege {
             float rise=2.6f*u*(1-u)+Lerp(hip,.36f*s,Pow(u,1.6f))+.13f*Sin(land*PI);
             var centre=body.start+body.direction*(2.7f*(1-(1-u)*(1-u))+.35f*land);
             if(body.wreck){
-                // A drone drops out of the sky, spinning.
-                rotation=Quaternion.AngleAxis(640*u,body.direction+Vector3.up*.4f)*body.facing;
+                // A drone rolls out of the sky, twice round, and lies flat on its wings.
+                rotation=Quaternion.AngleAxis(720*u,body.direction+Vector3.up*.4f)*body.facing;
                 hip=0;rise=Lerp(0,.42f-body.start.y,u*u);
             }
             float sink=Clamp01((age-fallTime-lie)/sinkTime);

@@ -67,7 +67,7 @@ A match has 21 waves. Whoever beats the last one wins: fireworks, cheering defen
 
 Soldiers with a skinned body fall in six ways: on their back, on their knees, on their face, on their side, thrown by a heavy blow, or flung aside. They drop their weapon and shield. Every hit makes a man flinch, and a hard one makes him step back. Defenders walk along the wall to a new post, and a man on the move does not shoot.
 
-Drones fly over the queue. Orange scouts come from wave 2 and blow themselves up at the gate; green bombers come from wave 5 and drop bombs until they are shot down. Archers and heroes can hit them; the cavalry, the hound and the hot oil cannot.
+Drones fly over the queue and dive into the gate: delta-winged planes after a model sheet, pale ones from wave 2 and bigger dark ones with an orange ring from wave 5. They fall to two arrows at most in every wave (`Hurt` in `Army.cs`), but one that gets through hits the gate as hard as one and a half blows of a soldier, a dark one as hard as three. Archers and heroes can hit them; the cavalry, the hound and the hot oil cannot.
 
 Everything that sets a kind apart is in the table at the top of **Assets/Scripts/Army.cs**. The soldiers are built by the scripts in Art/Hero (see below), the banners and drones by `blender -b -P Art/Armies.py`, which writes `Assets/Resources/Armies.bytes` and leaves `Legends.bytes` alone. No army carries a party symbol; the Italians wear the small tricolour badge of their model sheet. Press **F4** during a wave to jump to the next army. Run the player with `-armies` to check all six and save two pictures of each in `Review/Armies`; the older checks still use the first army alone.
 
