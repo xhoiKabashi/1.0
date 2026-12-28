@@ -24,7 +24,7 @@ The hour of the day changes with the wave: the 21 waves of a match have a list o
 
 The battle leaves marks (`Marks.cs`): footprints for 16 seconds, scorch marks for two and a half minutes, arrows stuck in the road, and shields, spears and helmets at the kerb. Each kind has a fixed number of places and the oldest goes first, so a long stream does not slow down. A new match clears them.
 
-Each defender carries a name (`WallNames.cs`). `Enlist(name)` puts a viewer on the next free place; 58 simulated defenders stand there now, and there is room for 67. When the wall is full, `Join` gives a viewer the place of the simulated defender who has done least, so 66 viewers fit beside you. With all 67 places taken, every name is on screen at once and none overlap. Left of the keep, the names on the back wall step aside while a message or the life of a great enemy is shown, and those two rows while a gift is. If a row is ever changed to hold more than fits, its names take turns, every second name for 3.5 seconds. Long names get smaller and then shorter, decorated letters become plain ones, and emoji are left out. A name grows for a few seconds when its owner shoots, joins or sends a gift, and at most three are big at once. The four best supporters stand on the four front towers with a gold star; you keep the place above the gate. A helper program reads the TikTok LIVE and `Live.cs` takes what it sends; see [how to start it](Live/README.md). A viewer who writes again or gives 15 likes gets the next turn of the wall, which does not make the wall shoot more often. A gift that comes in the menu, after a defeat or during the fireworks is kept and opened when the next match starts. A gift that repairs the gate also ends the last stand. During a wave **N** lets a test viewer join and **G** sends a test gift. Run the player with `-crowd` to check and capture a full wall; add it to `-benchmark` to measure one.
+Each defender carries a name (`WallNames.cs`). `Enlist(name)` puts a viewer on the next free place; 58 simulated defenders stand there now, and there is room for 67. When the wall is full, `Join` gives a viewer the place of the simulated defender who has done least, so 66 viewers fit beside you. With all 67 places taken, every name is on screen at once and none overlap. Left of the keep, the names on the back wall step aside while a message or the life of a great enemy is shown, and those two rows while a gift is. If a row is ever changed to hold more than fits, its names take turns, every second name for 3.5 seconds. Long names get smaller and then shorter, decorated letters become plain ones, and emoji are left out. A name grows for a few seconds when its owner shoots, joins or sends a gift, and at most three are big at once. The four best supporters stand on the four front towers with a gold star; you keep the place above the gate. A helper program reads the TikTok LIVE and `Live.cs` takes what it sends; see [how to start it](Live/README.md). A viewer who writes again or gives 15 likes shoots a volley. A gift that comes in the menu, after a defeat or during the fireworks is kept and opened when the next match starts. A gift that repairs the gate also ends the last stand. During a wave **N** lets a test viewer join and **G** sends a test gift. Run the player with `-crowd` to check and capture a full wall; add it to `-benchmark` to measure one.
 
 ## Battle camera
 
@@ -123,7 +123,7 @@ Press **F5** on the opening screen or during a match. Drag to orbit or pitch the
 
 ## Play
 
-Choose one of four crests, edit your name, then select **Fillo mbrojtjen** or press Enter. Hold Space or hold the wall to fire a volley every 0.8 seconds. Escape pauses, and so does the pause button, which replaces the gate percentage while the pointer is on the combat panel; clicking another window does not, so a live stream goes on. M toggles sound and the adaptive score. The pause panel has three controls inside the same battle panel: **Vazhdo**, **Fik zërin / Aktivizo zërin**, and **LËVIZJA** (`Normale` / `E reduktuar`). Reduced motion softens screen shake, hit-stop, flashes and HUD animation and is remembered between sessions. At zero gate health, order ten volleys within 45 seconds to recover once. A second collapse ends the match. Results last five seconds.
+Choose one of four crests, edit your name, then select **Fillo mbrojtjen** or press Enter. Hold Space or hold the wall to shoot every 0.8 seconds. Escape pauses, and so does the pause button, which replaces the gate percentage while the pointer is on the combat panel; clicking another window does not, so a live stream goes on. M toggles sound and the adaptive score. The pause panel has three controls inside the same battle panel: **Vazhdo**, **Fik zërin / Aktivizo zërin**, and **LËVIZJA** (`Normale` / `E reduktuar`). Reduced motion softens screen shake, hit-stop, flashes and HUD animation and is remembered between sessions. At zero gate health there is one last stand of 45 seconds: see [Viewers decide the match](#viewers-decide-the-match). A second collapse ends the match. Results last five seconds.
 
 The HUD is in Albanian. The bar and percentage at the top show gate health, Sulmi the wave, Armiq the remaining enemies including queued units, Rekordi the best wave, the three rows the leaders by enemies beaten, and the name and bar on the right the next team reward and the points toward it. Rewards, wave starts and boss warnings now enter through one clipped notice strip; a red ghost segment shows recent gate damage.
 
@@ -131,13 +131,32 @@ The combat panel occupies x 20–704 and y 190–448 in the 1080 × 1920 design;
 
 The ranking counts enemies beaten (**Assets/Scripts/Kills.cs**). An archer counts his own. What a hero, the hound, the riders, the squad or the hot oil beats counts for the viewer whose gift reached that reward, and for everybody who called the same hero while he waited; when they leave, a notice says how many it was. A gift that repairs the gate counts as three. Damage and gift points only decide between equals. Rewards reached by shooting count for nobody. The four best stand on the front towers.
 
-The solo preview occupies 42 of the 50 places with one local player and 41 simulated allies. Manual orders contribute 10 points times the scene's Credit Scale, currently 10 for testing. Set it to 1 for the reference rate. Waves 3, 6, 8, 11, 13, 16 and 21 include a commander.
+The solo preview occupies 42 of the 50 places with one local player and 41 simulated allies. Your own shot is one arrow and 10 points. Waves 3, 6, 8, 11, 13, 16 and 21 include a commander.
 
 Heroes and the hound come one after another, six seconds apart, so a big gift shows every one of them. A second call for somebody who is already waiting gives him four more seconds, eight at most. From 110,000 points on, Isa, Skënderbeu and Adem take turns every 15,000 points. An arrow whose target has already fallen drops to the ground there and stays in the road.
 
 Every arrow upgrade looks different (`Arrows.cs`): wood, silver with glints, gold that sheds dust and strikes with a ring, red arrows that throw sparks, fire with smoke and embers, black arrows wound in violet, and musket balls with a flash and powder smoke. Each has its own glow at the bow, trail and hit, and spent arrows keep their colours. When the castle earns a new kind, one of them rises above every archer in a wave from the middle of the wall. Damage and flight times do not depend on any of this. Reduced motion shows fewer sparks and no flicker.
 
-The difficulty curve is `Toughness`, `Fury` and `Pause` in **Assets/Scripts/Army.cs**. It was set by running the scripts outside Unity with fire held and Credit Scale 10: about 6 minutes without gifts, 9 with 500 points every ten seconds, 16 with 500 every five seconds and 17 with 500 every two seconds.
+The difficulty curve is `Toughness`, `Fury` and `Pause` in **Assets/Scripts/Army.cs**. Together with `Wealth` and `Embolden` in **Assets/Scripts/Viewers.cs** it was set by running the scripts outside Unity:
+
+| Viewers | Streamer idle | Streamer keeps firing |
+| --- | --- | --- |
+| Nobody | lost after 3.3 min | 3.5 min |
+| 30, a message every 2 s | 3.5 min | 4.7 min |
+| 60, 3 messages a second | 6.0 min | not run |
+| 30, a message every 2 s, 500 points every 5 s | 6.9 min | 8.6 min |
+| 60, 3 messages a second, 500 points every 5 s | 13.3 min | not run |
+| 60, 3 messages a second, 1,000 points every 2 s | won after 13.2 min | not run |
+
+### Viewers decide the match
+
+`Viewers.cs` holds the rules. The review modes (`drill`) keep the old ones.
+
+- **Volleys:** a viewer who writes again or gives 15 likes shoots three arrows, with 10 points, within a few seconds. One person can do it every two seconds, all together about three times a second.
+- **Last stand:** every message, 15 likes or gift counts one, and a gift one more for each 100 points. It takes 20, plus one for every two viewers, at most 40. The streamer can do half of it, or all when nobody else is there. The gate then has 40% again.
+- **Enemy:** more points than a wave expects bring quicker soldiers in better armour. When nothing has reached the gate for 30 seconds the soldiers get bolder until something does.
+- **Heroes:** while others wait, a hero leaves after 8.5 seconds at the earliest. Whoever has to wait is announced with his name and the seconds.
+- **Top three and towers:** viewers who have done something stand before the simulated defenders.
 
 ### Test keys
 

@@ -328,7 +328,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 92e111f8a32b5fe43babb13b810ebad1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Siege
-  creditScale: 10
 --- !u!4 &1151357896
 Transform:
   m_ObjectHideFlags: 0

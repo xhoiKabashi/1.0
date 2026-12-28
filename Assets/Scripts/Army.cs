@@ -59,16 +59,16 @@ public partial class Siege {
         if(!drill&&wave>=2&&number%7==5)return shahed;
         return Host.ranks[number%Host.ranks.Length];
     }
-    float Pace(Fighter e)=>(wave==1?4.85f:Min(5.8f,4.2f+.13f*wave))*e.kind.pace;
+    float Pace(Fighter e)=>(wave==1?4.85f:Min(5.8f,4.2f+.13f*wave))*(drill?1:1+.15f*(Wealth-1))*e.kind.pace;
     float Blow(Fighter e)=>((e.boss?6700:1560)+wave*170)*e.kind.blow*Fury;
     // How hard the match is. The first waves are for learning, so that somebody without a single gift
     // lasts about five minutes; the further the gifts carry a match, the more dangerous it becomes.
     // The drill, against which the older checks were timed, keeps the plain strength of the wave.
     const int calmWaves=8;
     int Late=>Max(0,wave-calmWaves);
-    float Toughness=>drill?1:Min(1,.25f+.015f*(wave-1))*(1+.2f*Late); // of a soldier's health
+    float Toughness=>drill?1:Min(1,.25f+.015f*(wave-1))*(1+.2f*Late)*Pow(.84f,wave-1); // of a soldier's health; each wave brings more of them as well
     float Fury=>drill?1:Min(1,.2f+.015f*(wave-1))*(1+.2f*Late);       // of every blow at the gate
-    float Pause=>drill?2.2f:Max(.9f,2.2f-.12f*Late); // seconds between two rows of soldiers
+    float Pause=>drill?2.2f:Max(.9f,2.2f-.12f*Late)/Min(Wealth,2.5f); // seconds between two rows of soldiers
     void Strike(float amount)=>Strike(RoundToInt(amount));
     // Shields stop arrows, not musket balls.
     float Ward(Fighter e)=>tier>=11?1:e.kind.ward;
