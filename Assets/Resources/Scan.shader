@@ -66,7 +66,7 @@ Shader "Kruje/Scan"{
     float ndl=saturate(dot(N,sun));
     float shadow=SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(i.ws),false);
     float3 ambient=lerp(float3(.43f,.38f,.42f),float3(.62f,.70f,.83f),N.y*.5+.5)*skyTint();
-    albedo*=1-.30*_Weather.x*saturate(n.y*2-1)*(_Metal<.3);
+    albedo*=1-.12*_Weather.x*saturate(n.y*2-1)*(_Metal<.3);
     if(_Veil<1.5)albedo=snowOn(albedo,n,.80);
     float3 light=ambient*(.78+.22*ndl)+ndl*float3(.71f,.58f,.40f)*sunTint()*shadow+lampLight(i.ws,N);
     float3 rgb=albedo*light*1.03f;

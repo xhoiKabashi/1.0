@@ -13,7 +13,7 @@ so the reward carried neither terror nor a memorable beat.
 Qeni i Sharrit is now a huge, dark mountain dog of the Šarplaninac / shepherd type: broad
 skull, long square muzzle, deep chest, tucked waist, heavy bone and a long low tail. The
 palette is charcoal and umber with tan points, a pale ash chest bib, brown eyes, a healed
-brow scar and dried blood on the chops. His ears hang, and the right one is torn. Thousands of small fur locks
+brow scar. His ears hang, and the right one is torn. Thousands of small fur locks
 break up the outline. He wears a heavy
 studded leather collar with a square brass buckle and a broken chain hanging down the
 chest.
@@ -38,7 +38,7 @@ battle view and in the F9 close-up.
 | **Crouch** | 0.24 s | Shoulders drop, hindquarters coil, tail lifts | Anticipation; commits only inside 8.6 m |
 | **Pounce** | 0.50 s | Forelegs reach, hind legs drive, 1.5 m leap with a lead on the target's stride | None until landing |
 | **Crush** | 0.27 s | Forepaws and chest slam down, dust ring, flint shards, screen shake and a short hit-stop | 4.1 m impact: 340 × tier multiplier + 4.2% max HP (1.8% on a commander) to everyone else. The chosen soldier is pinned and removed from the formation; a commander takes 600 × multiplier + 6% max HP instead |
-| **Devour** | 0.94 s (0.74 s on a commander) | The soldier lies face-down under the jaws, shaking and shrinking. The hound braces, tears and chews, with blood-coloured particles and two crunch accents | The pinned soldier is swallowed at the end (one meal, +1.1 s). A commander takes a second 450 × multiplier + 5% hit instead. Arrows already in flight drop their target |
+| **Devour** | 0.94 s (0.74 s on a commander) | The soldier lies face-down under the jaws, shaking and shrinking. The hound braces, tears and chews, with bursts of dust and two crunch accents | The pinned soldier is swallowed at the end (one meal, +1.1 s). A commander takes a second 450 × multiplier + 5% hit instead. Arrows already in flight drop their target |
 | **Howl** | 0.56 s | Chest up, muzzle raised, jaws wide, tail rigid, pulse of dust | **Terror** in 8.2 m for 2.4 s, plus a 1.7 m backward shove |
 
 ### Terror is a real status
@@ -70,8 +70,8 @@ by `-qenitest` (below), which lands six commander hits.
   cowering shields around the dog cannot hide it, and drops to a low front-quarter view
   for the pounce and feed so the jaws, the pinned soldier and the landing all read.
 - Crush sets a short hit-stop (45% duration under Reduced Motion), a medium shake and
-  dust, flint and blood particles. Blood uses the existing dust system with a dark
-  red-brown tint; no new shader, renderer feature or particle asset is introduced.
+  dust, flint and earth particles. There is no blood: the earth uses the existing dust
+  system; no new shader, renderer feature or particle asset is introduced.
 - Two procedural cues were added to `AudioLayer.cs`: `HoundRoar` (rough glottal roar /
   rising howl, 2 variants) and `HoundFeast` (tearing noise, growl bed and uneven bone
   crunches, 2 variants). The audio bank is now 15 cues / 40 variants.

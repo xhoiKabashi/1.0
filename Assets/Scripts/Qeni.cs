@@ -29,7 +29,8 @@ public partial class Siege {
     float qeniPinned;
     Vector3 qeniMealFrom;Quaternion qeniMealFacing;
     QeniMotion qeniMotion;
-    static readonly Color bloodTint=new Color(.58f,.07f,.05f,1f);
+    // The hound throws up earth, never blood: a LIVE has to stay fit for everyone.
+    static readonly Color earthTint=new Color(.92f,.90f,.86f,1f);
 
     void SetQeniBeat(QeniBeat beat,float length=0f){
         qeniBeat=beat;qeniBeatTime=0f;qeniBeatLength=length;qeniBeatEntered=false;
@@ -118,12 +119,12 @@ public partial class Siege {
         qeniTerrified+=count;
     }
 
-    void QeniBlood(Vector3 at,float scale,float tint){
+    void QeniDust(Vector3 at,float scale,float tint){
         for(int j=0;j<7;j++){
             float a=j*2.399f+tint;
             Puff(at+new Vector3(.1f*Sin(a),.05f,.1f*Cos(a)),
                 new Vector3(Cos(a)*2.4f*scale,.9f+Sin(j*1.7f)*.9f, Sin(a)*2.4f*scale),1.35f*scale,
-                bloodTint);
+                earthTint);
         }
     }
 
@@ -305,7 +306,7 @@ public partial class Siege {
                 // running a second death/tumble on the body that is being eaten.
                 primary.hp=0;
                 qeniVictim=null;
-                QeniBlood(at+Vector3.up*1.45f,1.25f,0f);
+                QeniDust(at+Vector3.up*1.45f,1.25f,0f);
                 Puff(at+Vector3.up*.15f,Vector3.up*.8f,2.3f);
             }
         }
@@ -355,8 +356,8 @@ public partial class Siege {
             qeniBeatEntered=true;
             qeniRendDone=qeniCrunchDone=false;
             Play(AudioCue.HoundFeast,.95f);
-            if(qeniMeal!=null)QeniBlood(qeniMeal.position+Vector3.up*.6f,1.05f,1f);
-            else if(boss)QeniBlood(qeniVictim.position+Vector3.up*2.1f,1.2f,2f);
+            if(qeniMeal!=null)QeniDust(qeniMeal.position+Vector3.up*.6f,1.05f,1f);
+            else if(boss)QeniDust(qeniVictim.position+Vector3.up*2.1f,1.2f,2f);
         }
         float u=Clamp01(qeniBeatTime/qeniBeatLength);
         qeniMotion.mode=4;qeniMotion.action=u;
@@ -378,19 +379,19 @@ public partial class Siege {
                     target.attack=0f;target.recoil=Max(target.recoil,.55f);
                     target.terror=Max(target.terror,.9f);target.a.Flinch(1f);
                 }
-                QeniBlood(target.position+Vector3.up*2.15f,1.3f,3f);
+                QeniDust(target.position+Vector3.up*2.15f,1.3f,3f);
                 qeniShake=.65f;impactShake=Max(impactShake,.24f);
                 Play(AudioCue.HoundFeast,.72f);
             }
         }else if(!qeniCrunchDone&&qeniBeatTime>=.48f){
             qeniCrunchDone=true;
             Play(AudioCue.HoundFeast,.68f);
-            if(qeniMeal!=null)QeniBlood(qeniMeal.position+Vector3.up*.5f,.9f,4f);
+            if(qeniMeal!=null)QeniDust(qeniMeal.position+Vector3.up*.5f,.9f,4f);
             qeniShake=.42f;
         }
         if(qeniBeatTime>=qeniBeatLength){
             if(qeniMeal!=null){
-                QeniBlood(qeniMeal.position+Vector3.up*.35f,1.1f,5f);
+                QeniDust(qeniMeal.position+Vector3.up*.35f,1.1f,5f);
                 // One last shake of the head throws the body aside.
                 var aside=(qeni.root.right*(qeniMeals%2==0?1:-1)+qeni.root.forward*.45f).normalized;
                 var spot=qeniMeal.position;spot.y=qeniMealFrom.y;qeniMeal.position=spot;

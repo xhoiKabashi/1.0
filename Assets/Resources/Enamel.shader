@@ -124,7 +124,7 @@ Shader "Kruje/Enamel"{
     float puddle=0;
     if(_Weather.x>0&&_Surface<=1&&!water){
         float up=saturate(n.y*2-1);
-        albedo*=1-.30*_Weather.x*up;
+        albedo*=1-.12*_Weather.x*up; // a dark road would hide the soldiers
         if(_Surface==1){
             puddle=_Weather.x*up*smoothstep(.58,.68,noise(p.xz*.55+31.7)*.88+noise(p.xz*1.9)*.12)*(1-smoothstep(3.2,3.6,i.lane));
             float ring=noise(p.xz*9+float2(_Time.y*3.1,-_Time.y*2.3));
@@ -158,7 +158,7 @@ Shader "Kruje/Enamel"{
         if(p.z>70){
             float farDepth=saturate((p.z-91)/23);
             rgb=lerp(albedo*float3(.812,.936,1)*(.68+.49*ndl),float3(.796,.854,.913),.35+.39*farDepth);
-            rgb=lerp(horizon(i.p.xy).rgb*skyTint(),rgb*skyTint(),smoothstep(4,22,p.y)*(1-smoothstep(.19,.46,abs(UNITY_MATRIX_V[2][1]))));
+            rgb=lerp(horizon(i.p.xy).rgb*(_SkyTop.w>.5?1:skyTint()),rgb*skyTint(),smoothstep(4,22,p.y)*(1-smoothstep(.19,.46,abs(UNITY_MATRIX_V[2][1]))));
         }
     }else{
         if(_Surface<5&&_Surface!=3)rgb=grounded(rgb,p);

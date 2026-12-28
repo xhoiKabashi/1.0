@@ -84,7 +84,8 @@ the asset wins over the tables below, which describe the neutral light it starts
 low, golden and from the left, so that towers and soldiers throw long shadows across the road; the shadows stay cool
 and open; the gate is the warmest spot at every hour (two torches, `gateLight`); haze starts behind the castle and
 parts it from the town; the ground nearest to the camera is darker (`foreground`), and lies under the chat of a live
-stream anyway. No depth of field and no miniature look in the battle: a soldier must stay readable on a phone.
+stream anyway. Every hour has a sky of its own (`skyTop`, `skyLow`), and the light edge of the soldiers is `castEdge`. The game shows
+no blood: hits throw dust or sparks. No depth of field and no miniature look in the battle: a soldier must stay readable on a phone.
 
 ### 2.1 Light of record
 
@@ -95,7 +96,7 @@ stream anyway. No depth of field and no miniature look in the battle: a soldier 
 | Shader sun / spec | Direct sun `(.71, .58, .40)` ≈ `#B59466`; spec `(1, .862, .66)` ≈ `#FFDCA8`, strength 0.038 ordinary enamel, 0.34 on hero metal (`_Surface==5`, plus 0.13 rim). `Scan.shader` repeats the same sun, ambient and haze constants for the lit scan overlays. |
 | Shader ambient / AO | Ambient `(.43, .38, .42)` facing down → `(.62, .70, .83)` facing up, by `n.y·.5+.5`; fill weight `.78+.22·ao` and albedo occlusion `.58+.42·ao` on `Enamel`, `.78+.22·ndl` on `Scan`. |
 | Haze and torchlight | Haze `(.62, .758, .83)` ≈ `#9EC1D4`, `smoothstep(11, 39, z) × .49` on non-ridge surfaces until `_Haze` is set; the asset has 9–42 m × .56 in `#A8C2DB`. Torchlight `#FF7B18`, `exp(−d·2.526) × (.85+.13·sin(11t))`, gate centre ±3.014 m, 2.946 m high. A warm pool `(.62, .47, .29)` lights only the shaded ground before the gate, so that the crowd there stands out. |
-| Skybox (`Kruje/Horizon`) | Zenith `#0B4B90` → warm horizon `#FFEAC6`, sun glow `#FFEEB9`, clouds `#F6E7D2`–`#FFFCF0` ([Atmosphere.hlsl](../Assets/Resources/Atmosphere.hlsl)). |
+| Skybox (`Kruje/Horizon`) | Zenith `#0B4B90` → warm horizon `#FFEAC6`, sun glow `#FFEEB9`, clouds `#F6E7D2`–`#FFFCF0` ([Atmosphere.hlsl](../Assets/Resources/Atmosphere.hlsl)); in a battle `skyTop`, `skyLow` and `clouds` of the hour replace them. |
 | Photographic sky | `sky.jpg` 2048×1024 (tone-mapped `Art/clouds.hdr`, Poly Haven) on a far-plane quad; UV crop u .361–.704, v .036–.753; tinted in `Finish("sky")`; drifts `yaw·.0013 + .00049·t`; fitted to the far plane each frame. |
 
 ### 2.2 Two grades
@@ -105,7 +106,7 @@ stream anyway. No depth of field and no miniature look in the battle: a soldier 
 | Setting | Battle | Portrait (F10) |
 |---|---|---|
 | Tonemapping | Neutral | Neutral |
-| Post exposure / contrast / saturation | by the hour, day +0.30 / 9 / +5 | +0.10 / 10 / −2 |
+| Post exposure / contrast / saturation | by the hour, day +0.38 / 9 / +9 | +0.10 / 10 / −2 |
 | White balance temperature / tint | by the hour, day +7 / −2 | +4 / −2 |
 | Film grain / response | 0.03 / 0.70 | 0.09 / 0.70 |
 | Vignette intensity / smoothness / colour | 0.07 / 0.42 / `#090C0F` | 0.12 / 0.42 / `#090C0F` |
@@ -611,7 +612,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 |---|---|---|---|
 | Blade wake | Active hero cuts (trace .195–.75; spin .195–.85; landing .36–.75) | Ember `#F21004` → gold `#FF9115` → core `#FFFBD1`, thin edge lines | Traces older than 0.174 s dropped; ≤2048 verts / 3072 tris; `Sprites/Default`, queue 3080, no shadows; freezes with the siege clock |
 | Rings and shards | ≤9 `Burst` contacts + one `Pulse` per swing | Ember/gold/core | Rings 0.41 s, radius 11.5/13/16 m; heavy = double ring + 38 shards, light = 14; wings only on landing (stage 3, 10 feathers/side, u .05–.626) |
-| Arrows | Fired arrows, their hits, and a new kind of arrow | One look per kind (`looks` in `Arrows.cs`): wood, silver, gold, blood, fire, black, musket ball | World-space, one mesh, `Plume` material, queue 3060, no shadows; ≤40 hits of 0.5 s (fire 0.8 s); 1 s per archer when a new kind is earned; +11·t(1−t) lift, balls fly straight; freezes with the siege clock |
+| Arrows | Fired arrows, their hits, and a new kind of arrow | One look per kind (`looks` in `Arrows.cs`): wood, silver, gold, red, fire, black, musket ball | World-space, one mesh, `Plume` material, queue 3060, no shadows; ≤40 hits of 0.5 s (fire 0.8 s); 1 s per archer when a new kind is earned; +11·t(1−t) lift, balls fly straight; freezes with the siege clock |
 | Hoof / foot dust | Footfalls, tramples, hero steps and landing | `#D49963`→`#FFE0A8`, alpha .96→.46→0 | One particle system, max 256, `Plume` shader in a full build else `Sprites/Default` cloud; 2 puffs/footfall (2.18/1.69), 8/trample (2.55), 18 landing puffs (3.5); 0.79 s |
 | Flint shards | Trample / hero contact | `#FFAB21`→`#FFF6BC` mesh | 12 per event, 0.32 s ballistic + shrink |
 | Cavalry sparks | Trample hits | `#FFC445` flash, cream rays | 0.33 s; radius `13+68√u`; 2 rays + 11 shards |

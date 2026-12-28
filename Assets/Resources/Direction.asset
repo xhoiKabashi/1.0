@@ -46,79 +46,91 @@ MonoBehaviour:
   hours:
   - hour: 0
     sun: {x: -1, y: 0.66, z: -0.42}
-    light: {r: 1.6, g: 1.26, b: 0.86, a: 1}
-    sky: {r: 0.86, g: 0.89, b: 0.98, a: 1}
+    light: {r: 1.85, g: 1.42, b: 0.9, a: 1}
+    sky: {r: 0.88, g: 0.93, b: 1.06, a: 1}
     clouds: {r: 1, g: 0.93, b: 0.82, a: 1}
+    skyTop: {r: 0.1, g: 0.38, b: 0.7, a: 1}
+    skyLow: {r: 0.86, g: 0.93, b: 0.95, a: 1}
     wet: 0
     lamps: 0
     wind: 0.6
     mist: 0
     snow: 0
-    exposure: 0.3
+    exposure: 0.38
     contrast: 9
-    saturation: 5
+    saturation: 9
     warmth: 7
   - hour: 1
-    sun: {x: -0.95, y: 0.46, z: -0.4}
-    light: {r: 1.6, g: 0.92, b: 0.48, a: 1}
-    sky: {r: 0.8, g: 0.74, b: 0.86, a: 1}
+    sun: {x: -1, y: 0.4, z: -0.46}
+    light: {r: 2.25, g: 1.16, b: 0.5, a: 1}
+    sky: {r: 0.74, g: 0.74, b: 0.98, a: 1}
     clouds: {r: 1, g: 0.72, b: 0.54, a: 1}
+    skyTop: {r: 0.3, g: 0.27, b: 0.52, a: 1}
+    skyLow: {r: 1, g: 0.56, b: 0.3, a: 1}
     wet: 0
     lamps: 0.45
     wind: 0.4
     mist: 0
     snow: 0
-    exposure: 0.26
+    exposure: 0.42
     contrast: 10
-    saturation: 4
-    warmth: 12
+    saturation: 10
+    warmth: 10
   - hour: 2
     sun: {x: -0.45, y: 1, z: -0.62}
-    light: {r: 0.34, g: 0.46, b: 0.8, a: 1}
-    sky: {r: 0.36, g: 0.45, b: 0.72, a: 1}
+    light: {r: 0.52, g: 0.68, b: 1.1, a: 1}
+    sky: {r: 0.36, g: 0.47, b: 0.78, a: 1}
     clouds: {r: 0.17, g: 0.22, b: 0.38, a: 1}
+    skyTop: {r: 0.03, g: 0.06, b: 0.19, a: 1}
+    skyLow: {r: 0.2, g: 0.3, b: 0.55, a: 1}
     wet: 0
     lamps: 1
     wind: 0.35
     mist: 0
     snow: 0
-    exposure: 0.46
+    exposure: 0.6
     contrast: 12
     saturation: 6
     warmth: -4
   - hour: 3
     sun: {x: 1, y: 0.56, z: -0.36}
-    light: {r: 1.26, g: 0.94, b: 0.66, a: 1}
-    sky: {r: 0.86, g: 0.86, b: 1, a: 1}
+    light: {r: 1.5, g: 1.12, b: 0.86, a: 1}
+    sky: {r: 0.9, g: 0.9, b: 1.02, a: 1}
     clouds: {r: 1, g: 0.88, b: 0.82, a: 1}
+    skyTop: {r: 0.36, g: 0.52, b: 0.78, a: 1}
+    skyLow: {r: 1, g: 0.8, b: 0.7, a: 1}
     wet: 0
     lamps: 0.12
     wind: 0.3
     mist: 0
     snow: 0
-    exposure: 0.32
+    exposure: 0.42
     contrast: 10
     saturation: 4
     warmth: 3
   - hour: 4
     sun: {x: 0.77, y: 1, z: -0.47}
-    light: {r: 0.26, g: 0.27, b: 0.29, a: 1}
-    sky: {r: 0.8, g: 0.86, b: 0.95, a: 1}
+    light: {r: 0.42, g: 0.44, b: 0.48, a: 1}
+    sky: {r: 0.9, g: 0.96, b: 1.04, a: 1}
     clouds: {r: 0.52, g: 0.57, b: 0.63, a: 1}
+    skyTop: {r: 0.3, g: 0.36, b: 0.43, a: 1}
+    skyLow: {r: 0.62, g: 0.68, b: 0.73, a: 1}
     wet: 1
     lamps: 0.45
     wind: 1.5
     mist: 0
     snow: 0
-    exposure: 0.4
+    exposure: 0.55
     contrast: 14
-    saturation: 2
+    saturation: 8
     warmth: -4
   - hour: 5
     sun: {x: 0.9, y: 0.8, z: -0.4}
     light: {r: 0.66, g: 0.6, b: 0.5, a: 1}
     sky: {r: 0.82, g: 0.86, b: 0.92, a: 1}
     clouds: {r: 0.8, g: 0.81, b: 0.82, a: 1}
+    skyTop: {r: 0.62, g: 0.67, b: 0.71, a: 1}
+    skyLow: {r: 0.86, g: 0.87, b: 0.86, a: 1}
     wet: 0
     lamps: 0.7
     wind: 0.15
@@ -133,6 +145,8 @@ MonoBehaviour:
     light: {r: 0.74, g: 0.7, b: 0.68, a: 1}
     sky: {r: 0.8, g: 0.88, b: 1.04, a: 1}
     clouds: {r: 0.78, g: 0.82, b: 0.88, a: 1}
+    skyTop: {r: 0.56, g: 0.64, b: 0.75, a: 1}
+    skyLow: {r: 0.88, g: 0.91, b: 0.95, a: 1}
     wet: 0
     lamps: 0.55
     wind: 0.5
@@ -142,6 +156,7 @@ MonoBehaviour:
     contrast: 10
     saturation: 6
     warmth: -2
+  castEdge: 1.6
   gateLight: 0.55
   haze: {x: 9, y: 42}
   hazeStrength: 0.56

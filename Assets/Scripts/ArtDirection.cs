@@ -116,8 +116,8 @@ public sealed partial class Valley {
         Shader.SetGlobalVector("_GrassLow",new Vector4(.25f,.335f,.20f));
         Shader.SetGlobalVector("_GrassHigh",new Vector4(.46f,.54f,.315f));
         Shader.SetGlobalVector("_GrassDry",new Vector4(.53f,.53f,.35f));
-        Shader.SetGlobalVector("_RoadLow",new Vector4(.60f,.49f,.385f));
-        Shader.SetGlobalVector("_RoadHigh",new Vector4(.775f,.665f,.525f));
+        Shader.SetGlobalVector("_RoadLow",new Vector4(.70f,.575f,.45f));
+        Shader.SetGlobalVector("_RoadHigh",new Vector4(.88f,.765f,.61f));
         Shader.SetGlobalVector("_Moss",new Vector4(.36f,.43f,.25f,.55f));
     }
     void Dress(){
