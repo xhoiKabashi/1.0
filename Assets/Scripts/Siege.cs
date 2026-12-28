@@ -31,6 +31,7 @@ public partial class Siege:MonoBehaviour {
         // The big name: from when, until when (on the clock of the HUD), how big, and for what.
         public float litAt=-9,litEnd=-9,litSize=1;public Lit lit;
         public bool star; // one of the four best, on a tower
+        public bool simulated; // fills the wall until a viewer needs the place
     }
     class Arrow{
         public Fighter f;public Archer archer;public Deed deed;public Rifle rifle;
@@ -110,7 +111,7 @@ public partial class Siege:MonoBehaviour {
         mute=PlayerPrefs.GetInt("Muted",0)==1;
         audio.Init(gameObject,mute,capture||smoke);
         audio.SetState(AudioState.Menu);
-        for(int i=0;i<names.Length;i++)Enlist(i==0?user:names[i]);
+        for(int i=0;i<names.Length;i++)if(Enlist(i==0?user:names[i]))posts[^1].simulated=i>0;
         if(crowd&&benchmark)FillWall();
         ResetMatch(true);
         if(capture||smoke)StartCoroutine(Record());
@@ -211,7 +212,7 @@ public partial class Siege:MonoBehaviour {
         if(preview){
             mode=Mode.Ready;
             for(int i=0;i<8;i++)Spawn(route.length-14-i/3*4.35f);
-        }else Play(AudioCue.Horn,.85f);
+        }else{Play(AudioCue.Horn,.85f);OpenGifts();}
     }
     void Begin(){
         mode=Mode.March;wave++;number=0;nextSpawn=hornAt=clock;
@@ -247,20 +248,21 @@ public partial class Siege:MonoBehaviour {
     void Say(string text,float seconds=2){notice=text;noticeUntil=clock+seconds;}
     void Award(int amount,Archer by=null){
         int old=points,oldHp=hp,oldTier=tier;points+=amount;
+        bool mended=false;
         for(int at=(old/2500+1)*2500;at<=points;at+=2500){
             int i=Array.IndexOf(upgrades,at);
             HudReward(Reward(at));Play(AudioCue.Bell);
             if(i>0){tier=i;hp+=limits[i]-maxHp;maxHp=limits[i];}
             if(i==2)rain=clock+5;
             if(i==4)oilBy=by;
-            if(i==6){hp=maxHp;Repaired(by);}
+            if(i==6){hp=maxHp;mended=true;Repaired(by);}
             if(i==11)foreach(var p in posts)p.a.Rifle(true);
             if(Reward(at)=="Kalorësia"){QueueCharge(by);continue;}
             if(Reward(at)=="Skuadra e Lirisë"){Reinforce(by);continue;}
             if(i==8||i==10||i==12||i<0){
                 if(Reward(at)=="Skënderbeu"){
                     Send(Cast.Skenderbeu,by);
-                    if(at>=125000){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));Repaired(by);}
+                    if(at>=125000){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));mended=true;Repaired(by);}
                     continue;
                 }
                 if(Reward(at)=="Qeni i Sharrit"){
@@ -268,11 +270,13 @@ public partial class Siege:MonoBehaviour {
                     continue;
                 }
                 Send(Reward(at)==titles[12]?Cast.Adem:Cast.Isa,by);
-                if(at>=110000&&(at-110000)%15000==0){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));Repaired(by);}
+                if(at>=110000&&(at-110000)%15000==0){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));mended=true;Repaired(by);}
             }
         }
         Better(oldTier);
         if(hp!=oldHp)HudGateHit(oldHp,hp);
+        // A gift that repairs the gate ends the last stand, and whoever it called comes at once.
+        if(mended&&mode==Mode.Stand){Recover();NextCall();}
     }
     // Heroes and the hound wait for each other, so that a big gift shows every one of them. A call for
     // somebody who already waits lengthens his stay instead.
@@ -321,9 +325,8 @@ public partial class Siege:MonoBehaviour {
             lastOrder=clock;
             if(mode==Mode.Stand){
                 if(++orders>=10){
-                    int oldHp=hp;hp=RoundToInt(maxHp*.15f);mode=Mode.March;
-                    foreach(var e in army)e.t=Max(0,e.t-8);
-                    HudGateHit(oldHp,hp);HudNotice("Porta u riparua",false,2.6f);Play(AudioCue.Bell);
+                    int oldHp=hp;hp=RoundToInt(maxHp*.15f);HudGateHit(oldHp,hp);
+                    Recover();HudNotice("Porta u riparua",false,2.6f);
                 }
             }else Award(10*creditScale);
         }
@@ -333,6 +336,12 @@ public partial class Siege:MonoBehaviour {
             var barb=BarbOf(tier);
             Loose(new Arrow{archer=p,f=e,barb=barb,arc=barb==Barb.Ball?0:2.75f,seed=shots++%997,origin=p.a.root.position+Vector3.up*(barb==Barb.Ball?1.7f:1.17f),start=clock+.22f+j*.035f,time=tier>=11?.12f:.31f+.007f*(route.length-e.t),dmg=Hurt(e,Damage(tier,e.total,e.boss))});
         }
+    }
+    // The gate holds again after the last stand.
+    void Recover(){
+        mode=Mode.March;
+        foreach(var e in army)e.t=Max(0,e.t-8);
+        Play(AudioCue.Bell);
     }
     int shots;
     void Loose(Arrow a){Follow(a);arrows.Add(a);}

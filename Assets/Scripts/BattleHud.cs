@@ -193,7 +193,7 @@ public partial class Siege {
             Archer p=ranking[i];int y=top+i*42;
             Fill(34,y+1,38,38,medals[i],rankBadge);
             Text(34,y-1,38,40,(i+1).ToString(),29,deep);
-            Text(82,y-3,206,44,p.name,35,p==posts[0]?gold:paper,-1);
+            Text(82,y-3,206,44,Brief(p.name,206,35),35,p==posts[0]?gold:paper,-1);
             Text(280,y-3,80,44,Short(p.kills),35,i==0?gold:paper,1);Fill(366,y+4,32,32,white,skullBadge);
         }
     }
