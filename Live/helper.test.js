@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import net from 'node:net';
 import { Reader } from './reader.js';
 import { Bridge } from './bridge.js';
+import { nameFilter } from './names.js';
+import { openLog } from './log.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { FakeLive, people, goods } from './fake.js';
 import { waitFor } from './tiktok.js';
 import { TikTokLiveConnection, UserOfflineError } from 'tiktok-live-connector';
@@ -106,4 +111,36 @@ test('the line to the game: strangers are refused, unconfirmed gifts come again'
   const again = await call('kruja\t1\n');
   assert.doesNotMatch(again.text, /gift\t1/); assert.match(again.text, /gift\t2/);
   again.socket.destroy(); bridge.close();
+});
+test('bad names are hidden, also when they are disguised', () => {
+  const bad = nameFilter(['tradhtar']);
+  for (const name of ['Kurva 12', 'KURVË', 'k u r v e', 'K.u.r.v.e', 'kuuurva', 'Pidhi', 'p1dh', 'Kar', 'F_U_C_K', 'fuсk', '𝓯𝓾𝓬𝓴 you', 'n1gg3r', 'šiptar', 'Adolf Hitler', 'www.x.com', 'Tradhtari'])
+    assert.ok(bad(name), name);
+  for (const name of ['Oskar', 'Karl', 'Karina', 'Karin', 'Mutlu', 'Nazim', 'Ignazio', 'Nazifa', 'Isidora', 'Dionisis', 'Pedersen', 'Qirjako', 'Niger', 'Nigeria', 'Sussex Boy', 'Ashit', 'Blerim ❤️', 'Drita 🦅', 'Dr. Agron K.', 'Sikandar', 'Picasso', '𝓛𝓮𝓪', 'Наташа', 'محمد', '12345', '...', 'Skënderbeu', 'Shqipe', 'Liridon Krasniqi', 'Kari’na', 'Arta_78', 'Rapunzel', 'Dickens', ...people.map(p => p.nickname)])
+    assert.ok(!bad(name), name);
+});
+test('a person with a bad name keeps one plain name', () => {
+  const names = [], bridge = { chat: who => names.push(who.name), gift: who => names.push(who.name) };
+  const live = new FakeLive();
+  new Reader({ tiktok: 'me', pointsPerCoin: 50, mostPoints: 50000 }, bridge).listen(live);
+  const user = { id: '77', displayId: 'x', nickname: 'Kurva' };
+  live.chat(user); live.gift(user, hearts, 1);
+  assert.match(names[0], /^Mbrojtës \d+$/); assert.equal(names[1], names[0]);
+});
+test('the log names every gift and says when it has counted', async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'kruja-log-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  fs.writeFileSync(path.join(folder, '2020-01-01.txt'), 'old'); fs.utimesSync(path.join(folder, '2020-01-01.txt'), 1, 1);
+  fs.writeFileSync(path.join(folder, 'mine.txt'), 'mine'); fs.utimesSync(path.join(folder, 'mine.txt'), 1, 1);
+  const log = openLog(folder, () => {}), bridge = new Bridge(log), live = new FakeLive();
+  new Reader({ tiktok: 'me', pointsPerCoin: 50, mostPoints: 50000 }, bridge, log).listen(live);
+  await bridge.listen(0); t.after(() => bridge.close());
+  live.gift(ann, rose, 5);
+  const game = net.connect(bridge.server.address().port, '127.0.0.1', () => game.write('kruja\t1\nok\t1\nok\t1\n'));
+  t.after(() => game.destroy());
+  for (let i = 0; i < 100 && bridge.open.size; i++) await new Promise(done => setTimeout(done, 10));
+  const files = fs.readdirSync(folder).sort(), text = fs.readFileSync(path.join(folder, files[0]), 'utf8');
+  assert.deepEqual([files.length, files[1]], [2, 'mine.txt']);
+  assert.match(text, /Gift 1: Arta \(@fake0\), 5 x Rose, 5 coins, 250 points/);
+  assert.equal(text.match(/Gift 1 has counted/g).length, 1);
 });

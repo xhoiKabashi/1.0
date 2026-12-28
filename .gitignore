@@ -34,3 +34,4 @@
 # The TikTok helper: installed parts and your own settings.
 /Live/node_modules/
 /Live/settings.json
+/Live/log/

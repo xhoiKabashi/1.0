@@ -189,6 +189,7 @@ public partial class Siege {
     // 1 234 567 does not fit beside a name; 1,2 M does.
     static string Short(int n)=>n>=1000000?$"{n/1000000},{n/100000%10} M":n>=100000?n/1000+"k":n>=10000?$"{n/1000},{n/100%10}k":n.ToString();
     void Ranks(int top){
+        ranksAt=top;
         for(int i=0;i<3;i++){
             Archer p=ranking[i];int y=top+i*42;
             Fill(34,y+1,38,38,medals[i],rankBadge);

@@ -16,7 +16,7 @@ public partial class Siege {
     void OpenLive(){if(!capture&&!smoke&&!benchmark)liveLine=new LiveLine(LivePort);}
     void CloseLive(){liveLine?.Close();liveLine=null;}
 
-    // A few lines each frame. While the game is paused they wait; a gift is confirmed once it has counted.
+    // A few lines each frame. While the game is paused they wait; a gift is confirmed once it is in the file, see Keep.cs.
     void ReadLive(){
         if(liveLine==null||paused)return;
         for(int i=0;i<20&&liveLine.Next(out var line);i++){
@@ -27,12 +27,15 @@ public partial class Siege {
     void Take(string[] line){
         if(line[0]=="gift"){
             if(line.Length<5||!int.TryParse(line[1],out int number)||!int.TryParse(line[4],out int worth))return;
-            if(liveLine.Counts(number)&&worth>0)Gift(line[3],Mathf.Min(worth,1000000),line[2]);
-            liveLine.Confirm(number);
+            if(!liveLine.Counts(number))return;
+            if(worth>0)Gift(line[3],Mathf.Min(worth,1000000),line[2]);
+            Log("Gift "+number+": "+line[3]+" +"+worth+(Fighting?", now "+points+" points":", waits for the match"));
             return;
         }
         if(line.Length<3)return;
+        if(Banned(line[1]))return;
         var p=Viewer(line[2],line[1]);
+        if(p!=null)p.seen=viewTime;
         if(line[0]=="chat"){if(p==null)Join(line[2],line[1]);else Ask(p);}
         else if(line[0]=="follow"){if(Join(line[2],line[1]))Viewer(line[2],line[1]).a.Cheer(1);}
         else if(line[0]=="like"&&p!=null&&line.Length>3&&int.TryParse(line[3],out int count)){
@@ -63,7 +66,12 @@ public partial class Siege {
         readonly int port;
         volatile bool closed,met;volatile string state=Gone;
         volatile TcpClient line;
-        string run="";int last; // only the game's own thread uses these two
+        string run="";int last; // only the game's own thread uses these three
+        readonly Queue<int> counted=new Queue<int>(); // but not in the file yet
+        public string Run=>run;
+        public int Last=>last;
+        public bool Waits=>counted.Count>0;
+        public void Remember(string run,int last){this.run=run;this.last=last;}
         public LiveLine(int port){this.port=port;new Thread(Listen){IsBackground=true,Name="TikTok LIVE"}.Start();}
         public bool Met=>met;
         public string State=>state;
@@ -72,13 +80,19 @@ public partial class Siege {
             while(lines.TryDequeue(out next)){
                 if(next[0]!="hello")return true;
                 // A helper that was started again counts its gifts from one.
-                if(next.Length>1&&next[1]!=run){run=next[1];last=0;}
+                if(next.Length>1&&next[1]!=run){run=next[1];last=0;counted.Clear();}
             }
             return false;
         }
         // The helper sends a gift again when it does not know whether it arrived.
-        public bool Counts(int number){if(number<=last)return false;last=number;return true;}
-        public void Confirm(int number){
+        public bool Counts(int number){
+            if(number<=last){if(!counted.Contains(number))Confirm(number);return false;}
+            last=number;counted.Enqueue(number);return true;
+        }
+        public void Confirm(string run,int upTo){
+            if(run==this.run)while(counted.Count>0&&counted.Peek()<=upTo)Confirm(counted.Dequeue());
+        }
+        void Confirm(int number){
             try{var to=line;if(to!=null)Say(to.GetStream(),"ok\t"+number);}
             catch(Exception e)when(e is IOException||e is InvalidOperationException){} // it asks again
         }

@@ -5,6 +5,8 @@ import readline from 'node:readline/promises';
 import { Bridge, PORT } from './bridge.js';
 import { Reader } from './reader.js';
 import { FakeLive, run } from './fake.js';
+import { openLog } from './log.js';
+import { fileURLToPath } from 'node:url';
 
 const file = new URL('./settings.json', import.meta.url);
 const defaults = {
@@ -12,9 +14,10 @@ const defaults = {
   pointsPerCoin: 50,   // what a gift is worth in the game for each coin it costs
   mostPoints: 50000,   // the most that one gift or combo can bring
   gifts: {},           // a fixed value for single gifts, for example { "Rose": 100 }
+  badWords: [],        // more words that must not be in a name
   signKey: ''          // only if the free limit of eulerstream.com is not enough
 };
-const log = text => console.log(`${new Date().toLocaleTimeString('de-DE')}  ${text}`);
+const log = openLog(fileURLToPath(new URL('./log', import.meta.url)));
 const fake = process.argv.includes('--fake');
 
 function read() {
@@ -25,6 +28,7 @@ function read() {
       if (!(own[name] > 0)) throw new Error(`${name} must be a number above 0`);
     for (const [name, points] of Object.entries(own.gifts))
       if (!(points >= 0)) throw new Error(`the gift "${name}" needs a number`);
+    if (!Array.isArray(own.badWords)) throw new Error('badWords must be a list, for example ["word"]');
     return own;
   } catch (error) {
     console.error(`settings.json has a mistake: ${error.message}`);
@@ -51,10 +55,18 @@ const reader = new Reader(settings, bridge, log);
 setInterval(() => reader.tick(), 1000);
 // Something unexpected inside the TikTok package must not end the stream.
 process.on('unhandledRejection', error => log(`Problem: ${error?.message ?? error}`));
+let closing = false;
 for (const end of ['SIGINT', 'SIGHUP']) process.on(end, () => {
+  if (closing) return;
+  closing = true;
   reader.finish();
-  if (bridge.open.size && !bridge.game) log(`${bridge.open.size} gifts never reached the game.`);
-  setTimeout(() => process.exit(), 300); // the last gifts still go out
+  // The game confirms a gift once it has saved it. In its menu that waits for the next match.
+  const until = Date.now() + 1500;
+  setInterval(() => {
+    if (bridge.open.size && bridge.game && Date.now() < until) return;
+    if (bridge.open.size) log(`The game has not confirmed ${bridge.open.size} gifts: ${[...bridge.open.keys()].join(', ')}.`);
+    process.exit();
+  }, 50);
 });
 log('Ready. Start the game; it connects by itself. Close with Ctrl+C.');
 if (fake) {

@@ -23,13 +23,14 @@ public partial class Siege {
     readonly List<Tag>[] tags=new List<Tag>[Frame.Rows.Length];
     GUIStyle tagStyle;
     bool tagsReady,crowd;
+    // Whoever moved to a tower left a place behind, so take the first that is really free.
+    int FreePlace=>System.Array.Find(wallOrder,o=>!posts.Exists(p=>p.place==o));
     // Give a viewer the next free place.
     bool Enlist(string name){
         int i=posts.Count;if(i>=WallPlaces)return false;
-        // Whoever moved to a tower left a place behind, so take the first that is really free.
-        int place=System.Array.Find(wallOrder,o=>!posts.Exists(p=>p.place==o));
+        int place=FreePlace;
         var a=new Actor(world,i%5==1?"Veteran":i%3==2?"Hood":"Bow",.776f+.042f*(i%3));
-        var p=new Archer{a=a,name=name,given=name};
+        var p=new Archer{a=a,name=name,given=name,seen=viewTime};
         Post(p,place);
         posts.Add(p);ranking.Add(p);tagsReady=false;return true;
     }
@@ -139,24 +140,28 @@ public partial class Siege {
     // Join returns false when every place is taken. Two people on TikTok may carry the same name,
     // so whoever comes from there is known by his id.
     Archer Viewer(string name,string id=null)=>posts.Find(p=>id!=null?p.id==id:string.Equals(p.name,name,System.StringComparison.OrdinalIgnoreCase));
-    public bool Join(string name,string id=null){
+    public bool Join(string name,string id=null,bool gift=false){
+        if(Banned(id))return false;
         var p=Viewer(name,id);
         if(p==null){
             if(Enlist(name))p=posts[^1];
-            else if((p=MakeRoom(name))==null){if(id==null)HudNotice("Kështjella është plot",true,2);return false;}
+            else if((p=MakeRoom(name,id,gift))==null){if(id==null)HudNotice("Kështjella është plot",true,2);return false;}
             p.id=id;p.likes=0;
             p.a.Rifle(tier>=11);p.a.Cheer(1);
         }
-        p.simulated=false;Sort();
+        p.simulated=false;p.seen=viewTime;Sort();
         Light(p,Lit.Join);return true;
     }
-    // The wall is full: the simulated defender who did least gives his place to the viewer.
-    Archer MakeRoom(string name){
+    // The wall is full: the simulated defender who did least gives his place to the viewer, then the
+    // viewer who has been silent for longest.
+    Archer MakeRoom(string name,string id,bool gift){
         Archer least=null;
         foreach(var p in posts)if(p.simulated&&!p.star&&p.walkFor<=0&&(least==null||p.kills<least.kills))least=p;
-        if(least==null)return null;
-        least.name=least.given=name;least.kills=least.credit=0;least.first=int.MaxValue;
-        tagsReady=false;return least;
+        if(least==null){
+            if((least=Longest(gift))==null)return null;
+            Leave(least);
+        }
+        return Replace(least,Guest(name,id));
     }
     // Gifts that arrive in the menu, after a defeat or during the fireworks count for the match that follows.
     readonly List<(string name,int worth,string id)> early=new();
@@ -166,14 +171,15 @@ public partial class Siege {
         foreach(var (name,worth,id) in all)Gift(name,worth,id);
     }
     public void Gift(string name,int worth,string id=null){
+        if(Banned(id)&&Fighting){if(mode==Mode.Stand)Hold(1+worth/100,null);Award(worth);return;} // it counts, but nobody reads his name
         if(mode==Mode.Ready||mode==Mode.Result||mode==Mode.Victory){
             int i=early.FindIndex(g=>g.id==id&&(id!=null||string.Equals(g.name,name,System.StringComparison.OrdinalIgnoreCase)));
             if(i<0)early.Add((name,worth,id));else early[i]=(early[i].name,early[i].worth+worth,id);
-            if(Join(name,id)){var who=Viewer(name,id);who.a.Cheer(1);Light(who,Lit.Gift);}
+            if(Join(name,id,true)){var who=Viewer(name,id);who.a.Cheer(1);Light(who,Lit.Gift);}
             return;
         }
-        if(Viewer(name,id)==null&&!Join(name,id)){if(mode==Mode.Stand)Hold(1+worth/100,null);Thank(name,worth);Award(worth);return;}
-        var p=Viewer(name,id);p.simulated=false;
+        if(Viewer(name,id)==null&&!Join(name,id,true)){if(mode==Mode.Stand)Hold(1+worth/100,null);Thank(name,worth);Award(worth);return;}
+        var p=Viewer(name,id);p.simulated=false;p.seen=viewTime;p.gave+=worth;
         if(mode==Mode.Stand)Hold(1+worth/100,p);
         p.credit+=worth;if(p.first==int.MaxValue)p.first=serial++;Sort();
         p.a.Cheer(1);Light(p,Lit.Gift);Thank(p.name,worth);Award(worth,p);

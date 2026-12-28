@@ -159,8 +159,9 @@ public partial class Siege{
         Fill(592,1598,394,96,Hex("081321BE"));Fill(592,1692,394,3,gold);
         input.fontSize=42;
         user=GUI.TextField(new Rect(608,1598,359,92),user,12,input);
-        Panel(90,1748,900,115,red);
-        Text(203,1745,674,115,"Fillo mbrojtjen",62,cream,0,true);
+        ContinueButton();
+        Panel(90,1748,900,115,CanContinue?null:red);
+        Text(203,1745,674,115,CanContinue?"Ndeshje e re":"Fillo mbrojtjen",62,cream,0,true);
         for(int s=-1;s<=1;s+=2){
             Fill(s<0?146:813,1804,122,2,gold);
             Gem(540+s*271,1804,11,gold);
@@ -418,7 +419,7 @@ public partial class Siege{
         if(mode==Mode.Victory&&!paused)VictoryScreen();
         if(paused||mode==Mode.Result||mode==Mode.Victory)Overlay();
         else if(mode==Mode.Ready)Lobby();else MatchHud();
-        LiveNote();
+        RemoveCard();LiveNote();
         if(mask)Guide();
         GUI.matrix=save;
     }
