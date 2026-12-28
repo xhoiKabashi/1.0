@@ -77,8 +77,8 @@ public partial class Siege {
     float ranksAt=-1; // where the three best were last drawn
     Archer NameAt(Vector2 at){
         if(GiftUp&&BattleLayout.Gift.Contains(at))return posts.Find(p=>p.name==presents[0].name);
-        bool menu=PanelNow==BattleLayout.Menu; // the panel of the battle is drawn smaller
-        for(int i=0;i<3&&ranksAt>=0;i++){
+        bool menu=mode==Mode.Result||mode==Mode.Victory; // the panel of the battle is drawn smaller
+        for(int i=0;i<3&&ranksAt>=0&&!paused;i++){
             var row=new Rect(34,ranksAt+i*42,374,42);
             if((menu?row:BattleLayout.Shown(row)).Contains(at))return ranking[i];
         }
