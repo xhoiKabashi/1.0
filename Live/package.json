@@ -1,0 +1,14 @@
+{
+  "name": "mbro-krujen-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reads a TikTok LIVE and passes chat, likes, follows and gifts to the game.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node helper.js",
+    "fake": "node helper.js --fake",
+    "test": "node --test"
+  },
+  "dependencies": { "tiktok-live-connector": "2.6.0" }
+}

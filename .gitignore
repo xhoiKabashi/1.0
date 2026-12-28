@@ -30,3 +30,7 @@
 # Third-party sources: Mixamo clips may not be redistributed as raw files.
 /Art/Source/
 /Review/Armies/
+
+# The TikTok helper: installed parts and your own settings.
+/Live/node_modules/
+/Live/settings.json

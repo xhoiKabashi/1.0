@@ -386,6 +386,7 @@ public partial class Siege{
         if(mode==Mode.Victory&&!paused)VictoryScreen();
         if(paused||mode==Mode.Result||mode==Mode.Victory)Overlay();
         else if(mode==Mode.Ready)Lobby();else MatchHud();
+        LiveNote();
         if(mask)Guide();
         GUI.matrix=save;
     }
