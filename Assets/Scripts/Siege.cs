@@ -317,7 +317,7 @@ public partial class Siege:MonoBehaviour {
     }
     Fighter Target(int offset=0){
         Fighter first=null;float max=-100;
-        foreach(var e in army)if(e.t>6&&e.t>max){max=e.t;first=e;}
+        foreach(var e in army)if(e.t>RangeOf(e)&&e.t>max){max=e.t;first=e;}
         if(first==null||offset==0)return first;
         foreach(var e in army)if(e!=first&&e.t>max-4&&--offset==0)return e;
         return first;
@@ -461,7 +461,7 @@ public partial class Siege:MonoBehaviour {
         for(int i=0;i<3;i++)tails[i]=open;
         foreach(var e in army){
             int lane=e.lane+1;
-            float speed=Pace(e);
+            float speed=Pace(e)*Advance(e);
             if(e.air){Fly(e,speed);continue;}
             if(e.kind.great)GreatTick(e);
             float stride;
@@ -493,7 +493,7 @@ public partial class Siege:MonoBehaviour {
         }
         CrashDrones();
         if(mode==Mode.Result)return;
-        if(held&&clock>=posts[0].cool)Fire(posts[0],true);
+        if(held&&clock>=posts[0].cool&&(drill||mode==Mode.Stand||Target()!=null))Fire(posts[0],true);
         if(clock>=autoFire&&Target()!=null){
             int k=1+(int)(clock*5.3f)%(posts.Count-1);
             for(int i=1;i<posts.Count&&posts[k].walkFor>0;i++)k=1+k%(posts.Count-1);

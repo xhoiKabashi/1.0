@@ -30,13 +30,13 @@ Each defender carries a name (`WallNames.cs`). `Enlist(name)` puts a viewer on t
 
 **Everything about the picture is in one asset:** select `Assets/Resources/Direction.asset` and change it in the Inspector, also in Play mode. It holds the camera shots, the times and limits, the shake, the light and the sky of every hour, the light edge of the soldiers (`castEdge`), the gate light, the haze, the darker foreground and how rough and weathered stone and road look (`relief`, `weathering`, `stoneVariety`). `mudTrack` chooses between the mud track and the cobbled road. Without the asset the game uses the defaults in `Direction.cs`.
 
-The battle has three shots, each given by the spot it shows, the place of that spot in the picture, the tilt, the turn, the lens and the distance (`CameraWork.cs` moves between them). **Main** shows the whole castle with all fifty names. **Fight** moves in when three soldiers or a boss stand near the gate; the soldiers at the gate are then somewhat bigger, and some thirty names stay. **Giant** is the same moment, wider, for a great enemy. The close view lasts 6 to 14 seconds, and it goes back to the wall when a viewer joins or sends a gift. Turn it off with `Use Fight`; with reduced motion the camera stays on the whole castle. From the close view of a hero the picture glides back instead of cutting. **Moments** have views of their own (`useMoments` turns them off): the camera flies down behind the army in the first wave and then every third one, goes to the gate once when less than a quarter of it is left, rises over the castle for the fireworks, and moves up to the broken gate after a defeat. A viewer who joins, a gift or a fight at the gate comes before the flight to the army. Names, health bars, arrows and damage numbers follow the camera (`OnScreen`); a name that would lie under the panel or on another name fades out.
+The battle has three shots, each given by the spot it shows, the place of that spot in the picture, the tilt, the turn, the lens and the distance (`CameraWork.cs` moves between them). **Main** shows the whole castle with all fifty names. **Fight** shows the gate and the road before it above the TikTok chat, from as far away as the main view, while three soldiers or a boss are within 20 m of the gate; some forty names stay. **Giant** is the same moment for a great enemy. This view lasts 8 to 24 seconds, and it goes back to the wall when a viewer joins or sends a gift. A red arrow marks the three enemies nearest to the gate (`Leaders` in `Hud.cs`). The army runs up the lower road and the archers wait until it is within 17 m (`bowReach` in `Army.cs`), so that the fight happens where viewers can see it: about 46% of the enemies on screen are above the chat, and all of them in the shot of a new army. Turn it off with `Use Fight`; with reduced motion the camera stays on the whole castle. From the close view of a hero the picture glides back instead of cutting. **Moments** have views of their own (`useMoments` turns them off): the camera flies down behind the army in the first wave and then every third one, goes to the gate once when less than a quarter of it is left, rises over the castle for the fireworks, and moves up to the broken gate after a defeat. A viewer who joins, a gift or a fight at the gate comes before the flight to the army. Names, health bars, arrows and damage numbers follow the camera (`OnScreen`); a name that would lie under the panel or on another name fades out.
 
 Every summon has an entrance. The gate opens and the hero walks out; then the angle changes, the weapon comes up and the name appears under the feet. The camera looks down from well back: the figure is always shown whole, about a seventh of the picture high in the entrances, and the push is a fifth at most. The battle is held for those three seconds, so the gate takes no unseen damage. The camera then follows the first blows for about four and a half seconds and returns to the wall. The cavalry is filmed from the opening doors until it rides past; its battle runs on, in slow motion. The same hero gets a new entrance after 18 seconds at the earliest (30 for the cavalry), and there is none during the last stand.
 
 Press **F9** while a hero is active to follow the fight in slow motion, or during an entrance to skip it. Isa and Adem walk at normal speed there, and only their shooting is slowed. Scroll down to see more of the battlefield, scroll up to move closer, and click the mouse wheel to reset the distance. Soldiers and scenery that would cover the subject dissolve (`LensVeil.hlsl`). Reduced motion keeps the lens still. **F10** starts with a full figure and lets you zoom in manually.
 
-**TikTok LIVE.** The host bar covers the top of a live picture; the chat, gifts and buttons cover the lower part. `BattleLayout.Clear` is what is left: x 20–1060, y 190–1150 of 1080 × 1920. `Compose` in **Director.cs** places every close camera so that its subjects lie inside `BattleLayout.Action`, a little smaller. TikTok publishes no figures for LIVE and its overlays differ between phones, so check a private test stream before a big broadcast. In the ordinary wall view most of the road is below y 1150, behind the chat.
+**TikTok LIVE.** The host bar covers the top of a live picture; the chat, gifts and buttons cover the lower part. `BattleLayout.Clear` is what is left: x 20–1060, y 190–1150 of 1080 × 1920. `Compose` in **Director.cs** places every close camera so that its subjects lie inside `BattleLayout.Action`, a little smaller. TikTok publishes no figures for LIVE and its overlays differ between phones, so check a private test stream before a big broadcast. In the ordinary wall view most of the road is below y 1150, behind the chat. The fight has a view of its own for that reason.
 
 `-live kastrioti|isa|adem|qeni|kaloresia` records one summon as the audience sees it, 330 frames, and fails if a hero ever leaves the clear area.
 
@@ -141,12 +141,12 @@ The difficulty curve is `Toughness`, `Fury` and `Pause` in **Assets/Scripts/Army
 
 | Viewers | Streamer idle | Streamer keeps firing |
 | --- | --- | --- |
-| Nobody | lost after 3.3 min | 3.5 min |
-| 30, a message every 2 s | 3.5 min | 4.7 min |
-| 60, 3 messages a second | 6.0 min | not run |
-| 30, a message every 2 s, 500 points every 5 s | 6.9 min | 8.6 min |
-| 60, 3 messages a second, 500 points every 5 s | 13.3 min | not run |
-| 60, 3 messages a second, 1,000 points every 2 s | won after 13.2 min | not run |
+| Nobody | lost after 3.6 min | 3.7 min |
+| 30, a message every 2 s | 4.1 min | 4.9 min |
+| 60, 3 messages a second | 7.8 min | not run |
+| 30, a message every 2 s, 500 points every 5 s | 10.4 min | 11.7 min |
+| 60, 3 messages a second, 500 points every 5 s | 13.9 min | not run |
+| 60, 3 messages a second, 1,000 points every 2 s | won after 15.7 min | not run |
 
 ### Viewers decide the match
 

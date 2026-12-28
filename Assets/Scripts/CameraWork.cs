@@ -18,8 +18,8 @@ public partial class Siege {
     bool wasClose;float glide=1;
 
     // Enemies on foot before the gate; a boss counts for a whole group.
-    int AtTheGate(){
-        int n=0;float near=route.length-Style.fightReach;
+    int AtTheGate(float reach){
+        int n=0;float near=route.length-reach;
         foreach(var e in army)if(!e.air&&e.hp>0&&e.t>near)n+=e.boss||e.kind.great?Style.fightEnemies:1;
         return n;
     }
@@ -33,7 +33,7 @@ public partial class Siege {
             shotTime=next==Moment.Victory?style.victoryTime:style.momentMove;
             moment=next;closeUp=false;shotFrom=shotNow;shotMove=0;shotAge=0;
         }
-        bool fighting=AtTheGate()>=style.fightEnemies;
+        bool fighting=AtTheGate(style.fightReach)>=style.fightEnemies;
         crowdFor=fighting?crowdFor+seconds:0;quietFor=fighting?0:quietFor+seconds;
         bool want=closeUp;
         bool danger=hp<=maxHp*style.alarm;
@@ -62,7 +62,7 @@ public partial class Siege {
         if(mode!=Mode.March||great!=null||(wave-1)%style.arrivalEvery!=0)return Moment.None;
         float t=clock-hornAt-style.arrivalTime.x;
         // Whoever comes in or sends a gift is at the wall, and a fight at the gate matters more.
-        return t>=0&&t<style.arrivalTime.y&&!Greeted&&AtTheGate()==0?Moment.Arrival:Moment.None;
+        return t>=0&&t<style.arrivalTime.y&&!Greeted&&AtTheGate(8)==0?Moment.Arrival:Moment.None;
     }
     // The names rest while the castle is far away or lost.
     bool NamesRest=>moment==Moment.Arrival||moment==Moment.Defeat;

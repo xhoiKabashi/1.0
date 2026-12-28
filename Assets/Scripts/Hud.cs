@@ -345,8 +345,40 @@ public partial class Siege{
         }
         foreach(var e in army)if(e.boss||e.hp<e.total){
             if(e.kind.great)continue; // it has a bar of its own
-            var pt=OnScreen(e.crown);float k=Nearness(e.crown);Bar(pt.x-37*k,pt.y,74*k,12,(float)e.hp/e.total,red);
+            var pt=OnScreen(e.crown);float k=Nearness(e.crown);if(leaders.Contains(e))continue;Bar(pt.x-37*k,pt.y,74*k,12,(float)e.hp/e.total,red);
         }
+        Leaders();
+    }
+    // The three who are nearest to the gate: a red arrow over each, big enough for a phone.
+    readonly List<Fighter> leaders=new();
+    Texture2D threat;
+    void Leaders(){
+        leaders.Clear();
+        if(mode!=Mode.March||NamesRest)return;
+        foreach(var e in army){
+            if(e.hp<=0||e.kind.great||e.t<=RangeOf(e))continue;
+            int i=leaders.Count;while(i>0&&leaders[i-1].t<e.t)i--;
+            if(i<3)leaders.Insert(i,e);
+            if(leaders.Count>3)leaders.RemoveAt(3);
+        }
+        threat??=Arrowhead();
+        foreach(var e in leaders){
+            var at=OnScreen(e.crown);float k=Nearness(e.crown),bob=ReducedMotion?0:4*Sin(hudNow*6+e.number);
+            Bar(at.x-46*k,at.y-4,92*k,17,(float)e.hp/e.total,red);
+            Fill(at.x-21*k,at.y-44*k-bob,42*k,34*k,Color.white,threat);
+        }
+    }
+    static Texture2D Arrowhead(){
+        const int w=84,h=68;
+        var t=new Texture2D(w,h,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+        Color rim=new(.13f,.02f,.03f),fill=new(.94f,.16f,.13f),shine=new(1,.48f,.36f);
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+            // How far inside the triangle, in pixels; its tip is at the bottom.
+            float side=(y*(w*.5f/h)-Abs(x+.5f-w*.5f))*.85f,inside=Min(side,h-1-y);
+            var c=inside<8?rim:y>h-20?shine:fill;c.a=Clamp01(inside);
+            t.SetPixel(x,y,c);
+        }
+        t.Apply();return t;
     }
     // A gold mark over your own archer. The crest itself stands beside your name (WallNames.cs).
     void OwnMark(){
