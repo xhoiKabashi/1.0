@@ -44,15 +44,15 @@ Press **F9** while a hero is active to follow the fight in slow motion, or durin
 
 ## The enemy armies
 
-Each wave is one army, named in the wave banner. Armies never mix: after the sixth the row starts again. In waves 3, 6, 8, 11, 13, 16 and 21 the army brings its commander, so each of the six gets a turn (`Commander` in `Army.cs`). Only the drones fly with every army. Each army has one cloth colour that a small phone can tell apart: Ottomans green, Serbs amber, Greeks blue, Italians teal, Nazis grey-blue, Romans purple (`liveries` in `HeroModel.cs`, `_Dress` in `Hero.shader`). Red belongs to the defenders alone.
+Each wave is one army, named in the wave banner. Armies never mix: after the sixth the row starts again. In waves 3, 6, 8, 11, 13, 16 and 21 the army brings its commander, so each of the six gets a turn (`Commander` in `Army.cs`). Waves 5, 10, 15 and 20 are air raids: drones alone, in the place of an army (`Raid` in `Army.cs`). Each army has one cloth colour that a small phone can tell apart: Ottomans green, Serbs amber, Greeks blue, Italians teal, Nazis grey-blue, Romans purple (`liveries` in `HeroModel.cs`, `_Dress` in `Hero.shader`). Red belongs to the defenders alone.
 
 | Wave | Army | How it fights |
 | --- | --- | --- |
 | 1, 7, 13, 19 | Ottomans | Sabres, spears and raiders, as before |
-| 2, 8, 14, 20 | Serbs, medieval | Crossbowmen in mail and red tunics: those stuck in the queue shoot bolts at the gate |
-| 3, 9, 15, 21 | Greeks, hoplites | Quick on the road and quick to strike, with spear or sword behind a round bronze shield |
-| 4, 10, 16 | Italians, bersaglieri | They run and attack with the bayonet, but fall sooner |
-| 5, 11, 17 | Nazis, 1943 | Slow riflemen; the commander carries a machine gun |
+| 2, 8, 14 | Serbs, medieval | Crossbowmen in mail and red tunics: those stuck in the queue shoot bolts at the gate |
+| 3, 9, 21 | Greeks, hoplites | Quick on the road and quick to strike, with spear or sword behind a round bronze shield |
+| 4, 16 | Italians, bersaglieri | They run and attack with the bayonet, but fall sooner |
+| 11, 17 | Nazis, 1943 | Slow riflemen; the commander carries a machine gun |
 | 6, 12, 18 | Romans | Slow, with gladius or pilum; the tall shields stop part of every arrow until you have muskets |
 
 ### The great enemies, the castle and the win
@@ -69,9 +69,9 @@ When a match ends, lost or won, the camera goes to the defender who beat the mos
 
 Soldiers with a skinned body fall in six ways: on their back, on their knees, on their face, on their side, thrown by a heavy blow, or flung aside. They drop their weapon and shield. Every hit makes a man flinch, and a hard one makes him step back. Defenders walk along the wall to a new post, and a man on the move does not shoot.
 
-Drones fly in over the lawn on the left, where they hide no soldier (`Airway` in `Army.cs`), and then turn and dive into the gate. Their engines glow. They are delta-winged planes after a model sheet, pale ones from wave 2 and bigger dark ones with an orange ring from wave 5. They fall to two arrows at most in every wave (`Hurt` in `Army.cs`), but one that gets through hits the gate as hard as one and a half blows of a soldier, a dark one as hard as three. Archers and heroes can hit them; the cavalry, the hound and the hot oil cannot.
+Drones never fly with an army. They have waves 5, 10, 15 and 20 to themselves (20, 28, 36 and 44 of them; `RaidSize` and `Pause` in `Army.cs`) and follow the road in arrowheads of three, each wave closer together, before they dive into the gate. They are delta-winged planes after a model sheet with glowing engines; every fourth is a bigger dark one with an orange ring. They fall to two arrows at most in every wave (`Hurt` in `Army.cs`), but one that gets through hits the gate as hard as one and a half blows of a soldier, a dark one as hard as three. They fly low enough for everybody: archers, heroes, the squad, the cavalry, the hound and the hot oil can all bring them down.
 
-Everything that sets a kind apart is in the table at the top of **Assets/Scripts/Army.cs**. The soldiers are built by the scripts in Art/Hero (see below), the banners and drones by `blender -b -P Art/Armies.py`, which writes `Assets/Resources/Armies.bytes` and leaves `Legends.bytes` alone. No army carries a party symbol; the Italians wear the small tricolour badge of their model sheet. Press **F4** during a wave to jump to the next army. Run the player with `-armies` to check all six and save two pictures of each in `Review/Armies`; the older checks still use the first army alone.
+Everything that sets a kind apart is in the table at the top of **Assets/Scripts/Army.cs**. The soldiers are built by the scripts in Art/Hero (see below), the banners and drones by `blender -b -P Art/Armies.py`, which writes `Assets/Resources/Armies.bytes` and leaves `Legends.bytes` alone. No army carries a party symbol; the Italians wear the small tricolour badge of their model sheet. Press **F4** during a wave to jump to the next army. Run the player with `-armies` to check all six and an air raid and save two pictures of each in `Review/Armies`; the older checks still use the first army alone.
 
 ## Skuadra e Lirisë
 

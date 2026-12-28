@@ -5,8 +5,8 @@ using System.IO;
 using UnityEngine;
 using static UnityEngine.Mathf;
 
-// Who marches on the gate: one army per wave, each with its own way of fighting, and the drones
-// that fly over them into the gate from the second wave on. The figures come from Art/Soldiers.py (the first
+// Who marches on the gate: one army per wave, each with its own way of fighting. Every fifth wave is an air
+// raid instead: drones alone, which blow themselves up at the gate. The figures come from Art/Soldiers.py (the first
 // army) and Art/Armies.py.
 public partial class Siege {
     // Everything is a factor on the strength of the wave, except rest (seconds between two blows)
@@ -34,8 +34,8 @@ public partial class Siege {
         nazi=new(){role="Nazi",life=1.05f,pace=.9f,rifle=true},
         roman=new(){role="Roman",life=.95f,pace=.85f,ward=.7f},
         // One blow and the drone is gone, so it is a heavy one; two arrows at most bring it down (Hurt).
-        shahed=new(){role="Shahed",size=1.15f,life=.12f,pace=1.6f,blow=1.5f,height=4.3f},
-        heavyShahed=new(){role="HeavyShahed",size=1.65f,life=.2f,pace=1.1f,blow=3,height=5.6f};
+        shahed=new(){role="Shahed",size=1.15f,life=.12f,pace=1.6f,blow=1.5f,height=3.1f},
+        heavyShahed=new(){role="HeavyShahed",size=1.65f,life=.2f,pace=1.1f,blow=3,height=4.2f};
     static Kind Officer(string role,float pace=1,float rest=1.28f,float ward=1,bool rifle=false)=>
         new(){role=role,size=1.92f,pace=pace,rest=rest,ward=ward,rifle=rifle};
     static readonly Legion[] Legions={
@@ -48,15 +48,20 @@ public partial class Siege {
         new(){name="Romakët",leader="ROMAK",flag="StandardRoman",officer=Officer("RomanChief",.9f,ward:.8f),ranks=new[]{roman}}
     };
     bool drill,armyReview,dronesSeen;
+    // Waves 5, 10, 15 and 20: no commander and no great enemy falls on them.
+    const int raidEvery=5;
+    bool IsRaid(int number)=>!drill&&number%raidEvery==0&&number%greatEvery!=0;
+    bool Raid=>IsRaid(wave);
+    string Attackers(int number)=>IsRaid(number)?"Dronët":Legions[(number-1)%Legions.Length].name;
+    int RaidSize=>12+RoundToInt(1.6f*wave);   // 20, 28, 36 and 44 drones
     Legion Host=>drill?Legions[0]:Legions[(wave-1)%Legions.Length];
     // Two of the six armies bring their commander each time round, and every round it is two others:
     // waves 3, 6, 8, 11, 13, 16 and 21. The drill keeps to every third wave.
-    bool Commander=>drill?wave%3==0:(wave-1)%3==2-(wave-1)/Legions.Length%3;
+    bool Commander=>drill?wave%3==0:!Raid&&(wave-1)%3==2-(wave-1)/Legions.Length%3;
     // The men who push an engine and shoot from it belong to the army of the wave.
     string[] Crew=>Array.ConvertAll(Host.ranks,r=>r.role);
     Kind Muster(){
-        if(!drill&&wave>=5&&number%13==9)return heavyShahed;
-        if(!drill&&wave>=2&&number%7==5)return shahed;
+        if(Raid)return number%4==3?heavyShahed:shahed;
         return Host.ranks[number%Host.ranks.Length];
     }
     float Pace(Fighter e)=>(wave==1?4.85f:Min(5.8f,4.2f+.13f*wave))*(drill?1:1+.15f*(Wealth-1))*e.kind.pace;
@@ -73,7 +78,7 @@ public partial class Siege {
     int Late=>Max(0,wave-calmWaves);
     float Toughness=>drill?1:Min(1,.25f+.015f*(wave-1))*(1+.2f*Late)*Pow(.84f,wave-1); // of a soldier's health; each wave brings more of them as well
     float Fury=>drill?1:Min(1,.2f+.015f*(wave-1))*(1+.2f*Late);       // of every blow at the gate
-    float Pause=>drill?2.2f:Max(.9f,2.2f-.12f*Late)/Min(Wealth,2.5f); // seconds between two rows of soldiers
+    float Pause=>drill?2.2f:Raid?Max(.7f,2.2f-.09f*wave):Max(.9f,2.2f-.12f*Late)/Min(Wealth,2.5f); // seconds between two rows of soldiers
     void Strike(float amount)=>Strike(RoundToInt(amount));
     // Shields stop arrows, not musket balls.
     float Ward(Fighter e)=>tier>=11?1:e.kind.ward;
@@ -115,13 +120,12 @@ public partial class Siege {
     }
 
     // ---- Drones -------------------------------------------------------------------------------
-    // They keep their height until the last stretch and then dive at the doors.
-    // They come in over the lawn on the left, where they hide no soldier, and turn to the gate for the dive.
-    const float lawn=-4.2f;
+    // They follow the road in arrowheads of three, low enough for a lance, a sword and the jaws of the hound, and
+    // dive at the doors on the last stretch.
+    const float wingRoom=1.5f,ahead=2.6f; // wider apart than soldiers; how far the middle one leads
     Vector3 Airway(Fighter e,float t){
-        var p=route.Lane(t,e.lane);
-        float aside=1-SmoothStep(0,1,InverseLerp(route.length-16,route.length-4,t));
-        p.x=Lerp(p.x,lawn+.9f*e.lane,aside);return p;
+        var middle=route.Point(t);
+        return middle+(route.Lane(t,e.lane)-middle)*Lerp(wingRoom,1,InverseLerp(route.length-12,route.length-2,t));
     }
     Vector3 Heading(Fighter e){var way=Airway(e,e.t+.6f)-Airway(e,e.t-.6f);way.y=0;return way.normalized;}
     // The glow of the engine, for every picture.
@@ -134,12 +138,12 @@ public partial class Siege {
     }
     float Glide(Fighter e,float t)=>Lerp(e.kind.height,1.5f,SmoothStep(0,1,InverseLerp(route.length-2.4f*e.kind.height,route.length-1,t)));
     float Altitude(Fighter e)=>Glide(e,e.t)+.16f*Sin(clock*2.1f+e.phase);
-    void Sight(){
-        Play(AudioCue.Drone,.9f);
+    void Sight(Fighter e){
+        if(e.lane==0)Play(AudioCue.Drone,.9f); // one sound for each arrowhead
         if(!dronesSeen&&mode==Mode.March)HudNotice("Dronë në qiell!",true,2.4f);
         dronesSeen=true;
     }
-    // They fly past the queue and blow themselves up at the gate.
+    // They fly up the road and blow themselves up at the gate.
     void Fly(Fighter e,float speed){
         // A plane cannot be pushed back: a hit only holds it up for a moment.
         if(e.recoil>0){e.recoil-=dt;speed*=.4f;}
@@ -201,26 +205,28 @@ public partial class Siege {
     void ClearBombs(){foreach(var b in bombs)Destroy(b.root.gameObject);bombs.Clear();}
 
     // ---- Review -------------------------------------------------------------------------------
-    // -armies: every army in turn at a defended gate, two pictures each in Review/Armies, and a check
-    // that its kinds, its commander, the rifles and the drones all do their work.
+    // -armies: every army in turn at a defended gate and then an air raid, two pictures each in Review/Armies,
+    // and a check that the kinds, the commanders, the rifles and the drones all do their work.
     int shotsFired,dronesCrashed;
     IEnumerator ArmyReview(){
         var folder=Path.Combine(review,"Armies");Directory.CreateDirectory(folder);review=folder;
-        for(int k=0;k<Legions.Length;k++){
+        for(int k=0;k<=Legions.Length;k++){
             StartPlay();
-            // The first turn of this army that brings its commander and both drones.
-            wave=k+1;while(wave<5||!Commander)wave+=Legions.Length;
+            // A turn of this army with its commander, late enough to hurt the gate.
+            bool raid=k==Legions.Length;
+            wave=raid?raidEvery:k+1;while(!raid&&(wave<9||!Commander))wave+=Legions.Length;
+            string title=raid?"Drones":Legions[k].flag;
             wave--;Begin();tier=6;hp=maxHp=limits[tier]*4;
             var seen=new HashSet<string>();int start=hp;
             for(int i=0;i<21;i++)Spawn(30-3.3f*(i/3));
             for(frame=0;frame<420;frame++){
                 foreach(var e in army)seen.Add(e.kind.role);
-                if(frame==40||frame==200){yield return new WaitForEndOfFrame();Shot(Legions[k].flag+(frame==40?"March":"Gate"));}
+                if(frame==40||frame==200){yield return new WaitForEndOfFrame();Shot(title+(frame==40?"March":"Gate"));}
                 else yield return null;
             }
-            bool whole=seen.Contains(Host.officer.role)&&seen.Contains("Shahed")&&seen.Contains("HeavyShahed")&&Array.TrueForAll(Host.ranks,r=>seen.Contains(r.role));
-            Debug.Log($"Army {Host.name}: wave {wave}, {string.Join(" ",seen)}, gate lost {start-hp}");
-            if(!whole||hp>=start)Debug.LogError("Army regression "+Host.name);
+            bool whole=raid?seen.SetEquals(new[]{"Shahed","HeavyShahed"}):seen.Contains(Host.officer.role)&&!seen.Contains("Shahed")&&Array.TrueForAll(Host.ranks,r=>seen.Contains(r.role));
+            Debug.Log($"Army {Attackers(wave)}: wave {wave}, {string.Join(" ",seen)}, gate lost {start-hp}");
+            if(!whole||hp>=start)Debug.LogError("Army regression "+Attackers(wave));
         }
         Debug.Log($"Army review complete: {shotsFired} shots, {dronesCrashed} drones crashed");
         if(shotsFired==0||dronesCrashed==0)Debug.LogError("Army weapons regression");

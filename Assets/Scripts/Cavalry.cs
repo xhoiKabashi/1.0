@@ -266,14 +266,16 @@ public partial class Siege {
         float ready=0;
         for(int i=army.Count-1;i>=0;i--){
             Fighter foe=army[i];
-            if(foe.air||foe.t<5||r.struck.Contains(foe))continue;
-            var offset=foe.position-r.previous;
+            if(foe.t<5||r.struck.Contains(foe))continue;
+            var at=foe.position;
+            if(foe.air)at.y=tip.y; // he lifts the lance to a drone
+            var offset=at-r.previous;
             if(offset.sqrMagnitude<49&&Vector3.Dot(offset,r.root.forward)>0)ready=1;
             var near=r.previous+sweep*Clamp01(Vector3.Dot(offset,sweep)/Max(.00001f,sweep.sqrMagnitude));
             float radius=foe.kind.great?2.7f:foe.boss?1.94f:1.45f;
-            if((foe.position-near).sqrMagnitude>radius*radius)continue;
+            if((at-near).sqrMagnitude>radius*radius)continue;
             r.struck.Add(foe);
-            var at=foe.position;
+            at=foe.position;
             int damage=RoundToInt(720*mult[tier]+foe.total*(foe.boss?.025f:.12f));
             impacts++;inflicted+=Min(foe.hp,damage);
             HitFor(rideDeed,foe,damage,r);

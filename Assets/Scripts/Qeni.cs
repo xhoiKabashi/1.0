@@ -90,7 +90,7 @@ public partial class Siege {
     Fighter QeniPick(){
         Fighter front=null,boss=null;float best=-1f;
         foreach(var e in army){
-            if(e.air||e.a.engine!=null||e.t<=6f||e.hp<=0)continue; // it does not bite timber
+            if(e.a.engine!=null||e.t<=6f||e.hp<=0)continue; // it does not bite timber
             if(e.t>best){best=e.t;front=e;}
         }
         if(front==null)return null;
@@ -269,7 +269,8 @@ public partial class Siege {
         }
         Vector3 dir=qeni.root.forward;dir.y=0;dir.Normalize();
         Vector3 center=qeniPos+dir*qeniStandoff;center.y=0f;
-        Fighter primary=QeniAlive(qeniVictim)?qeniVictim:null;
+        // It brings a drone down with the blow; only a soldier is a meal.
+        Fighter primary=QeniAlive(qeniVictim)&&!qeniVictim.air?qeniVictim:null;
         if(primary!=null){
             Vector3 offset=primary.position-center;offset.y=0;
             if(offset.sqrMagnitude>(qeniSmashRadius+1.2f)*(qeniSmashRadius+1.2f))primary=null;
@@ -313,7 +314,7 @@ public partial class Siege {
         for(int i=army.Count-1;i>=0;i--){
             if(i>=army.Count)continue;
             Fighter e=army[i];
-            if(e==primary||e.air||e.hp<=0)continue;
+            if(e==primary||e.hp<=0)continue;
             Vector3 offset=e.position-center;offset.y=0;
             if(offset.sqrMagnitude>qeniSmashRadius*qeniSmashRadius)continue;
             int amount=RoundToInt(340*mult[tier]+e.total*(e.boss?.018f:.042f));
