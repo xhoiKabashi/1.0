@@ -69,7 +69,7 @@ public sealed class EagleEffects {
     readonly List<Vector3> vertices=new(2048);
     readonly List<Color32> tint=new(2048);
     readonly List<int> triangles=new(3072);
-    // Skënderbeu's blows. Everything here follows his blade or marks a man he has struck; nothing is drawn over his body.
+    // Skënderbeu's blows. Everything here follows his blade or marks a man he has struck; his body gets no glow.
     struct Arc { public Vector3 at,way,across;public float time,reach,sweep; }
     struct Cut { public Vector3 at,way;public float time,size;public int seed; }
     struct Crack { public Vector3 at,way;public float time,reach; }
