@@ -84,7 +84,7 @@ the asset wins over the tables below, which describe the neutral light it starts
 low, golden and from the left, so that towers and soldiers throw long shadows across the road; the shadows stay cool
 and open; the gate is the warmest spot at every hour (two torches, `gateLight`); haze starts behind the castle and
 parts it from the town; the ground nearest to the camera is darker (`foreground`), and lies under the chat of a live
-stream anyway. Every hour has a sky of its own (`skyTop`, `skyLow`), and the light edge of the soldiers is `castEdge`. The game shows
+stream anyway. Every hour has a sky of its own (`skyTop`, `skyLow`), and `castEdge` can draw a light edge round the soldiers; it is 0, because it looked like a white glow. The game shows
 no blood: hits throw dust or sparks. No depth of field and no miniature look in the battle: a soldier must stay readable on a phone.
 
 ### 2.1 Light of record
@@ -132,8 +132,8 @@ feature (§2.4); motion blur is not in the tree.
 - Keep bright accents small and local: standards, torches, brass trim, blade wake, snow peaks. Let
   the bulk of the picture sit in mid-value stone and olive/cypress green.
 - **Soldiers stand out by colour, not by brightness.** The road and the castle floor are pale, so brighter
-  cloth hides the soldiers. `_Cloth` (depth, richness) and `_Edge` in `HeroModel.cs` give them deeper dyes and
-  a thin light edge; `Paving()` in `ArtDirection.cs` keeps the floor of the castle a quiet grey with soft joints.
+  cloth hides the soldiers. `_Cloth` (depth, richness) in `HeroModel.cs` gives them deeper dyes;
+  no pale edge round soldiers or heroes: without it they stand out more. Only steel mirrors the horizon in `Hero.shader`, and a hero's own light stays soft (`heroShine`); `Paving()` in `ArtDirection.cs` keeps the floor of the castle a quiet grey with soft joints.
 - Sky is a soft blue, not cyan; clouds warm white. Far ridges sit in `#163C57`–`#4F7EA6` with snow
   `#F0E3CB`, not purple. Do not add dense grey fog.
 - The project is Gamma colour space (`ProjectSettings.asset: m_ActiveColorSpace: 0`), so hex and

@@ -97,14 +97,15 @@ Shader "Kruje/Hero"{
     float ggx=min(a*a/(q*q)*.32,2.6);
     float edge=pow(1-ndv,5);
     float3 f0=lerp(.04,albedo,metal);
-    float3 fres=f0+(max(gloss,f0)-f0)*edge;
+    // Only steel mirrors the pale horizon at its edge. On cloth and skin that looked like a white glow.
+    float3 fres=f0+(max(gloss,f0)-f0)*edge*lerp(.2,1,metal);
     rgb+=fres*ggx*ndl*shadow*float3(1.35,1.16,.9)*sunTint();
     float3 r=reflect(-v,n);
     float3 around=lerp(ambient,valley(r),saturate(gloss*1.35));
     rgb+=fres*around*ao*lerp(.5,.95,metal);
     // Light passing through the nap of the wool
-    rgb+=albedo*(1-metal)*.20*pow(1-ndv,3)*ambient;
-    // The same light edge as the rest of the cast.
+    rgb+=albedo*(1-metal)*.08*pow(1-ndv,3)*ambient;
+    // The same light edge as the rest of the cast; none while castEdge in the Direction asset is 0.
     // Soldiers who crowd at the foot of the gate stand in its shade: there the edge is brighter.
     float3 foot=p-float3(.83,1.4,-3);
     float crowd=1+1.6*(_Soldier>.5)*exp(-dot(foot*foot,float3(.03,.12,.05)));

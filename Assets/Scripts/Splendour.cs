@@ -91,6 +91,8 @@ public partial class Siege {
     // The light a hero brings: gold for Skënderbeu, red for the gunmen, ember for the hound. Strong while he
     // makes his entrance and the first moments after, then a soft shine that keeps him findable in the crowd.
     static readonly Color goldLight=new(1,.70f,.26f),redLight=new(1,.27f,.18f),emberLight=new(1,.46f,.14f);
+    // It warms the ground around him. Brighter than this it bleaches his clothes and the gate behind him.
+    const float heroShine=.4f;
     float heroGlow;Color heroTint=goldLight;Vector3 heroSpot;
     void HeroLight(float seconds){
         var hero=eagle!=null?eagle.root:shooter!=null?shooter.root:qeni?.root;
@@ -103,7 +105,7 @@ public partial class Siege {
         heroGlow=MoveTowards(heroGlow,wanted,seconds*(wanted>heroGlow?2.6f:.7f));
         float beat=1+.06f*Sin(viewTime*6);
         if(burstGlow>heroGlow)world.Glow(burstSpot,burstTint,burstGlow);
-        else world.Glow(heroSpot+Vector3.up*3.2f+Vector3.back*.8f,heroTint,1.15f*heroGlow*beat);
+        else world.Glow(heroSpot+Vector3.up*3.2f+Vector3.back*.8f,heroTint,heroShine*heroGlow*beat);
         if(heroGlow>.45f&&!ReducedMotion){
             // Sparks rise around him.
             float k=(heroGlow-.45f)/.55f;

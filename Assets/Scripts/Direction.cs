@@ -107,7 +107,7 @@ public sealed class Direction:ScriptableObject {
     public static Look Plain=>new(){sun=new(.77f,1,-.47f),light=Color.white,sky=Color.white,clouds=Color.white,skyTop=new(.045f,.293f,.565f),skyLow=new(1,.919f,.777f),wind=.6f,exposure=.09f,contrast=8,saturation=3,warmth=10};
 
     [Header("Air and depth")]
-    [Tooltip("The light edge that parts the soldiers from the road. 1 is thin.")] [Range(0,3)] public float castEdge=1.6f;
+    [Tooltip("A pale light edge round soldiers and heroes. 0 is none; anything more looks like a glow.")] [Range(0,3)] public float castEdge=0;
     [Tooltip("The warm light of the two torches at the gate, at every hour. It leads the eye to the gate.")] [Range(0,1.5f)] public float gateLight=.55f;
     [Tooltip("Haze behind the castle: where it starts and where it is full, in metres behind the gate.")] public Vector2 haze=new(9,42);
     [Range(0,1)] public float hazeStrength=.56f;
