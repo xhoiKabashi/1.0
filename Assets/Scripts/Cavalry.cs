@@ -202,7 +202,7 @@ public partial class Siege {
         var emission=dust.emission;emission.enabled=false;
         var shape=dust.shape;shape.enabled=false;
         var main=dust.main;main.simulationSpace=ParticleSystemSimulationSpace.World;
-        main.maxParticles=256;main.playOnAwake=false;
+        main.maxParticles=512;main.playOnAwake=false;
         var opacity=dust.colorOverLifetime;opacity.enabled=true;
         var fade=new Gradient();
         fade.SetKeys(new[]{new GradientColorKey(new Color(.83f,.6f,.39f),0),new GradientColorKey(new Color(1,.88f,.66f),.52f)},

@@ -8,7 +8,11 @@ public partial class Siege {
     static Direction Style=>Direction.Current;
     Direction.View shotFrom,shotNow;
     bool closeUp,shotReady;
-    float tall,shotAge,shotMove=1,crowdFor,quietFor;
+    // The moments with a view of their own. Everything else is the battle: the whole castle, or close to the gate.
+    enum Moment{None,Arrival,Victory,Defeat}
+    Moment moment;
+    float hornAt=-99;bool alarmed; // when the army of this wave set out; the gate has been in danger
+    float tall,shotAge,shotMove=1,shotTime=1,crowdFor,quietFor;
     // The last picture of a hero's camera, to glide back from.
     Vector3 lastEye;Quaternion lastView;float lastLens;
     bool wasClose;float glide=1;
@@ -24,23 +28,46 @@ public partial class Siege {
         var style=Style;
         if(!shotReady){shotReady=true;closeUp=false;tall=great!=null?1:0;shotNow=shotFrom=style.main;shotMove=1;shotAge=0;}
         shotAge+=seconds;
+        var next=MomentNow();
+        if(next!=moment){
+            shotTime=next==Moment.Victory?style.victoryTime:style.momentMove;
+            moment=next;closeUp=false;shotFrom=shotNow;shotMove=0;shotAge=0;
+        }
         bool fighting=AtTheGate()>=style.fightEnemies;
         crowdFor=fighting?crowdFor+seconds:0;quietFor=fighting?0:quietFor+seconds;
         bool want=closeUp;
-        if(!CloseAllowed)want=false;
+        bool danger=hp<=maxHp*style.alarm;
+        if(!CloseAllowed||moment!=Moment.None)want=false;
+        else if(danger&&!alarmed){alarmed=true;want=true;if(closeUp)shotAge=0;}
         else if(!closeUp)want=crowdFor>.5f&&shotAge>=style.mainTime;
         // A viewer who comes in or sends a gift wants to see his name: back to the wall.
         else if(shotAge>=style.fightTime.x)want=quietFor<2.5f&&shotAge<style.fightTime.y&&!Greeted;
-        if(want!=closeUp){closeUp=want;shotFrom=shotNow;shotMove=0;shotAge=0;}
-        shotMove=ReducedMotion?1:MoveTowards(shotMove,1,seconds/style.moveTime);
+        if(want!=closeUp){closeUp=want;shotTime=style.moveTime;shotFrom=shotNow;shotMove=0;shotAge=0;}
+        shotMove=ReducedMotion?1:MoveTowards(shotMove,1,seconds/shotTime);
         // A great enemy needs a wider picture; when he has fallen the camera comes nearer.
         tall=MoveTowards(tall,great!=null?1:0,seconds/style.moveTime);
         var to=style.main;
         if(closeUp){to=Direction.View.Between(style.fight,style.giant,SmoothStep(0,1,tall));to.distance*=1-style.push*SmoothStep(0,1,shotAge/Max(1,style.fightTime.y));}
+        // Each of them creeps on while it lasts, so that it never looks like a photograph.
+        if(moment==Moment.Arrival){to=style.arrival;to.distance*=1-1.5f*style.push*Clamp01(shotAge/style.arrivalTime.y);}
+        if(moment==Moment.Victory)to=style.victory;
+        if(moment==Moment.Defeat){to=style.defeat;to.distance*=1-2*style.push*Clamp01(shotAge/5);}
         shotNow=Direction.View.Between(shotFrom,to,SmoothStep(0,1,shotMove));
     }
+    Moment MomentNow(){
+        var style=Style;
+        if(!style.useMoments||ReducedMotion||crowd||mask||CastHolds||paused)return paused?moment:Moment.None;
+        if(mode==Mode.Victory)return Moment.Victory;
+        if(mode==Mode.Result)return Moment.Defeat;
+        if(mode!=Mode.March||great!=null||(wave-1)%style.arrivalEvery!=0)return Moment.None;
+        float t=clock-hornAt-style.arrivalTime.x;
+        // Whoever comes in or sends a gift is at the wall, and a fight at the gate matters more.
+        return t>=0&&t<style.arrivalTime.y&&!Greeted&&AtTheGate()==0?Moment.Arrival:Moment.None;
+    }
+    // The names rest while the castle is far away or lost.
+    bool NamesRest=>moment==Moment.Arrival||moment==Moment.Defeat;
     bool Greeted=>posts.Exists(p=>p.lit>=Lit.Join&&hudNow<p.litEnd-.25f);
-    void CutToMain(){shotReady=false;wasClose=false;glide=1;}
+    void CutToMain(){shotReady=false;moment=Moment.None;alarmed=false;wasClose=false;glide=1;}
 
     // After the battle camera stands: come back from the close view of a hero without a jump.
     void GlideBack(float seconds){

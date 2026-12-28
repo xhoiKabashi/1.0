@@ -8,7 +8,6 @@ The terrain, fortress, props and characters are real-time 3D geometry built for 
 - [forest ground 04](https://polyhaven.com/a/forest_ground_04)
 - [rock face](https://polyhaven.com/a/rock_face)
 - [rocky terrain 02](https://polyhaven.com/a/rocky_terrain_02)
-- [rocky trail](https://polyhaven.com/a/rocky_trail)
 - [rough plaster broken](https://polyhaven.com/a/rough_plaster_broken)
 - [rusty metal 02](https://polyhaven.com/a/rusty_metal_02)
 - [weathered brown planks](https://polyhaven.com/a/weathered_brown_planks)

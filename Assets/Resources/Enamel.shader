@@ -11,6 +11,8 @@ Shader "Kruje/Enamel"{
  #include "Daylight.hlsl"
  // The palette of the ground and the light edge of the cast, set by Valley.Palette.
  float4 _GrassLow,_GrassHigh,_GrassDry,_RoadLow,_RoadHigh,_CastRim,_Moss;
+ // How rough and how weathered stone and earth are, from the Direction asset: relief, weathering.
+ float4 _Craft;
  struct V{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;};
  // The tint tells leaves from wood and stone: they are the only green things on Surface 0.
  float3 worldPos(float3 p,float3 tint){
@@ -38,6 +40,12 @@ Shader "Kruje/Enamel"{
  float noise(float2 p){
     float2 i=floor(p),f=frac(p);f=f*f*(3.-2.*f);
     return lerp(lerp(hash2(i),hash2(i+float2(1,0)),f.x),lerp(hash2(i+float2(0,1)),hash2(i+1),f.x),f.y);
+ }
+ // The same noise with its slope in y and z, for the light on a rough surface.
+ float3 slope(float2 p){
+    float2 i=floor(p),f=frac(p),u=f*f*(3.-2.*f),d=6.*f*(1.-f);
+    float a=hash2(i),b=hash2(i+float2(1,0)),c=hash2(i+float2(0,1)),e=hash2(i+1);
+    return float3(lerp(lerp(a,b,u.x),lerp(c,e,u.x),u.y),d*float2(lerp(b-a,e-c,u.y),lerp(c-a,e-b,u.x)));
  }
  ENDHLSL
  Pass{
@@ -94,10 +102,12 @@ Shader "Kruje/Enamel"{
  half4 frag(F i):SV_Target{
     // Surfaces 1 to 3 are the ground, the far hills and the flags.
     dissolve(_Surface<1||_Surface==4?sceneryVeil(i.ws):i.veil,i.p.xy);
-    float3 n=normalize(i.n),p=i.ws;
+    float3 n=normalize(i.n),even=n,p=i.ws;
     float3 albedo=i.c.rgb*_Tint.rgb;
     float3 v=GetWorldSpaceNormalizeViewDir(p);
     float2 uv=p.xz+p.y*float2(.36,1.29);
+    // Relief fades out before it gets smaller than a pixel.
+    float reach=max(length(ddx(p)),length(ddy(p)));
     // Art/Road.py marks water with a distance no lawn has.
     bool water=_Surface==1&&i.lane>50;
     if(water)albedo=stream(p.xz,v,n);
@@ -105,14 +115,45 @@ Shader "Kruje/Enamel"{
         // Grass does not hold on a steep face: bare earth in level beds.
         float3 bare=lerp(float3(.44,.36,.27),float3(.60,.51,.40),noise(float2(p.y*7,(p.x+p.z)*.9)));
         albedo=lerp(bare,field(p.xz,i.lane),smoothstep(.52,.78,n.y+.12*(noise(p.xz*3)-.5)));
+        // The road is trodden and stony, the lawn soft and hilly.
+        float lawn=smoothstep(4.3,5.2,i.lane),close=1-smoothstep(.05,.13,reach);
+        float3 lump=slope(p.xz*lerp(1.5,.85,lawn)),grit=slope(p.xz*5.3+9.1);
+        albedo*=1+_Craft.y*lerp(.34*(lump.x-.5)+.22*(grit.x-.5)*close,.26*(lump.x-.5),lawn);
+        // Small stones lie in the earth, the most beside the ruts.
+        float3 stone=slope(p.xz*3.7+21.3);
+        float pebble=smoothstep(.72,.80,stone.x)*close*(1-lawn)*_Craft.y;
+        albedo=lerp(albedo,lerp(float3(.62,.57,.50),float3(.86,.81,.73),grit.x),.55*pebble);
+        n.xz-=_Craft.x*(lump.yz*lerp(.17,.26,lawn)+grit.yz*(.10*close*(1-lawn))+stone.yz*(.22*pebble));
+        n=normalize(n);
     }
     if(_Surface==0){
         float wear=noise(uv*3.44)*.095+noise(uv*14.05)*.059+noise(uv*.72)*.114;
         albedo*=.884+wear;
         // Moss on the foot of the walls and the shoulders of the rocks, never up on the
         // terraces where the archers stand. Only bare grey stone takes it.
-        float tone=max(albedo.r,max(albedo.g,albedo.b)),grey=1-smoothstep(.10,.24,(tone-min(albedo.r,min(albedo.g,albedo.b)))/max(tone,.01));
+        float tone=max(albedo.r,max(albedo.g,albedo.b)),dyed=(tone-min(albedo.r,min(albedo.g,albedo.b)))/max(tone,.01);
+        float grey=1-smoothstep(.12,.26,dyed),block=1-smoothstep(.26,.38,dyed); // moss likes the grey stones; all of them are hewn
         float damp=noise(uv*.83+5.1)*.62+noise(uv*3.9)*.38+.16*saturate(n.y)-.13*max(p.y,0);
+        // Hewn faces: every stone is flat and faces one way, so one projection is enough for it.
+        float3 side=abs(n);
+        bool level=side.y>max(side.x,side.z),across=side.x>side.z;
+        float2 q=level?p.xz:across?p.zy:p.xy;
+        // The courtyard and the terraces behind the names stay quieter than the front and the keep.
+        block*=1-.55*smoothstep(1.6,3.2,p.z)*(1-smoothstep(17,18.5,p.z));
+        float3 hewn=slope(q*1.7),chisel=slope(q*float2(4.6,6.1)+3.7);
+        float rough=block*(level?.35:1);
+        float2 tilt=_Craft.x*rough*(.21*hewn.yz+.15*chisel.yz*(1-smoothstep(.04,.11,reach)));
+        n=normalize(n-(level?float3(tilt.x,0,tilt.y):across?float3(0,tilt.y,tilt.x):float3(tilt,0)));
+        albedo*=1+_Craft.y*rough*(.20*(hewn.x-.5)+.16*(chisel.x-.5));
+        if(!level){
+            // Rain runs down the walls and leaves dark and pale marks; the foot is splashed with earth.
+            float run=noise(float2(q.x*2.3,q.y*.20))*.65+noise(float2(q.x*6.1,q.y*.34)+4.4)*.35,where=noise(q*.42+8.8);
+            albedo*=1-_Craft.y*block*.42*smoothstep(.48,.72,run)*smoothstep(.35,.65,where);
+            albedo*=1+_Craft.y*block*.10*smoothstep(.50,.28,run);
+            albedo*=lerp(1,float3(.77,.68,.56),_Craft.y*block*saturate(exp(-1.1*max(p.y,0))*(.55+.8*noise(q*1.3))));
+        }
+        // Dirt stays in the joints.
+        albedo*=lerp(1,float3(.84,.78,.70),_Craft.y*block*(1-smoothstep(.50,.80,i.c.a)));
         albedo=lerp(albedo,_Moss.rgb*(.55+.75*tone),_Moss.a*grey*smoothstep(.40,.62,damp)*(1-smoothstep(3,4,p.y)));
     }
     // Snow: deep on the grass, trodden on the road, a cap on every stone, roof and branch.
@@ -136,6 +177,8 @@ Shader "Kruje/Enamel"{
     float shadow=SampleMainLightRealtimeShadow(TransformWorldToShadowCoord(p),false);
     // A fuller sky fill softens the shadow side while the sun keeps its warmth.
     float3 ambient=lerp(float3(.43,.38,.42),float3(.62,.70,.83),n.y*.5+.5)*skyTint();
+    // Most walls stand in shade. There the open side of the valley, on the right, draws their relief.
+    if(_Surface<=1&&!water)ambient*=max(.4,1+1.1*dot(n-even,float3(.70,.45,-.55)));
     float ao=i.c.a;
     float3 light=ambient*(.78+.22*ao)+ndl*float3(.71,.58,.40)*sunTint()*shadow+lampLight(p,n);
     float3 rgb=albedo*light*(.58+.42*ao);

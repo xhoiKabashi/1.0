@@ -41,13 +41,40 @@ MonoBehaviour:
   moveTime: 1.3
   returnTime: 1.1
   push: 0.06
+  useMoments: 1
+  arrival:
+    at: {x: 5.6, y: 1.2, z: -30}
+    screen: {x: 560, y: 1240}
+    pitch: 13
+    yaw: -9
+    lens: 34
+    distance: 30
+  arrivalEvery: 3
+  arrivalTime: {x: 1.4, y: 5.6}
+  momentMove: 2.2
+  victory:
+    at: {x: 0.8, y: 0, z: 0}
+    screen: {x: 540, y: 1310}
+    pitch: 17
+    yaw: 5
+    lens: 26
+    distance: 122
+  victoryTime: 9
+  defeat:
+    at: {x: 0.8, y: 2, z: 0}
+    screen: {x: 540, y: 1010}
+    pitch: 14
+    yaw: -5
+    lens: 30
+    distance: 52
+  alarm: 0.25
   shake: {x: 0.16, y: 0.12, z: 0.22}
   calmShake: 0.28
   hours:
   - hour: 0
     sun: {x: -1, y: 0.66, z: -0.42}
-    light: {r: 1.85, g: 1.42, b: 0.9, a: 1}
-    sky: {r: 0.88, g: 0.93, b: 1.06, a: 1}
+    light: {r: 2.05, g: 1.55, b: 0.95, a: 1}
+    sky: {r: 0.72, g: 0.8, b: 1, a: 1}
     clouds: {r: 1, g: 0.93, b: 0.82, a: 1}
     skyTop: {r: 0.1, g: 0.38, b: 0.7, a: 1}
     skyLow: {r: 0.86, g: 0.93, b: 0.95, a: 1}
@@ -56,7 +83,7 @@ MonoBehaviour:
     wind: 0.6
     mist: 0
     snow: 0
-    exposure: 0.38
+    exposure: 0.46
     contrast: 9
     saturation: 9
     warmth: 7
@@ -163,3 +190,6 @@ MonoBehaviour:
   hazeColour: {r: 0.66, g: 0.76, b: 0.86, a: 1}
   foreground: 0.18
   foregroundReach: {x: 16, y: 40}
+  relief: 1
+  weathering: 1
+  stoneVariety: 0.8

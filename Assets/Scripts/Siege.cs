@@ -214,7 +214,7 @@ public partial class Siege:MonoBehaviour {
         }else Play(AudioCue.Horn,.85f);
     }
     void Begin(){
-        mode=Mode.March;wave++;number=0;nextSpawn=clock;
+        mode=Mode.March;wave++;number=0;nextSpawn=hornAt=clock;
         world.Daytime(HourOf(wave),wave==1?0:7);
         reserve=Min(128,RoundToInt(8*Pow(1.30f,Min(12,wave-1))));
         bool boss=Commander||GreatWave;
@@ -415,7 +415,7 @@ public partial class Siege:MonoBehaviour {
         if(used){Defeat();return;}
         used=true;mode=Mode.Stand;timer=45;orders=0;
     }
-    void Defeat(){RetireMarksman();RetireEagle();RetireQeni();RetireSquad();ClearCharge();calls.Clear();squadDue=false;mode=Mode.Result;timer=5;best=ranking[0].name;Save();Play(AudioCue.GateCollapse);}
+    void Defeat(){RetireMarksman();RetireEagle();RetireQeni();RetireSquad();ClearCharge();calls.Clear();squadDue=false;mode=Mode.Result;timer=5;best=ranking[0].name;Save();Play(AudioCue.GateCollapse);BreakGate();}
     void Save(){
         if(capture||smoke)return;
         PlayerPrefs.SetInt("Record",record);PlayerPrefs.SetString("Champion",best);PlayerPrefs.Save();
@@ -425,7 +425,7 @@ public partial class Siege:MonoBehaviour {
         if(mode==Mode.Ready)return;
         Wear();
         if(mode!=Mode.Result){UpdateCharge();UpdateBombs();}
-        else Tumble();
+        else{Tumble();FallTick();}
         UpdateRuins();
         pops.RemoveAll(p=>clock-p.at>.58f);
         if(mode==Mode.Victory)VictoryTick();

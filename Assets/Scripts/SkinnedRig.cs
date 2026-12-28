@@ -17,8 +17,10 @@ public abstract class SkinnedRig {
     readonly SkinnedMeshRenderer skin;
     // The camera of the battle. Far from it a body is drawn with the light body, if it has one.
     public static Camera lens;
-    protected SkinnedRig(Transform parent,string id){
-        root=parent;model=HeroModel.Load(id);
+    readonly int look;
+    // look: which of the slightly different sets of clothes he wears.
+    protected SkinnedRig(Transform parent,string id,int look=0){
+        root=parent;this.look=look;model=HeroModel.Load(id);
         int n=model.names.Length;
         bones=new Transform[n];
         for(int i=0;i<n;i++){
@@ -45,7 +47,7 @@ public abstract class SkinnedRig {
             b.grip=Quaternion.LookRotation(Vector3.right*b.sign,Vector3.forward);
         }
     }
-    void Wear(bool full){skin.sharedMesh=full?model.mesh:model.crowd;skin.sharedMaterial=full?model.material:model.distant;}
+    void Wear(bool full){skin.sharedMesh=full?model.mesh:model.crowd;skin.sharedMaterial=model.Dressed(full,look);}
     // The full body from about 170 pixels in a picture 1920 high; the gap keeps it from switching to and fro.
     protected void Detail(){
         if(!model.crowd||!lens)return;

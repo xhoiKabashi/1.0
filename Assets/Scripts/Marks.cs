@@ -143,6 +143,7 @@ public sealed partial class Valley {
 
 public partial class Siege {
     // Every man leaves a print for each step, left and right in turn.
+    static readonly Color marchDust=new(1,.93f,.82f,.42f);
     void Tread(Fighter e,float stride){
         if(e.air||stride<=0)return;
         float size=e.a.root.localScale.x;e.trod+=stride;
@@ -150,6 +151,8 @@ public partial class Siege {
         e.trod=0;e.left=!e.left;
         var way=route.Forward(e.t);var side=Vector3.Cross(Vector3.up,way);
         if(e.position.z<-3.95f)world.Footprint(e.position+side*(e.left?-.15f:.15f)*size,way,size*.86f);
+        // Dry earth rises behind a marching army; rain, snow and the bridge give none.
+        if(e.left&&e.position.z<-6&&!world.Damp)Puff(e.position-way*.35f+Vector3.up*.1f,Vector3.up*.45f-way*.5f+side*(.3f*Sin(e.number*2.4f+e.t)),.95f*size,marchDust);
     }
     // Some of what he carried rolls to the kerb. An arrow or two went past him.
     void Litter(Fighter e,int n){
