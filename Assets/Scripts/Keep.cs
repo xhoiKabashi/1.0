@@ -22,7 +22,7 @@ public partial class Siege {
         catch(Exception e){Debug.LogException(e);}
         Application.logMessageReceived+=LogError;
         Log("--- The game starts"+(kept!=null&&kept.wave>0?", wave "+kept.wave+" can be continued":""));
-        if(kept!=null)liveLine?.Remember(kept.run,kept.last);
+        if(kept!=null){heldRun=kept.run;heldLast=kept.last;liveLine?.Remember(kept.run,kept.last);}
     }
     void CloseKeeper(){
         if(keeper==null)return;
@@ -42,18 +42,18 @@ public partial class Siege {
         if(!Fighting||paused||keepWait<(liveLine!=null&&liveLine.Waits?keepGift:keepEvery))return;
         KeepNow();
     }
-    void KeepNow(){keepWait=0;kept=null;keeper.Keep(Snapshot(),liveLine?.Run??"",liveLine?.Last??0);}
+    void KeepNow(){keepWait=0;kept=null;keeper.Keep(Snapshot(),LiveRun,LiveLast);}
     void ConfirmKept(){if(liveLine!=null&&keeper.Kept(out var run,out int last))liveLine.Confirm(run,last);}
     // The match is over. What its gifts did has been seen, so they are done as well.
     void ForgetMatch(){
         if(keeper==null)return;
-        kept=null;keeper.Keep(Head(),liveLine?.Run??"",liveLine?.Last??0);
+        kept=null;keeper.Keep(Head(),LiveRun,LiveLast);
     }
 
     // ---- The file: one line for each thing, the values with tabs between them ---------------------------
     static string N(float f)=>f.ToString("R",CultureInfo.InvariantCulture);
     static string Clean(string s)=>(s??"").Replace('\t',' ').Replace('\n',' ').Replace('\r',' ');
-    string Head()=>"live\t"+(liveLine?.Run??"")+"\t"+(liveLine?.Last??0)+"\n";
+    string Head()=>"live\t"+(LiveRun)+"\t"+(LiveLast)+"\n";
     string Snapshot(){
         var s=new StringBuilder(Head());
         // Whoever still marches comes again from the end of the road. The leader of the wave comes only if he lives.
@@ -62,6 +62,7 @@ public partial class Siege {
         s.Append("match\t").Append(string.Join("\t",new[]{
             between?wave+1:wave,between?-1:reserve+army.Count,begun,mode==Mode.Stand?1:0,points,tier,hp,used?1:0,risen,
             orders,ownOrders,serial,dronesSeen?1:0})).Append('\t').Append(great!=null?N(great.hp/(float)Max(1,great.total)):"1").Append('\n');
+        if(studio)s.Append("studio\t").Append(choices).Append('\n');
         var all=new List<Archer>(posts);all.AddRange(gone);
         for(int i=0;i<all.Count;i++){
             var p=all[i];
@@ -85,7 +86,7 @@ public partial class Siege {
     }
     sealed class Saved{
         public string run="";public int last;
-        public int wave,reserve,begun,points,tier,hp,risen,orders,own,serial;public bool stand,used,drones;public float great=1;
+        public int wave,reserve,begun,points,tier,hp,risen,orders,own,serial;public int choices;public bool stand,used,drones,studio;public float great=1;
         public readonly List<Archer> who=new List<Archer>(),gone=new List<Archer>();
         public readonly List<(string kind,Cast cast,float extra,List<int> by)> due=new List<(string,Cast,float,List<int>)>();
         static int I(string s)=>int.Parse(s,CultureInfo.InvariantCulture);
@@ -100,6 +101,7 @@ public partial class Siege {
                     case "match":
                         s.wave=I(v[1]);s.reserve=I(v[2]);s.begun=I(v[3]);s.stand=v[4]=="1";s.points=I(v[5]);s.tier=Clamp(I(v[6]),0,limits.Length-1);
                         s.hp=I(v[7]);s.used=v[8]=="1";s.risen=I(v[9]);s.orders=I(v[10]);s.own=I(v[11]);s.serial=I(v[12]);s.drones=v[13]=="1";s.great=F(v[14]);break;
+                    case "studio":s.studio=true;s.choices=I(v[1]);break;
                     case "who":case "gone":
                         (v[0]=="who"?s.who:s.gone).Add(new Archer{id=v[1].Length>0?v[1]:null,name=v[2],given=v[3],place=I(v[4]),kills=I(v[5]),
                             credit=I(v[6]),first=I(v[7]),gave=I(v[8]),star=v[9]=="1",simulated=v[10]=="1"});break;
@@ -111,14 +113,14 @@ public partial class Siege {
         }
         static List<int> Numbers(string[] v,int from){var all=new List<int>();for(int i=from;i<v.Length;i++)all.Add(I(v[i]));return all;}
     }
-    bool CanContinue=>kept!=null&&kept.wave>0&&kept.who.Count>0;
+    bool CanContinue=>kept!=null&&kept.studio==studio&&kept.wave>0&&kept.who.Count>0;
     // The wave begins again with the soldiers who were left. Everybody has his place, his kills and his heroes.
     void Continue(){
         var s=kept;
         // Gifts that came in while the menu was up count after the old ones.
         var wait=early.ToArray();early.Clear();
         var here=posts.FindAll(p=>p.id!=null).ConvertAll(p=>(p.name,p.id));
-        CutToMain();ResetMatch();
+        CutToMain();ResetMatch();if(studio)choices=s.choices;GUIUtility.keyboardControl=0;
         var all=new List<Archer>();
         for(int i=0;i<s.who.Count&&i<WallPlaces;i++){
             var old=s.who[i];bool banned=Banned(old.id);

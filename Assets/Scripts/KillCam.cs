@@ -29,7 +29,7 @@ public partial class Siege {
     }
     const float outOfBarrel=.55f,firstMetre=1.1f,afterHit=1.8f;
     Flight flight;int killCams,killCamWave;
-    bool KillCamDue=>!drill&&!ReducedMotion&&!crowd&&!mask&&!CastHolds&&!portraitView&&eagle==null&&shooter==null&&qeni==null&&
+    bool KillCamDue=>!drill&&!studio&&!ReducedMotion&&!crowd&&!mask&&!CastHolds&&!portraitView&&eagle==null&&shooter==null&&qeni==null&&
         flight==null&&killCams<Style.killCams&&(killCams==0||wave-killCamWave>=Style.killCamGap);
     // Meanwhile the battle goes at a fraction of its speed.
     float FlightPace=>flight==null?1:flight.landed<0?.13f:Lerp(.22f,.75f,SmoothStep(0,1,(flight.age-flight.landed)/afterHit));

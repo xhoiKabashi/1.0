@@ -169,7 +169,7 @@ public partial class Siege{
         Fill(592,1598,394,96,Hex("081321BE"));Fill(592,1692,394,3,gold);
         input.fontSize=42;
         user=GUI.TextField(new Rect(608,1598,359,92),user,12,input);
-        ContinueButton();
+        GameChoice();ContinueButton();
         Panel(90,1748,900,115,CanContinue?null:red);
         Text(203,1745,674,115,CanContinue?"Ndeshje e re":"Fillo mbrojtjen",62,cream,0,true);
         for(int s=-1;s<=1;s+=2){
@@ -188,7 +188,8 @@ public partial class Siege{
         Fill(48,215,87,87,white,gateBadge);
         Text(153,198,510,69,paused?"Pauzë":mode==Mode.Victory?"Kështjella fitoi":"Porta ra",53,cream,-1,true);
         if(paused){
-            Text(153,267,518,48,"Mbaj shtypur murin ose tastin Space",28,quiet,-1);
+            Text(153,267,518,48,rested?"2 minuta pa lojtar: kliko Vazhdo":studio?"Shenjo ushtarët dhe mbaj shtypur":"Mbaj shtypur murin ose tastin Space",28,quiet,-1);
+            if(studio)CameraPlace();
             Rect resume=BattleLayout.PauseToggles[0],voice=BattleLayout.PauseToggles[1],motion=BattleLayout.PauseToggles[2];
             Panel(resume.x,resume.y,resume.width,resume.height,red);
             Text(resume.x,resume.y-2,resume.width,resume.height,"Vazhdo",34,cream);
@@ -208,7 +209,7 @@ public partial class Siege{
             Text(153,269,525,48,"Sulme të përballuara  "+(mode==Mode.Victory?wave:wave-1)+"    ·    Rekordi  "+record,29,gold,-1);
             Ranks(347);
             Fill(408,354,2,110,Hex("FFE5A856"));
-            Text(420,352,264,44,"Loja rifillon pas",31,cream);
+            Text(420,352,264,44,studio?"Menuja hapet pas":"Loja rifillon pas",31,cream);
             Text(420,394,264,76,CeilToInt(timer)+" s",64,gold);
         }
     }

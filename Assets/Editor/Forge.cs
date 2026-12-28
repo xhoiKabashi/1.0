@@ -38,7 +38,11 @@ public static class Forge {
     }
 
     [MenuItem("Kruje/Build Windows")]
-    public static void Windows(){
+    public static void Windows()=>Player("Windows","Play.txt");
+    // The version for TikTok LIVE alone, see Assets/Scripts/Studio.cs: its menu has no way to the full game.
+    [MenuItem("Kruje/Build Windows for TikTok LIVE")]
+    public static void WindowsLive()=>Player("Windows-LIVE","Play-LIVE.txt","LIVE_ONLY");
+    static void Player(string folder,string guide,params string[] defines){
         if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(path,true)};
         PlayerSettings.productName="Mbro Krujën 3D";
@@ -67,11 +71,13 @@ public static class Forge {
         }
         Debug.Log("Verified HUD and controls on 5 screens, road, frame fit and sockets");
         AssetDatabase.SaveAssets();
-        Directory.CreateDirectory("Windows");
-        File.Copy("Assets/Almendra-OFL.txt","Windows/Almendra-OFL.txt",true);
-        File.Copy("Assets/Noto-LICENSE.txt","Windows/Noto-LICENSE.txt",true);
-        if(File.Exists("Play.txt"))File.Copy("Play.txt","Windows/Play.txt",true);
-        var report=BuildPipeline.BuildPlayer(new[]{path},"Windows/MbroKrujen.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
+        Directory.CreateDirectory(folder);
+        File.Copy("Assets/Almendra-OFL.txt",folder+"/Almendra-OFL.txt",true);
+        File.Copy("Assets/Noto-LICENSE.txt",folder+"/Noto-LICENSE.txt",true);
+        if(File.Exists(guide))File.Copy(guide,folder+"/Play.txt",true);
+        var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
+            scenes=new[]{path},locationPathName=folder+"/MbroKrujen.exe",target=BuildTarget.StandaloneWindows64,
+            targetGroup=BuildTargetGroup.Standalone,options=BuildOptions.None,extraScriptingDefines=defines});
         if(report.summary.result!=BuildResult.Succeeded)throw new Exception(report.summary.result.ToString());
     }
 }

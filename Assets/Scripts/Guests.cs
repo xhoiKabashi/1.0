@@ -45,6 +45,7 @@ public partial class Siege {
     }
     bool Banned(string id)=>id!=null&&removed.Contains(id);
     string Spare(){
+        if(studio)for(int i=1;;i++){string n=GuardName(i);if(!posts.Exists(p=>p.given==n))return n;}
         string free=Array.Find(names,n=>n!=names[0]&&!posts.Exists(p=>string.Equals(p.given,n,StringComparison.OrdinalIgnoreCase)));
         return free??"Mbrojtës";
     }
