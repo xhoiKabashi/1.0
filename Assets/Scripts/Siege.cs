@@ -222,10 +222,10 @@ public partial class Siege:MonoBehaviour {
         RetireSnipers();
         mode=Mode.March;wave++;number=0;nextSpawn=hornAt=clock;
         world.Daytime(HourOf(wave),wave==1?0:7);
-        reserve=Min(128,RoundToInt(8*Pow(1.30f,Min(12,wave-1))));
+        reserve=Raid?RaidSize:Min(128,RoundToInt((drill||wave==1?8:7)*Pow(1.30f,Min(12,wave-1))));bearer=null;
         bool boss=Commander||GreatWave;
         if(wave>1)Log("Wave "+wave+", "+points+" points, "+viewers+" viewers");
-        HudWaveBanner(wave,GreatWave?Great.title:boss?"KOMANDANTI "+Host.leader:Host.name,boss);
+        HudWaveBanner(wave,GreatWave?Great.title:boss?"KOMANDANTI "+Host.leader:Attackers(wave),boss);
         if(GreatWave)Play(AudioCue.Horn,1);
         else if(boss){Say("KOMANDANTI ARMIK",3);Play(AudioCue.Horn,.8f);}
     }
@@ -248,12 +248,16 @@ public partial class Siege:MonoBehaviour {
         int left=first?Clamp(RoundToInt(health*greatLeft),1,health):health;
         var e=new Fighter{a=a,kind=kind,t=t,total=health,hp=left,phase=number*1.87f,lane=first?0:number%3-1,boss=boss,number=number};
         if(first){great=e;greatShown=greatLeft;greatLeft=1;greatSpot=17;}
-        else if(number==(GreatWave?1:0)){a.flag=world.Part(Host.flag,a.root);bearer=a;}
-        if(e.air)Sight();
+        else if(!e.air&&number==(GreatWave?1:0)){a.flag=world.Part(Host.flag,a.root);bearer=a;}
+        if(e.air){Sight(e);e.t-=rankGap*Rank(e);}
         army.Add(e);reserve--;number++;Locate(e);
     }
     void Locate(Fighter e){
-        e.a.root.position=route.Lane(e.t,e.lane)+(e.air?Vector3.up*Altitude(e):Vector3.zero);
+        if(e.air){
+            e.a.root.position=Airway(e,e.t);
+            e.a.root.rotation=Quaternion.LookRotation(Heading(e));Steer(e);return;
+        }
+        e.a.root.position=route.Lane(e.t,e.lane);
         e.a.root.rotation=Quaternion.LookRotation(Vector3.Lerp(route.Forward(e.t),Vector3.forward,InverseLerp(route.length-5,route.length,e.t)));
     }
     void Say(string text,float seconds=2){notice=text;noticeUntil=clock+seconds;}
@@ -463,8 +467,8 @@ public partial class Siege:MonoBehaviour {
         if(mode==Mode.Stand&&(timer-=dt)<=0){Defeat();return;}
         // A great one comes alone, from further down the road, and the army follows when it has passed.
         bool alone=GreatWave&&number==0,blocked=great!=null&&great.t<4.9f+great.kind.tail;
-        if(reserve>0&&clock>=nextSpawn&&army.Count<48&&!blocked){
-            int n=alone?1:Min(3,Min(reserve,48-army.Count));
+        if(reserve>0&&clock>=nextSpawn&&army.Count<(Raid?49-wedge:48)&&!blocked){
+            int n=alone?1:Min(Raid?wedge:3,Min(reserve,48-army.Count));
             for(int i=0;i<n;i++)Spawn(alone?-4.5f:4.9f);
             nextSpawn=clock+Pause;
         }
@@ -516,7 +520,7 @@ public partial class Siege:MonoBehaviour {
         UpdateQeni();
         Skirmish();
         if(tier>=4&&clock>=oil){
-            oil=clock+2;for(int i=army.Count-1;i>=0;i--)if(!army[i].air&&army[i].t>route.length-5)Hit(army[i],450,oilBy);
+            oil=clock+2;for(int i=army.Count-1;i>=0;i--)if(army[i].t>route.length-5)Hit(army[i],450,oilBy);
         }
         AskedVolley();Embolden();
         Volley();
@@ -596,6 +600,7 @@ public partial class Siege:MonoBehaviour {
         }
         if(followUntil>0&&viewTime>=followUntil){followUntil=0;portraitView=false;}
         ShowCastle();Burn(paused&&!inspecting?0:cameraDt);Fireworks();HeroLight(paused&&!inspecting?0:cameraDt);
+        Engines();
         world.Living(viewTime,paused&&!inspecting?0:cameraDt,ReducedMotion);
         ClearLens(Vector3.zero,0);
         DirectBattle(paused||inspecting?0:cameraDt);

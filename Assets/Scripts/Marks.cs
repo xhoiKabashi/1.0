@@ -6,8 +6,8 @@ using static UnityEngine.Mathf;
 // What a battle leaves on the road: footprints that fade, burnt ground, arrows, and gear that lies at the kerb,
 // outside the three lanes. Everything has a fixed number of places; the oldest gives way.
 public sealed partial class Valley {
-    const int prints=200,burns=14,stuck=26,gear=15;
-    const float printLife=16;
+    const int prints=400,burns=14,stuck=26,gear=15;
+    const float printLife=9;
     struct Stain{public Vector3 at,along;public float wide,age,life;public Color ink;}
     readonly Stain[] stains=new Stain[prints+burns];
     int nextPrint,nextBurn,nextArrow,nextGear;
@@ -92,8 +92,15 @@ public sealed partial class Valley {
         var side=Vector3.Cross(Vector3.up,s.along).normalized*s.wide;int k=i*4;
         groundAt[k]=s.at-side-s.along;groundAt[k+1]=s.at+side-s.along;groundAt[k+2]=s.at-side+s.along;groundAt[k+3]=s.at+side+s.along;
     }
+    // A sole and a heel, a little darker than the dry road. In one dark piece they looked like holes in it.
+    static readonly Color tread=new(.42f,.33f,.23f,.40f);
     public void Footprint(Vector3 at,Vector3 way,float size){
-        at.y=.022f;Stained(nextPrint,new Stain{at=at,along=way*(.23f*size),wide=.105f*size,life=printLife,ink=new Color(.27f,.20f,.13f,.62f)});
+        at.y=.022f;
+        Press(at+way*(.09f*size),way*(.17f*size),.095f*size);
+        Press(at-way*(.17f*size),way*(.085f*size),.075f*size);
+    }
+    void Press(Vector3 at,Vector3 along,float wide){
+        Stained(nextPrint,new Stain{at=at,along=along,wide=wide,life=printLife,ink=tread});
         nextPrint=(nextPrint+1)%prints;
     }
     public void Scorch(Vector3 at,float size){

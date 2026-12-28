@@ -269,7 +269,7 @@ public partial class Siege{
             else hudStripEnd=Min(hudStripEnd,now); // and what still stands there from the wave goes
         }else if(mode==Mode.Interval){
             key="interval";style=danger?HudNoteAlarm:HudNoteInfo;
-            text="Sulmi "+(wave+1)+" · "+Legions[wave%Legions.Length].name+" · "+CeilToInt(timer)+" s";
+            text="Sulmi "+(wave+1)+" · "+Attackers(wave+1)+" · "+CeilToInt(timer)+" s";
         }else if(mode==Mode.March){
             float best=float.NegativeInfinity;
             if(now<hudBannerEnd){

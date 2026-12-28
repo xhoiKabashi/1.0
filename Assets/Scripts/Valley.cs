@@ -277,7 +277,7 @@ public class Actor {
     float lastPhase;
     readonly Transform shadow;
     readonly Transform propeller;
-    public float dive; // of a drone, in degrees below the level
+    public float dive,bank; // of a drone, in degrees: below the level, and to the left
     // Where a carried long gun ends, in the space of the right arm (see Art/Armies.py).
     static readonly Vector3 muzzle=new(-.59f,.41f,.83f);
     public Vector3 Muzzle=>man!=null?man.Muzzle:right.TransformPoint(muzzle);
@@ -496,7 +496,7 @@ public class Actor {
         }else if(drone){
             // The nose follows the flight down to the doors; the wings rock in the wind and at every hit.
             float drift=Sin(time*(1.7f+.6f*p0)+p1*2*PI);
-            body.localRotation=Quaternion.Euler(dive-14f*jolt+2f*drift,3f*Sin(time*1.1f+p2*2*PI),7f*Sin(time*(1.3f+.5f*p2)+p3*2*PI)+30f*jolt*side);
+            body.localRotation=Quaternion.Euler(dive-14f*jolt+2f*drift,3f*Sin(time*1.1f+p2*2*PI),bank+5f*Sin(time*(1.3f+.5f*p2)+p3*2*PI)+30f*jolt*side);
             propeller.localRotation=Quaternion.Euler(0,0,Repeat(time*1930f,360));
             // The shadow stays on the road below.
             shadow.localPosition=new Vector3(0,(.03f-root.position.y)/root.localScale.y,0);
