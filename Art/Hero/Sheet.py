@@ -514,7 +514,7 @@ def save(name, hit, values, blank):
 
 # ------------------------------------------------------------- movement and export
 def motions():
-    """Kastrioti's bone names, hip height and clips."""
+    """The names of Kastrioti's moving bones, his hip height and his clips."""
     d = (root / 'Assets/StreamingAssets/Hero/Kastrioti.bytes').read_bytes()
     at = 0
 
@@ -548,11 +548,11 @@ def motions():
         Q = np.frombuffer(d, '<f4', n * moving * 4, at).reshape(n, moving, 4)
         at += n * moving * 16
         clips[name] = n, speed, H, Q
-    return theirs, hip, clips
+    return theirs[:moving], hip, clips
 
 
-def export(name, me, bones, parent, joint, rest, lean, W, K, rigid=None):
-    """Soften the weights and write the file read by HeroModel.cs. rigid: vertices to leave alone."""
+def export(name, me, bones, parent, joint, rest, lean, W, K, rigid=None, wanted=('Idle', 'Walk', 'Run')):
+    """Soften the weights and write the file read by HeroModel.cs. rigid: vertices to leave alone. wanted: clips."""
     nv = len(me.vertices)
     index = {b: i for i, b in enumerate(bones)}
     co = np.empty(nv * 3)
@@ -596,12 +596,12 @@ def export(name, me, bones, parent, joint, rest, lean, W, K, rigid=None):
     place = lambda p: np.array([-p[0], p[1], p[2]]) * K                     # sheet to Unity
 
     theirs, hip, clips = motions()
-    ratio = joint['Hips'][1] * K / hip
+    ratio = rest['Hips'][1] * K / hip
     with (root / f'Assets/StreamingAssets/Hero/{name}.bytes').open('wb') as f:
         def put(fmt, *a): f.write(struct.pack('<' + fmt, *a))
         def word(s): put('B', len(s)); f.write(s.encode())
         def raw(a, t): f.write(np.ascontiguousarray(a, t).tobytes())
-        moving = [b for b in bones if b in theirs and not b.startswith('Cape')]     # the others follow the code
+        moving = [b for b in bones if b in theirs]     # the others follow the code
         assert bones[:len(moving)] == moving
         put('ii', len(bones), len(moving))
         for b in bones:
@@ -620,7 +620,6 @@ def export(name, me, bones, parent, joint, rest, lean, W, K, rigid=None):
         raw(top[v], 'u1')
         raw(tri, '<i4')
         pick = [theirs.index(b) for b in moving]
-        wanted = ('Idle', 'Walk', 'Run')
         put('i', len(wanted))
         for clip in wanted:
             n, speed, H, Q = clips[clip]

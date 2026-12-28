@@ -17,7 +17,7 @@ The JPG maps in Assets/StreamingAssets/Materials are 1K diffuse scans. Art/cloud
 
 ## Models
 
-- Legends.blend holds the current army, Skënderbeu, standard, gate embellishments and plants. Eagle.py builds Skënderbeu's articulated armor, sword, round eagle shield, face and cape. The shield's eagle is the one on the Albanian flag (see Third-party resources). Legends.py exports this original geometry to Legends.bytes. ArtDirection.cs builds the alpine skyline and grades the world at runtime.
+- Legends.blend holds the current army, Skënderbeu, standard, gate embellishments and plants. Eagle.py builds an earlier Skënderbeu, who is no longer shown. Legends.py exports this original geometry to Legends.bytes. ArtDirection.cs builds the alpine skyline and grades the world at runtime.
 - District.blend holds the pass, planted hills, rock groups, rail fences, barrels, supply crates, stonework, terraces, arched gate, banners, town, keep, trees and mountain ranges.
 - District.py is the procedural construction source. Nature.py sculpts its rocks, bushes, firs, grass and flowers; all of it is original geometry. ExportDistrict.py reads visible render meshes, triangulates them, samples corner occlusion against Blender's scene geometry and writes mesh, pigment and path data.
 - Cavalry.blend contains the ivory, bay and dark horses, separately articulated legs, plumed riders, eagle shields, capes, lances and working gate leaves. Cavalry.py creates those meshes and exports their joint positions to Lancers.bytes. The game uses original geometry for the models and impact fragments. Hoofbeats and the horn are synthesized in the game.
@@ -27,16 +27,17 @@ The JPG maps in Assets/StreamingAssets/Materials are 1K diffuse scans. Art/cloud
 
 ## Gjergj Kastrioti · portrait references
 
-The hero is an original 3D interpretation. The profile and grey beard draw on the [Uffizi portrait reproduction](https://commons.wikimedia.org/wiki/File:Gjergj_Kastrioti.jpg). The steel skull, six rosettes, riveted band and gilded goat draw on the [Kunsthistorisches Museum helmet](https://www.khm.at/en/artworks/skanderbeg-helm-371645). The crimson mantle and dark mail follow the supplied K3NART illustration. These images served as visual references only. The head, helmet, sabre and shield are original meshes. The costume and combat effects include artistic choices.
+The hero is sculpted by Art/Hero/SkenderbeuSculpt.py and coloured by SkenderbeuPaint.py from a model sheet supplied by the project owner, with his armour, goat helmet, cloak, sword and shield. The sheet stays in Art/Source.
 
-- **Body and cape:** reduced, separated and repainted by Art/Hero/Body.py and Paint.py from an AI-generated sculpt made with Hunyuan3D 2.0. Its community licence excludes the EU, the UK and South Korea. Check the terms before any commercial or public release. The raw sculpt stays in the ignored Art/Source folder.
+The earlier hero, still in Legends.blend, drew on the [Uffizi portrait reproduction](https://commons.wikimedia.org/wiki/File:Gjergj_Kastrioti.jpg), the [Kunsthistorisches Museum helmet](https://www.khm.at/en/artworks/skanderbeg-helm-371645) and the supplied K3NART illustration as visual references only. His body came from a sculpt made with Hunyuan3D 2.0 (Art/Hero/Body.py and Paint.py). The game no longer contains it.
+
 - **Movement:** retargeted by Art/Hero/Rig.py from [Mixamo](https://www.mixamo.com) clips: Idle, Walk, Run, Sword And Shield Slash, Slash, Standing Melee Attack 360 Low, Attack and Impact. The game holds the converted motion only. Do not redistribute the original FBX files, which stay in Art/Source.
 
 ## Third-party resources
 
 - [Noto Sans Bold](https://github.com/notofonts/noto-fonts/tree/main/hinted/ttf/NotoSans) by The Noto Project Authors. [SIL Open Font License](../Assets/Noto-LICENSE.txt).
 - [Almendra Bold](https://github.com/google/fonts/tree/main/ofl/almendra) by Ana Sanfelippo. [SIL Open Font License](../Assets/Almendra-OFL.txt).
-- The eagle on Skënderbeu's shield and breastplate, and on the eagle crest in the game's interface (Assets/Scripts/Emblem.cs), and on the banners of the castle, is taken from the Albanian flag in [flag-icons](https://github.com/lipis/flag-icons) 7.3.2 by Panayiotis Lipiridis. [MIT License](Flag/LICENSE). Art/Flag.py converts the drawing to polygons.
+- The eagle on the crest in the game's interface (Assets/Scripts/Emblem.cs), and on the banners of the castle, is taken from the Albanian flag in [flag-icons](https://github.com/lipis/flag-icons) 7.3.2 by Panayiotis Lipiridis. [MIT License](Flag/LICENSE). Art/Flag.py converts the drawing to polygons.
 - Unity Universal 3D template profiles and engine components are covered by their respective Unity licenses. Keep both font licenses with the Windows package.
 - Blender builds the source geometry. FFmpeg is used offline to encode the review clips and to upscale the 810×1440 native portrait captures to the 1080×1920 delivery pack.
 

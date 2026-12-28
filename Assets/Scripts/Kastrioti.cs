@@ -28,7 +28,7 @@ public partial class Siege {
         var root=new GameObject("Gjergj Kastrioti").transform;
         root.localScale=Vector3.one*heroSize;
         world.Shadow(root,1.01f,.79f);
-        eagle=new EagleRig(world,root);
+        eagle=new EagleRig(root);
         wake??=new EagleEffects();
         swings=slashes=finishers=damageDone=link=0;
         waitUntil=clock;heroHurt=-9;eagleEnd=clock+20;
@@ -40,7 +40,7 @@ public partial class Siege {
         Play(AudioCue.Skenderbeu);HudNotice("Skënderbeu",false,2.4f);Enter(Cast.Skenderbeu);
     }
     void RetireEagle(){
-        if(eagle!=null){retiredAt=clock;eagle.Dispose();Destroy(eagle.root.gameObject);eagle=null;}
+        if(eagle!=null){retiredAt=clock;Destroy(eagle.root.gameObject);eagle=null;}
         wake?.Clear();stage=-1;
         portraitView=tracking=false;holdTime=shake=paceBlend=elevation=0;
     }
