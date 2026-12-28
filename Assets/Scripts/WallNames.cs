@@ -135,13 +135,15 @@ public partial class Siege {
         return 1+(p.litSize-1+pop)*Min(grow,fade);
     }
     // For whatever reads the live chat: a viewer comes in, or sends a gift worth this many points.
-    // Join returns false when every place is taken.
-    Archer Viewer(string name)=>posts.Find(p=>string.Equals(p.name,name,System.StringComparison.OrdinalIgnoreCase));
-    public bool Join(string name){
-        var p=Viewer(name);
+    // Join returns false when every place is taken. Two people on TikTok may carry the same name,
+    // so whoever comes from there is known by his id.
+    Archer Viewer(string name,string id=null)=>posts.Find(p=>id!=null?p.id==id:string.Equals(p.name,name,System.StringComparison.OrdinalIgnoreCase));
+    public bool Join(string name,string id=null){
+        var p=Viewer(name,id);
         if(p==null){
             if(Enlist(name))p=posts[^1];
-            else if((p=MakeRoom(name))==null){HudNotice("Kështjella është plot",true,2);return false;}
+            else if((p=MakeRoom(name))==null){if(id==null)HudNotice("Kështjella është plot",true,2);return false;}
+            p.id=id;p.likes=0;
             p.a.Rifle(tier>=11);p.a.Cheer(1);Sort();
         }
         p.simulated=false;
@@ -156,21 +158,21 @@ public partial class Siege {
         tagsReady=false;return least;
     }
     // Gifts that arrive in the menu, after a defeat or during the fireworks count for the match that follows.
-    readonly List<(string name,int worth)> early=new();
+    readonly List<(string name,int worth,string id)> early=new();
     void OpenGifts(){
         if(early.Count==0)return;
         var all=early.ToArray();early.Clear();
-        foreach(var (name,worth) in all)Gift(name,worth);
+        foreach(var (name,worth,id) in all)Gift(name,worth,id);
     }
-    public void Gift(string name,int worth){
+    public void Gift(string name,int worth,string id=null){
         if(mode==Mode.Ready||mode==Mode.Result||mode==Mode.Victory){
-            int i=early.FindIndex(g=>string.Equals(g.name,name,System.StringComparison.OrdinalIgnoreCase));
-            if(i<0)early.Add((name,worth));else early[i]=(early[i].name,early[i].worth+worth);
-            if(Join(name)){var who=Viewer(name);who.a.Cheer(1);Light(who,Lit.Gift);}
+            int i=early.FindIndex(g=>g.id==id&&(id!=null||string.Equals(g.name,name,System.StringComparison.OrdinalIgnoreCase)));
+            if(i<0)early.Add((name,worth,id));else early[i]=(early[i].name,early[i].worth+worth,id);
+            if(Join(name,id)){var who=Viewer(name,id);who.a.Cheer(1);Light(who,Lit.Gift);}
             return;
         }
-        if(Viewer(name)==null&&!Join(name)){Thank(name,worth);Award(worth);return;}
-        var p=Viewer(name);p.simulated=false;
+        if(Viewer(name,id)==null&&!Join(name,id)){Thank(name,worth);Award(worth);return;}
+        var p=Viewer(name,id);p.simulated=false;
         p.credit+=worth;if(p.first==int.MaxValue)p.first=serial++;Sort();
         p.a.Cheer(1);Light(p,Lit.Gift);Thank(p.name,worth);Award(worth,p);
     }

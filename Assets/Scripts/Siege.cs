@@ -24,13 +24,14 @@ public partial class Siege:MonoBehaviour {
         public Vector3 crown=>position+Vector3.up*(air?1.45f:kind.great?kind.crown:boss?5.75f:3.72f);
     }
     class Archer{
-        public Actor a;public string name,given;public int row,place;
+        public Actor a;public string name,given,id;public int row,place;
         public int kills,credit,first=int.MaxValue; // credit is damage and gifts; it decides between equals
         public float draw=-3,cool;
         public Vector3 from;public float walkAt,walkFor,phase; // on the way to another place
         // The big name: from when, until when (on the clock of the HUD), how big, and for what.
         public float litAt=-9,litEnd=-9,litSize=1;public Lit lit;
         public bool star; // one of the four best, on a tower
+        public int likes; // on the way to the next shot
         public bool simulated; // fills the wall until a viewer needs the place
     }
     class Arrow{
@@ -114,6 +115,7 @@ public partial class Siege:MonoBehaviour {
         for(int i=0;i<names.Length;i++)if(Enlist(i==0?user:names[i]))posts[^1].simulated=i>0;
         if(crowd&&benchmark)FillWall();
         ResetMatch(true);
+        OpenLive();
         if(capture||smoke)StartCoroutine(Record());
         if(benchmark)StartCoroutine(Benchmark());
     }
@@ -203,7 +205,7 @@ public partial class Siege:MonoBehaviour {
         risen=0;risenAt=wonAt=greatFell=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
-        world.ClearMarks();presents.Clear();
+        world.ClearMarks();presents.Clear();asked.Clear();
         foreach(var p in posts){if(p.walkFor>0)Post(p,p.place);p.kills=p.credit=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
         posts[0].name=user;
         for(int i=1;i<posts.Count;i++)posts[i].name=string.Equals(posts[i].given,user,StringComparison.OrdinalIgnoreCase)?posts[i].given+" II":posts[i].given;
@@ -494,7 +496,7 @@ public partial class Siege:MonoBehaviour {
         if(clock>=autoFire&&Target()!=null){
             int k=1+(int)(clock*5.3f)%(posts.Count-1);
             for(int i=1;i<posts.Count&&posts[k].walkFor>0;i++)k=1+k%(posts.Count-1);
-            Fire(posts[k],false);autoFire=clock+(rain>clock?.09f:.48f);
+            Fire(NextAsked()??posts[k],false);autoFire=clock+(rain>clock?.09f:.48f);
         }
         CloseDeeds();NextCall();
         Duel();MarksmanTick();Climb();WalkPosts();
@@ -544,6 +546,7 @@ public partial class Siege:MonoBehaviour {
             if(Input.GetKeyDown(KeyCode.Escape)||(Input.GetKeyDown(KeyCode.P)&&mode!=Mode.Ready)){paused=!paused;audio.Pause(paused);}
             if(mode==Mode.Ready&&Input.GetKeyDown(KeyCode.Return)&&!paused)StartPlay();
             if(testKeys)TestKeys();
+            ReadLive();
             if(!paused&&Input.GetKeyDown(KeyCode.F9)&&(eagle!=null||shooter!=null||qeni!=null)){
                 // During an entrance F9 skips straight to the fight.
                 bool skip=CastHolds;EndCast(false);portraitView=skip||!portraitView;follow=false;followUntil=0;
@@ -647,7 +650,7 @@ public partial class Siege:MonoBehaviour {
             impactShake=MoveTowards(impactShake,0f,udt*3.6f);
         }
     }
-    void OnDestroy(){audio.Shutdown();}
+    void OnDestroy(){CloseLive();audio.Shutdown();}
     void Mute(){mute=!mute;PlayerPrefs.SetInt("Muted",mute?1:0);audio.SetMuted(mute);}
     // Isolated fixed-tick comparison. Thirty wave-18 attackers including the
     // commander, ten rows, no archers, oil, new spawns or player input.
