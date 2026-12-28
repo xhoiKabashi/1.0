@@ -13,7 +13,7 @@ public partial class Siege:MonoBehaviour {
     class Fighter{
         public Actor a;
         public int lane,hp,total,number;
-        public float t,phase,hit,attack,step,recoil;
+        public float t,phase,hit,attack,step,recoil,blink=-9;
         public float terror,shot,riposte=-9,trod,trodden;public bool left;
         public bool boss,spent;
         public Kind kind;
@@ -390,6 +390,7 @@ public partial class Siege:MonoBehaviour {
     void Hit(Fighter e,int amount,Archer source,Lancer lancer=null,bool sword=false,bool hush=false){
         if(e.hp<=0)return;
         amount=Min(Slice(e,Armour(e,amount),sword,lancer,hush),e.hp);e.hp-=amount;e.hit=.23f;
+        if(e.blink<-blinkRest)e.blink=1;
         e.a.Flinch(Clamp01(amount/(float)Mathf.Max(1,e.total)*2.4f));
         if(source!=null){source.credit+=amount;if(source.first==int.MaxValue)source.first=serial++;Sort();}
         if(!sword){
@@ -630,6 +631,8 @@ public partial class Siege:MonoBehaviour {
         DrawArrows();
         foreach(var e in army){
             e.a.Pose(e.phase,e.step,Act(e),e.hit/.23f,alive);
+            // In the time of the viewer, so that a held picture does not hold the blink.
+            if(e.blink>-9){e.blink-=Time.deltaTime/blinkTime;e.a.Mark(Blink(e.blink));}
             if(e.a.flag){
                 // The tall banner can cross the lens even when its bearer is far from the duel.
                 e.a.flag.gameObject.SetActive(!(CastHolds||portraitView)||(eagle==null&&shooter==null&&qeni==null)||inspecting);

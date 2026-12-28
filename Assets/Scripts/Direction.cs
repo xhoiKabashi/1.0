@@ -120,6 +120,7 @@ public sealed class Direction:ScriptableObject {
     [Header("Air and depth")]
     [Tooltip("A pale light edge round soldiers and heroes. 0 is none; anything more looks like a glow.")] [Range(0,3)] public float castEdge=0;
     [Tooltip("The warm light of the two torches at the gate, at every hour. It leads the eye to the gate.")] [Range(0,1.5f)] public float gateLight=.55f;
+    [Tooltip("How strongly an enemy blinks in a warm colour when he is hit. 0 is none.")] [Range(0,1)] public float hitFlash=.5f;
     [Tooltip("How bright the heart of a flame is. Only what is brighter than 1 glows, so soldiers and heroes never do.")] [Range(1,4)] public float fire=2.5f;
     [Tooltip("How strong the glow around fire is.")] [Range(0,2)] public float fireGlow=.9f;
     [Tooltip("Haze behind the castle: where it starts and where it is full, in metres behind the gate.")] public Vector2 haze=new(9,42);

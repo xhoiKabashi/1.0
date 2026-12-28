@@ -108,8 +108,11 @@ public partial class Siege {
             facing=root.rotation,time=clock,scale=root.localScale.x,who=a,kind=kind,mirror=mirror,yaw=yaw});
     }
     // Killed soldiers are thrown over, land, and lie where they fell for a moment before the
-    // ground takes them. They never shrink.
+    // ground takes them. Soldiers crumble to dust there; wrecks sink. They never shrink.
     const float fallTime=.5f,lieTime=1.7f,sinkTime=.7f;
+    // A blow makes a man blink for a moment, and not again at once: a machine gun must not make him flicker.
+    const float blinkTime=.09f,blinkRest=1.2f;
+    float Blink(float left)=>Direction.Current.hitFlash*(ReducedMotion?.4f:1)*Clamp01(left*1.5f);
     const int mostFallen=26;
     void Tumble(){
         for(int i=falling.Count-1;i>=0;i--){
@@ -144,7 +147,9 @@ public partial class Siege {
             if(sink>=1){Destroy(body.root.gameObject);falling.RemoveAt(i);}
         }
     }
-    // The body itself falls (Falls.cs); this moves the place under it. Returns true when it has sunk away.
+    const int dustPuffs=6;
+    static readonly Color ash=new(1,.95f,.88f,.8f);
+    // The body itself falls (Falls.cs); this moves the place under it. Returns true when he is gone.
     bool Fold(Fallen body,float age,float lie){
         float hit=ArmsMan.Impact(body.kind),u=Clamp01(age/hit),slide=1-(1-u)*(1-u),after=1-Exp(-4*Max(0,age-hit));
         bool thrown=body.kind==Fall.Thrown,flung=body.kind==Fall.Flung;
@@ -154,9 +159,19 @@ public partial class Siege {
         var facing=thrown?Quaternion.Slerp(body.facing,Quaternion.LookRotation(-body.direction),SmoothStep(0,1,age/.2f)):
             Quaternion.AngleAxis(flung?(body.mirror?-150:150)*slide:body.yaw*slide,Vector3.up)*body.facing;
         float sink=Clamp01((age-ArmsMan.Length(body.kind)-lie)/sinkTime);
-        place.y-=1.0f*body.scale*sink*sink;
+        bool dust=body.who.Jointed;
+        if(!dust)place.y-=1.0f*body.scale*sink*sink;
         body.root.SetPositionAndRotation(place,facing);
-        if(body.who.Jointed)body.who.Die(body.kind,age,dt,body.mirror,clock);
+        if(dust){
+            body.who.Die(body.kind,age,dt,body.mirror,clock);
+            body.who.Mark(Blink(1-age/blinkTime),sink);
+            // The dust rises where he was, a little more to the side every time.
+            int puff=(int)(sink*dustPuffs),had=(int)(Clamp01(sink-dt/sinkTime)*dustPuffs);
+            if(puff>had&&puff<dustPuffs){
+                float a=puff*2.4f+body.yaw;var from=body.who.Chest;from.y=body.start.y+.25f;
+                Puff(from+new Vector3(Sin(a),0,Cos(a))*.55f,new Vector3(Sin(a)*.35f+.3f,.95f,Cos(a)*.35f),1.7f,ash);
+            }
+        }
         if(age>=hit&&age-dt<hit){
             var chest=body.who.Chest;chest.y=body.start.y+.15f;
             for(int j=0;j<(thrown||flung?6:3);j++)

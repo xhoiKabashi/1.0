@@ -21,6 +21,24 @@ Shader "Kruje/Hero"{
  #include "LensVeil.hlsl"
  #include "Daylight.hlsl"
  float veil(){return _Soldier>.5?soldierVeil():1;}
+ // What happens to this one man (SkinnedRig.Mark): the first byte is a blow, the second how much of him has gone.
+ // The renderer carries it, so all soldiers of a kind still share one material and one batch.
+ float struck(){return (unity_RendererUserValue&255)/255.;}
+ float crumb(float3 p){p=frac(p*.1031);p+=dot(p,p.zyx+31.32);return frac((p.x+p.y)*p.z);}
+ float clump(float3 p){
+    float3 i=floor(p),f=frac(p);f=f*f*(3-2*f);
+    return lerp(lerp(lerp(crumb(i),crumb(i+float3(1,0,0)),f.x),lerp(crumb(i+float3(0,1,0)),crumb(i+float3(1,1,0)),f.x),f.y),
+        lerp(lerp(crumb(i+float3(0,0,1)),crumb(i+float3(1,0,1)),f.x),lerp(crumb(i+float3(0,1,1)),crumb(i+float3(1,1,1)),f.x),f.y),f.z);
+ }
+ // The dead crumble to dust. Returns how dusty the rest is here: all of him
+ // turns pale first, most at the edge of a hole.
+ float crumble(float3 p){
+    float gone=((unity_RendererUserValue>>8)&255)/255.;
+    if(gone<=0)return 0;
+    float left=saturate((clump(p*7)*.75+clump(p*19)*.25-.2)/.6)-saturate(gone*1.25-.25)*1.05;
+    if(gone>.2)clip(left-.001);
+    return saturate(gone*3.5)*lerp(1,.75,smoothstep(0,.3,left));
+ }
  float4 _CastRim;
  TEXTURE2D(_Albedo);SAMPLER(sampler_Albedo);
  TEXTURE2D(_Normal);SAMPLER(sampler_Normal);
@@ -54,6 +72,7 @@ Shader "Kruje/Hero"{
  half4 frag(F i,FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target{
     dissolve(i.open,i.p.xy);
     float3 p=i.ws;
+    float dusty=crumble(p);
     float3 albedo=SAMPLE_TEXTURE2D(_Albedo,sampler_Albedo,i.uv).rgb;
     // Green cloth can be dyed away from the grass; skin, leather, wood and steel keep their colour.
     albedo*=lerp(1,_Leaf.rgb,smoothstep(.80,1,albedo.g/max(albedo.r,.004)));
@@ -78,6 +97,7 @@ Shader "Kruje/Hero"{
     albedo*=(1+_Wear.x*(1-.5*metal))*(1+_Wear.y*float3(1,0,-1));
     albedo=lerp(albedo,float3(.56,.47,.36),_Wear.w*(1-.6*metal)*(.35+.65*saturate(1-ao))*.7);
     gloss=saturate(gloss*(1+_Wear.z));
+    albedo=lerp(albedo,float3(.57,.54,.50),dusty);metal*=1-dusty;gloss*=1-dusty;ao=lerp(ao,1,dusty);
     float3 v=GetWorldSpaceNormalizeViewDir(p);
     // Skirts stretched between running legs turn further than their bones: trust the surface there.
     if(_Soldier>.5){
@@ -110,6 +130,8 @@ Shader "Kruje/Hero"{
     float3 foot=p-float3(.83,1.4,-3);
     float crowd=1+1.6*(_Soldier>.5)*exp(-dot(foot*foot,float3(.03,.12,.05)));
     rgb+=crowd*_CastRim.rgb*_Edge.x*pow(1-ndv,_Edge.y)*saturate(.55+.6*n.y);
+    // A warm blink that keeps his light and shade, never white or a glow; its strength is hitFlash.
+    rgb=lerp(rgb,min(1,float3(1,.66,.28)*(.30+1.5*dot(rgb,float3(.299,.587,.114)))),struck());
     rgb=misted(hazed(rgb,p),p,.45);
     float lantern=length(float3(abs(p.x-.833)-3.014,p.y-2.946,p.z+.89));
     rgb+=float3(1,.482,.096)*exp(-lantern*2.526)*(.85+.13*sin(_Time.y*11));
@@ -126,13 +148,13 @@ Shader "Kruje/Hero"{
  #pragma fragment shadowFragment
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
  float3 _LightDirection;
- struct S{float4 p:SV_POSITION;nointerpolation float open:TEXCOORD0;};
+ struct S{float4 p:SV_POSITION;nointerpolation float open:TEXCOORD0;float3 ws:TEXCOORD1;};
  S shadowVertex(V i){
-    S o;o.open=veil();
-    o.p=TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(i.p.xyz),TransformObjectToWorldNormal(i.n),_LightDirection));
+    S o;o.open=veil();o.ws=TransformObjectToWorld(i.p.xyz);
+    o.p=TransformWorldToHClip(ApplyShadowBias(o.ws,TransformObjectToWorldNormal(i.n),_LightDirection));
     return o;
  }
- half4 shadowFragment(S i):SV_Target{dissolve(i.open,i.p.xy);return 0;}
+ half4 shadowFragment(S i):SV_Target{dissolve(i.open,i.p.xy);crumble(i.ws);return 0;}
  ENDHLSL
  }
  }

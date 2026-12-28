@@ -299,6 +299,7 @@ public partial class Siege {
                 QeniPop(primary,lost,primary.position);
                 Vector3 at=primary.position;
                 qeniMeal=primary.a.root;qeniPrey=primary.a;qeniPinned=clock;
+                qeniPrey.Mark(0); // no blow may still colour him
                 qeniMealFrom=qeniMeal.position;qeniMealFacing=qeniMeal.rotation;
                 var shadow=qeniMeal.childCount>0?qeniMeal.GetChild(0):null;
                 if(shadow)shadow.gameObject.SetActive(false);
