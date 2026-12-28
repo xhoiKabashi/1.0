@@ -28,9 +28,8 @@ public sealed partial class Valley {
     }
     public bool Damp=>now.wet>.2f||now.snow>.2f;
     // The portrait room has its own light.
-    void Relight(bool plain)=>Shine(plain?Direction.Plain:now,plain?1:Style.castEdge);
-    void Shine(Direction.Look k)=>Shine(k,Style.castEdge);
-    void Shine(Direction.Look k,float edge){
+    void Relight(bool plain)=>Shine(plain?Direction.Plain:now);
+    void Shine(Direction.Look k){
         k.sun=k.sun.normalized;
         Vector4 V(Color c)=>new(c.r,c.g,c.b,1);
         Shader.SetGlobalVector("_SunWay",new Vector4(k.sun.x,k.sun.y,k.sun.z,1));
@@ -40,7 +39,7 @@ public sealed partial class Valley {
         Shader.SetGlobalVector("_Mist",new Vector4(.80f*k.sky.r,.83f*k.sky.g,.86f*k.sky.b,k.mist));
         // The light edge of the cast follows the sky. At night the moon draws it brighter, so grey armies stay clear.
         float moon=k.lamps*k.lamps;
-        Shader.SetGlobalVector("_CastRim",new Vector4(.46f*Lerp(1,k.sky.r,.55f)+.22f*moon,.44f*Lerp(1,k.sky.g,.55f)+.32f*moon,.38f*Lerp(1,k.sky.b,.35f)+.46f*moon)*edge);
+        Shader.SetGlobalVector("_CastRim",new Vector4(.46f*Lerp(1,k.sky.r,.55f)+.22f*moon,.44f*Lerp(1,k.sky.g,.55f)+.32f*moon,.38f*Lerp(1,k.sky.b,.35f)+.46f*moon)*Style.castEdge);
         // The torches at the gate burn at every hour, the haze and the darker foreground give the picture its depth.
         var style=Style;
         Shader.SetGlobalVector("_Gate",new Vector4(style.gateLight,0,0,1));
