@@ -88,27 +88,29 @@ public sealed partial class Valley {
 
     // Soft round sprites that face the camera, all in one mesh.
     sealed class Cloudlet {
-        public readonly Mesh mesh;readonly Vector3[] at;readonly Color[] ink;readonly int room;int used;
+        public readonly Mesh mesh;readonly Vector3[] at;readonly Color[] ink;readonly Vector4[] uv;readonly int room;int used;
         public Vector3 right,up;
         public Cloudlet(string name,int count){
             room=count;at=new Vector3[count*4];ink=new Color[count*4];
-            var uv=new Vector2[count*4];var tri=new int[count*6];
+            uv=new Vector4[count*4];var tri=new int[count*6];
             for(int i=0;i<count;i++){
                 uv[i*4]=new(0,0);uv[i*4+1]=new(1,0);uv[i*4+2]=new(0,1);uv[i*4+3]=new(1,1);
                 int k=i*4,j=i*6;tri[j]=k;tri[j+1]=k+2;tri[j+2]=k+1;tri[j+3]=k+1;tri[j+4]=k+2;tri[j+5]=k+3;
             }
-            mesh=new Mesh{name=name};mesh.MarkDynamic();mesh.vertices=at;mesh.uv=uv;mesh.colors=ink;mesh.triangles=tri;
+            mesh=new Mesh{name=name};mesh.MarkDynamic();mesh.vertices=at;mesh.SetUVs(0,uv);mesh.colors=ink;mesh.triangles=tri;
             mesh.bounds=new Bounds(Vector3.zero,Vector3.one*400);
         }
-        public void Put(Vector3 p,float wide,float high,Color c)=>Put(p,right*wide,up*high,c);
-        public void Put(Vector3 p,Vector3 a,Vector3 b,Color c){
+        // kind and own: see Plume.shader. 0 is a soft dot.
+        public void Put(Vector3 p,float wide,float high,Color c,float kind=0,float own=0)=>Put(p,right*wide,up*high,c,kind,own);
+        public void Put(Vector3 p,Vector3 a,Vector3 b,Color c,float kind=0,float own=0){
             if(used>=room)return;
             int k=used++*4;
+            for(int j=k;j<k+4;j++){uv[j].z=kind;uv[j].w=own;}
             at[k]=p-a-b;at[k+1]=p+a-b;at[k+2]=p-a+b;at[k+3]=p+a+b;ink[k]=ink[k+1]=ink[k+2]=ink[k+3]=c;
         }
         public void Send(){
             for(int k=used*4;k<at.Length;k++){at[k]=Vector3.zero;ink[k]=default;}
-            used=0;mesh.vertices=at;mesh.colors=ink; // not colors32: the heart of a flame is brighter than 1
+            used=0;mesh.vertices=at;mesh.SetUVs(0,uv);mesh.colors=ink; // not colors32: the heart of a flame is brighter than 1
         }
     }
     const int puffs=9;
@@ -121,7 +123,7 @@ public sealed partial class Valley {
     void Live(){
         var mat=PlumeMaterial();
         if(mat){
-            air=new Cloudlet("Smoke and fires",chimneys.Length*puffs+(lamps.Length-2)*7+2+wisps+beams+mostSparks);
+            air=new Cloudlet("Smoke and fires",chimneys.Length*puffs+(lamps.Length-2)*3+2+wisps+beams+mostBillows+mostSparks);
             var t=Model(air.mesh,mat);var r=t.GetComponent<MeshRenderer>();r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
         }
         Rainfall();Snowfall();Flock();InitMarks();Raise();
@@ -200,8 +202,11 @@ public sealed partial class Valley {
     }
     // Light, fire and fireworks that the battle asks for: they are drawn with the next picture.
     const int mostSparks=1300;
-    readonly List<(Vector3 at,float wide,float high,Color ink)> sparks=new(mostSparks);
-    public void Spark(Vector3 at,float wide,float high,Color ink){if(sparks.Count<mostSparks)sparks.Add((at,wide,high,ink));}
+    readonly List<(Vector3 at,float wide,float high,Color ink,float kind,float own)> sparks=new(mostSparks);
+    public void Spark(Vector3 at,float wide,float high,Color ink,float kind=0,float own=0){if(sparks.Count<mostSparks)sparks.Add((at,wide,high,ink,kind,own));}
+    // What Plume.shader draws: a flame, and a billow of smoke of this age, 0 to 1.
+    const float Flame=1;
+    static float Billow(float age)=>2+Clamp(age,0,.99f);
     public void Glow(Vector3 at,Color tint,float strength){
         Shader.SetGlobalVector("_Glow",new Vector4(at.x,at.y,at.z,strength));
         Shader.SetGlobalVector("_GlowTint",new Vector4(tint.r,tint.g,tint.b,1));
@@ -212,14 +217,31 @@ public sealed partial class Valley {
     public void Blaze(Vector3 at,float size,float strength,float seconds,int seed){
         if(strength<=.02f)return;
         Spark(at+Vector3.up*(.5f*size),1.9f*size,1.7f*size,new Color(1,.46f,.13f,.42f*strength*(.9f+.1f*Sin(seconds*13+seed))));
-        for(int k=0;k<6;k++){
-            float u=Repeat(seconds*(.42f+.06f*Hash(seed+k))+k/6f,1),s=(.45f+1.1f*u)*size;
-            Spark(at+new Vector3((1.4f*now.wind+.5f)*u*u*size+.3f*Sin(seconds+k*2+seed)*u,(.8f+3.8f*u)*size,.1f),s,s,new Color(.13f,.11f,.12f,.62f*strength*Min(1,u*6)*(1-u)));
+        for(int k=0;k<8;k++){
+            // Smoke that has just left the fire is lit by it.
+            float u=Repeat(seconds*(.30f+.04f*Hash(seed+k))+k/8f,1),s=(.60f+1.35f*u)*size;
+            var ink=Color.Lerp(new Color(.42f,.20f,.10f),new Color(.17f,.15f,.16f),Min(1,u*4));ink.a=.48f*strength*Min(1,u*7)*(1-u);
+            Spark(at+new Vector3((1.4f*now.wind+.5f)*u*u*size+.3f*Sin(seconds+k*2+seed)*u,(1.0f+3.8f*u)*size,.1f),s,s,ink,Billow(u),Hash(seed+k*5));
         }
-        for(int k=0;k<15;k++){
-            float u=Repeat(seconds*(1.1f+.4f*Hash(seed+k*3))+k/15f,1),s=(1-u*.8f)*.34f*size;
-            var p=at+new Vector3(((k%5)-2)*.26f*size*(1-.65f*u)+.10f*Sin(seconds*8+k*2),(.05f+(1.15f+.7f*Hash(seed+k))*u)*size,-.05f);
-            Spark(p,s*.55f,s*1.5f,Color.Lerp(Hot(1,.44f,.12f,.55f*strength),new Color(1,.26f,.05f,.10f*strength),u));
+        for(int k=0;k<6;k++){
+            // Tall ones behind, low ones in front, none like its neighbour.
+            float s=(k<3?.80f+.45f*Hash(seed+k*3):.42f+.25f*Hash(seed+k*3))*size;
+            Spark(at+new Vector3(((k%3-1)*.36f+(k<3?0:.20f)+.22f*(Hash(seed+k*13)-.5f))*size,.82f*s,-.05f*k),.74f*s,s,Hot(.62f,.27f,.06f,.78f*strength),Flame,Hash(seed+k)*9+k);
+        }
+        for(int k=0;k<5;k++){
+            float u=Repeat(seconds*(.55f+.3f*Hash(seed+k*7))+Hash(seed+k),1),s=.045f*size*(1-.6f*u);
+            Spark(at+new Vector3((.8f*(Hash(seed+k*11)-.5f)+.5f*now.wind*u+.12f*Sin(seconds*5+k*2))*size,(.8f+2.4f*u)*size,-.1f),s,s,Hot(1,.50f,.14f,strength*(1-u)));
+        }
+    }
+    // The smoke out of the holes in the wall (Damage.cs).
+    const int mostBillows=40;
+    readonly List<(Vector3 at,Vector3 way,float size,float life,float age,float own,Color ink)> billows=new(mostBillows);
+    void Smoulders(float dt){
+        for(int i=billows.Count-1;i>=0;i--){
+            var b=billows[i];b.age+=dt;float u=b.age/b.life;
+            if(u>=1){billows.RemoveAt(i);continue;}
+            billows[i]=b;var ink=b.ink;ink.a*=Min(1,u*6)*(1-u);float s=b.size*(.38f+.62f*u);
+            air.Put(b.at+b.way*b.age+Vector3.right*(.5f*now.wind*u*u),s,s,ink,Billow(u),b.own);
         }
     }
     void Flock(){
@@ -261,21 +283,19 @@ public sealed partial class Valley {
                 float lean=(1.6f+2.2f*now.wind)*u*u;
                 var p=chimneys[i]+new Vector3(lean+.28f*u*Sin(seconds*.6f+k*2.1f+i),.1f+5.2f*u*(1-.25f*u),.2f);
                 float size=.26f+1.05f*u;grey.a=.66f*Min(1,u*9)*(1-u)*(1-.5f*now.wet);
-                air.Put(p,size,size*.94f,grey);
+                air.Put(p,size*1.25f,size*1.18f,grey,Billow(u),Hash(i*9+k));
             }
-            for(int i=0;i<2;i++)air.Put(lamps[i],.20f,.34f+.05f*Sin(seconds*13+i*2),Hot(1,.58f,.19f,.60f)); // the torches at the gate
+            for(int i=0;i<2;i++)air.Put(lamps[i]+Vector3.up*.16f,.30f,.50f,Hot(1,.52f,.15f,.85f),Flame,i*.37f); // the torches at the gate
             float fire=Clamp01(now.lamps*2.6f);
             if(fire>.02f)for(int i=2;i<lamps.Length;i++){
                 float big=i<4?1.15f:1;
                 air.Put(lamps[i],1.55f*big,1.55f*big,new Color(1,.50f,.16f,.30f*fire*(.92f+.08f*Sin(seconds*11+i))));
-                for(int k=0;k<6;k++){
-                    float u=Repeat(seconds*(1.25f+.2f*Hash(k+i))+k/6f+Hash(i*3),1),s=(1-u*.72f)*.26f*big;
-                    var p=lamps[i]+new Vector3(.10f*Sin(seconds*7+k*2+i)*(1-u),-.05f+.74f*u*big,0);
-                    air.Put(p,s*.8f,s*1.25f,Color.Lerp(Hot(1,.58f,.19f,.70f*fire),new Color(1,.33f,.07f,.15f*fire),u));
-                }
+                air.Put(lamps[i]+Vector3.up*(.36f*big),.46f*big,.66f*big,Hot(1,.50f,.14f,.80f*fire),Flame,i*.37f);
+                air.Put(lamps[i]+Vector3.up*(.20f*big),.36f*big,.44f*big,Hot(1,.56f,.18f,.70f*fire),Flame,i*.37f+.5f);
             }
             Beams(seconds);Wisps(seconds);
-            foreach(var s in sparks)air.Put(s.at,s.wide,s.high,s.ink);
+            Smoulders(dt);
+            foreach(var s in sparks)air.Put(s.at,s.wide,s.high,s.ink,s.kind,s.own);
             sparks.Clear();air.Send();
         }
         bool pours=now.wet>.02f&&!calm;

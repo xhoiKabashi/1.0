@@ -17,7 +17,6 @@ public sealed partial class Valley {
     };
     static readonly Color32[] stone={new(196,184,166,255),new(182,169,150,255),new(160,149,133,255),new(143,133,119,255)};
     readonly Transform[] torn=new Transform[Scars],rubble=new Transform[Scars];
-    ParticleSystem smoke;
     static float Hash(int n){float f=Sin(n*12.9898f)*43758.547f;return f-Floor(f);}
 
     sealed class Chips {
@@ -84,9 +83,6 @@ public sealed partial class Valley {
             }
             rubble[s]=Model(pile.Bake("Fallen stone "+s),rock);
         }
-        smoke=Motes("Gate smoke",90,1,1,1,1,1,new Color(1,1,1,.62f),Vector3.zero,0,.35f);
-        var emission=smoke.emission;emission.enabled=false;
-        var swell=smoke.sizeOverLifetime;swell.size=new ParticleSystem.MinMaxCurve(1,AnimationCurve.EaseInOut(0,.35f,1,1));
         Scarred(0,0);
     }
     // How many of the three stages show; fall is how far the newest stones still are above the ground.
@@ -100,11 +96,9 @@ public sealed partial class Valley {
         var h=holes[stage][k%holes[stage].Length];return new Vector3(Frame.At(570,1221).x+h.x,h.y,h.z-.15f);
     }
     public void Smoulder(Vector3 at,float strength,int seed){
-        smoke.Emit(new ParticleSystem.EmitParams{
-            position=at,velocity=new Vector3(.25f+.5f*Hash(seed),1.05f+.5f*Hash(seed+1),-.25f),
-            startSize=1.3f+.9f*strength*Hash(seed+2),startLifetime=1.5f+.7f*Hash(seed+3),
-            startColor=Color.Lerp(new Color(.52f,.49f,.47f,.55f),new Color(.23f,.21f,.21f,.8f),strength)
-        },1);
+        if(billows.Count>=mostBillows)return;
+        billows.Add((at,new Vector3(.25f+.5f*Hash(seed),1.05f+.5f*Hash(seed+1),-.25f),.75f+.55f*strength*Hash(seed+2),1.7f+.8f*Hash(seed+3),0,Hash(seed+4),
+            Color.Lerp(new Color(.52f,.49f,.47f,.70f),new Color(.23f,.21f,.21f,.92f),strength)));
     }
 }
 
