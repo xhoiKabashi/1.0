@@ -94,6 +94,7 @@ MonoBehaviour:
     clouds: {r: 1, g: 0.93, b: 0.82, a: 1}
     skyTop: {r: 0.1, g: 0.38, b: 0.7, a: 1}
     skyLow: {r: 0.86, g: 0.93, b: 0.95, a: 1}
+    terrace: {r: 1, g: 1, b: 1, a: 1}
     wet: 0
     lamps: 0
     wind: 0.6
@@ -106,11 +107,12 @@ MonoBehaviour:
     warmth: 7
   - hour: 1
     sun: {x: -1, y: 0.4, z: -0.46}
-    light: {r: 2.25, g: 1.16, b: 0.5, a: 1}
+    light: {r: 2.15, g: 1.3, b: 0.72, a: 1}
     sky: {r: 0.74, g: 0.74, b: 0.98, a: 1}
     clouds: {r: 1, g: 0.72, b: 0.54, a: 1}
     skyTop: {r: 0.3, g: 0.27, b: 0.52, a: 1}
     skyLow: {r: 1, g: 0.56, b: 0.3, a: 1}
+    terrace: {r: 0.58, g: 0.68, b: 0.86, a: 1}
     wet: 0
     lamps: 0.45
     wind: 0.4
@@ -128,6 +130,7 @@ MonoBehaviour:
     clouds: {r: 0.17, g: 0.22, b: 0.38, a: 1}
     skyTop: {r: 0.03, g: 0.06, b: 0.19, a: 1}
     skyLow: {r: 0.2, g: 0.3, b: 0.55, a: 1}
+    terrace: {r: 1, g: 1, b: 1, a: 1}
     wet: 0
     lamps: 1
     wind: 0.35
@@ -145,6 +148,7 @@ MonoBehaviour:
     clouds: {r: 1, g: 0.88, b: 0.82, a: 1}
     skyTop: {r: 0.36, g: 0.52, b: 0.78, a: 1}
     skyLow: {r: 1, g: 0.8, b: 0.7, a: 1}
+    terrace: {r: 1, g: 1, b: 1, a: 1}
     wet: 0
     lamps: 0.12
     wind: 0.3
@@ -162,6 +166,7 @@ MonoBehaviour:
     clouds: {r: 0.52, g: 0.57, b: 0.63, a: 1}
     skyTop: {r: 0.3, g: 0.36, b: 0.43, a: 1}
     skyLow: {r: 0.62, g: 0.68, b: 0.73, a: 1}
+    terrace: {r: 1, g: 1, b: 1, a: 1}
     wet: 1
     lamps: 0.45
     wind: 1.5
@@ -179,6 +184,7 @@ MonoBehaviour:
     clouds: {r: 0.8, g: 0.81, b: 0.82, a: 1}
     skyTop: {r: 0.62, g: 0.67, b: 0.71, a: 1}
     skyLow: {r: 0.86, g: 0.87, b: 0.86, a: 1}
+    terrace: {r: 1, g: 1, b: 1, a: 1}
     wet: 0
     lamps: 0.7
     wind: 0.15
@@ -196,6 +202,7 @@ MonoBehaviour:
     clouds: {r: 0.78, g: 0.82, b: 0.88, a: 1}
     skyTop: {r: 0.56, g: 0.64, b: 0.75, a: 1}
     skyLow: {r: 0.88, g: 0.91, b: 0.95, a: 1}
+    terrace: {r: 1, g: 1, b: 1, a: 1}
     wet: 0
     lamps: 0.55
     wind: 0.5
