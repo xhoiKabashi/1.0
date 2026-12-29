@@ -3,7 +3,7 @@ using static UnityEngine.Mathf;
 
 // A soldier with a hero's body: textured, skinned and moved by the heroes' clips.
 // Art/Hero makes the Serbian crossbowman, the German and the Italian rifleman, the Ottoman with sabre,
-// spear or shield, the Greek and the Roman with shield and sword or spear, and their commanders in capes, the three archers of the castle and the five UÇK soldiers. Actor drives them with the same numbers as the others.
+// spear or shield, the Greek and the Roman with shield and sword or spear, and their commanders in capes, the archer and the rifleman of the castle and the five UÇK soldiers. Actor drives them with the same numbers as the others.
 public sealed partial class ArmsMan : SkinnedRig {
     // He is as tall as the soldiers of the other armies.
     const float growth=1.19f,palmToWrist=.117f;
@@ -11,11 +11,12 @@ public sealed partial class ArmsMan : SkinnedRig {
     readonly Drill drill;
     readonly bool sabre;                                    // its edge is on the other side of the hilt
     readonly float fore=.27f;                               // where the left hand holds a gun
+    readonly float lift;                                    // and how far above the wrist of the stock
     readonly float rise,lower;                              // the fore-end above the grip of an AK-47, and how much lower he holds it
     readonly Vector3 muzzle=new(0,.045f,.58f);
     readonly Transform shield;readonly float low;           // and how much lower than a small one he holds it
     Transform weapon;                                       // what his hands are on
-    // An archer of the castle: the bow, its string and the arrow, and the musket he gets later.
+    // A defender of the castle: the bow, its string and the arrow, and the long rifle he gets later.
     readonly Transform bow,line,arrow,musket;
     readonly float brace;                                   // from the grip to the string at rest
     readonly HeroCape cape;
@@ -28,10 +29,10 @@ public sealed partial class ArmsMan : SkinnedRig {
     public float kneel,raise;                               // down on his right knee, 0 to 1; how far up he aims, in degrees
 
     static readonly string[] models={"Serb","SerbChief","Nazi","NaziChief","Ottoman","OttomanChief",
-        "Greek","GreekChief","Italian","ItalianChief","Roman","RomanChief","Archer","Highlander","Veteran",
+        "Greek","GreekChief","Italian","ItalianChief","Roman","RomanChief","Archer","Rifleman",
         "UckLeader","UckRifleman","UckVeteran","UckScout","UckRecon","Sniper"};
     // The first army has older names for its men.
-    static string Model(string role)=>role.StartsWith("Guard")?"Ottoman":role=="Chief"?"OttomanChief":role=="Bow"?"Archer":role=="Hood"?"Highlander":role;
+    static string Model(string role)=>role.StartsWith("Guard")?"Ottoman":role=="Chief"?"OttomanChief":role=="Bow"?"Archer":role;
     public static bool Has(string role)=>System.Array.IndexOf(models,Model(role))>=0;
     public static void Preload(){foreach(var id in models)HeroModel.Load(id);}
 
@@ -67,7 +68,7 @@ public sealed partial class ArmsMan : SkinnedRig {
         if(model.Bone("String")>=0){
             drill=Drill.Draw;bow=weapon;line=bones[model.Bone("String")];arrow=bones[model.Bone("Arrow")];
             brace=line.localPosition.y;musket=bones[model.Bone("Musket")];
-            fore=.42f;muzzle=new(0,.037f,.98f);Arm(false);
+            fore=.42f;lift=.04f;lower=-.05f;muzzle=new(0,.073f,1.02f);Arm(false);
         }
         walk=model.clips["Walk"];run=model.clips["Run"];mix=new HeroPose(model.animated);upright=new HeroPose(model.animated);
         if(leader)cape=new HeroCape(model,bones,root,id is "NaziChief" or "SerbChief" or "OttomanChief"?.055f:.08f);
@@ -76,11 +77,10 @@ public sealed partial class ArmsMan : SkinnedRig {
     public Vector3 Chest=>bones[spine2].position;
     public Vector3 Muzzle=>weapon.TransformPoint(muzzle);
 
-    // The archers of the castle put their bows away for muskets, and take them up again.
+    // The archers of the castle put their bows away for rifles and dress as riflemen, and back again.
     public void Arm(bool gun){
         if(!bow)return;
-        weapon=gun?musket:bow;
-        musket.localScale=gun?Vector3.one:Vector3.zero;bow.localScale=gun?Vector3.zero:Vector3.one;
+        weapon=gun?musket:bow;Change(gun?"Rifleman":"Archer");
     }
 
     // way: how far he has come, in his own size. act rises to 1 at the shot or blow and falls again.
@@ -181,38 +181,45 @@ public sealed partial class ArmsMan : SkinnedRig {
     // The bow hangs in his left hand. It comes up, the right hand takes the string to his cheek and
     // lets go at the top of act; then the arm sinks again.
     void Draw(float act,bool falling,float back,float breath,float cheer){
-        float up=SmoothStep(0,1,act/.55f),pull=falling?0:SmoothStep(0,1,InverseLerp(.35f,1,act));
-        float blade=62*up+6,wave=cheer*(1-up);
+        // Bow and string hand rise together, already apart; then the hand goes on to the cheek.
+        float up=SmoothStep(0,1,act/.42f),pull=SmoothStep(0,1,InverseLerp(.30f,.85f,act));
+        float blade=48*up+6,wave=cheer*(1-up);
         Turn(spine,Quaternion.Euler(back*.4f+2*up,blade*.3f,0));
         Turn(spine1,Quaternion.Euler(back*.3f+2*up,blade*.35f,0));
         Turn(spine2,Quaternion.Euler(back*.3f+3*up,blade*.35f,0));
         Turn(sides[0].shoulder,Quaternion.Euler(0,6*up,0));
         var drift=root.InverseTransformPoint(bones[spine2].position)-model.joint[spine2];
         // z runs along the bow and y back to the string. The enemy stands below the wall.
-        var aim=new Vector3(-.05f,-.30f,1).normalized;
+        // He stands sideways: the left arm straight out to the bow, the right fist at his cheek.
+        Vector3 cheek=new(.19f,1.66f,.17f),grip=new(-.24f,1.56f,.74f),aim=(grip-cheek).normalized;
         var rest=Quaternion.LookRotation(new Vector3(-.10f,.86f,.50f),new Vector3(.25f,.35f,-1));
         var level=Quaternion.LookRotation(new Vector3(.16f,1,.30f),-aim);
-        var place=Vector3.Lerp(new Vector3(-.42f,.98f+.01f*breath,.30f),new Vector3(-.06f,1.50f,.72f),up);
+        var place=Vector3.Lerp(new Vector3(-.42f,.98f+.01f*breath,.30f),grip,up);
         place+=new Vector3(-.10f,.86f,.02f)*wave;
+        // Where the string hand goes is measured on the raised bow, so that it never follows a low bow across his body.
+        var r=sides[1];float s=root.lossyScale.x,full=(grip-cheek).magnitude,drawn=Lerp(full-.15f,full,pull);
+        var draws=new Vector3(1,.05f,-.6f);
+        bow.SetLocalPositionAndRotation(drift+grip,level);
+        Hold(r,new Vector3(0,drawn,0),Vector3.down,draws);
+        Vector3 taken=bones[r.hand].position;var round=bones[r.hand].rotation;
         bow.SetLocalPositionAndRotation(drift+place,Quaternion.Slerp(rest,level,up));
-        line.localPosition=arrow.localPosition=new Vector3(0,Lerp(brace,.66f,pull),0);
-        arrow.localScale=falling||act<.05f?Vector3.zero:Vector3.one;
+        line.localPosition=arrow.localPosition=new Vector3(0,falling?brace:Lerp(brace,drawn,up),0);
+        arrow.localScale=falling||act<.34f?Vector3.zero:Vector3.one;
         Hold(sides[0],0,Vector3.down,new Vector3(-.9f,-1,-.2f));
-        // The right hand waits at the belt, goes to the string with the arrow and opens past his ear.
-        var r=sides[1];
+        // The right hand waits at the belt. It rises before his chest, never through it, takes the string on
+        // its way back to the cheek and opens there at the shot.
         var fist=root.rotation*Quaternion.LookRotation(new Vector3(-.42f,-.35f,.9f),Vector3.up)*Quaternion.Inverse(r.grip);
-        var free=new Vector3(.40f,1.08f,.20f);
-        if(falling)free=Vector3.Lerp(free,new Vector3(.44f,1.52f,-.06f),up);
+        float sink=falling?up:0,arc=4*sink*(1-sink);
+        var free=Vector3.Lerp(new Vector3(.40f,1.08f,.20f),new Vector3(.30f,1.68f,.02f),sink)+new Vector3(.14f,0,.12f)*arc;
         free+=new Vector3(.08f,.72f,.10f)*wave;
-        Reach(r,root.TransformPoint(drift+free),fist,root.rotation*new Vector3(.7f,-1,-.7f));
-        float grab=falling?0:SmoothStep(0,1,act/.35f);
+        var elbow=Vector3.Lerp(new Vector3(.7f,-1,-.7f),new Vector3(1,-.2f,-.5f),sink);
+        float grab=falling?0:up;
+        var at=root.TransformPoint(drift+free);var turn=fist;
         if(grab>0){
-            Quaternion a=bones[r.arm].localRotation,b=bones[r.fore].localRotation,c=bones[r.hand].localRotation;
-            Hold(r,line.localPosition,Vector3.down,new Vector3(1,-.25f,-.4f));
-            bones[r.arm].localRotation=Quaternion.Slerp(a,bones[r.arm].localRotation,grab);
-            bones[r.fore].localRotation=Quaternion.Slerp(b,bones[r.fore].localRotation,grab);
-            bones[r.hand].localRotation=Quaternion.Slerp(c,bones[r.hand].localRotation,grab);
+            at=Vector3.Lerp(at,taken,grab)+root.rotation*new Vector3(.20f,0,.06f)*(4*grab*(1-grab)*s);
+            turn=Quaternion.Slerp(fist,round,grab);elbow=Vector3.Lerp(elbow,draws,Clamp01(grab*3));
         }
+        Reach(r,at,turn,root.rotation*elbow);
         Turn(head,Quaternion.Euler(4*up,-blade*.72f,0));
     }
 
@@ -236,10 +243,10 @@ public sealed partial class ArmsMan : SkinnedRig {
         weapon.SetLocalPositionAndRotation(place,turnTo);
         // The right hand lies around the wrist of a stock, or around the pistol grip of an AK-47.
         if(rise>0)Hold(sides[1],Vector3.zero,new Vector3(-.35f,.25f,.90f),new Vector3(.75f,-1,-.45f),new Vector3(0,.987f,.16f));
-        else Hold(sides[1],0,Vector3.Lerp(new Vector3(-.55f,.75f,.10f),new Vector3(-.35f,.80f,.45f),ready),new Vector3(.55f,-1,-.5f));
+        else Hold(sides[1],0,Vector3.Lerp(new Vector3(-.55f,.75f,.10f),new Vector3(-.35f,.80f,.45f),ready),musket?Vector3.Lerp(new Vector3(1,-.7f,-.35f),new Vector3(1,-.3f,.15f),ready):new Vector3(.55f,-1,-.5f));
         // A new magazine: the left hand leaves the fore-end, pulls the old one down, takes a new one from
         // the belt and pushes it in.
-        var grasp=new Vector3(0,rise,fore);
+        var grasp=new Vector3(0,rise+lift,fore);
         if(reload>0&&reload<1){
             Vector3 well=new(0,-.10f,.19f),belt=new(-.16f,-.38f,.02f);float r=reload*5;
             grasp=r<1?Vector3.Lerp(grasp,well,SmoothStep(0,1,r)):r<2?Vector3.Lerp(well,belt,SmoothStep(0,1,r-1)):

@@ -249,22 +249,17 @@ Read order at 9:16: gate and torches → town and ridges → red ranks on the wa
 the road → hero/cavalry → HUD. Every unit must be identifiable by silhouette at 720×1280 before
 its colour resolves.
 
-### 4.1 Crimson defenders — 42 archers on the wall
+### 4.1 Defenders — the archers on the wall
 
-- **Current.** 42 of 50 places are filled (`Frame.Rows` 721, 783, 846, 908, 971, 1033; x in
-  `Frame.Columns`; the castle round them is `Art/Castle.py`). Roles cycle `Bow` / `Hood` (i%3==2) /
-  `Veteran` (i%5==1); scale 0.776–0.860. They face out over the road (yaw 180° + (x−540)·0.048 +
-  12·sin(i·2.87)); the player is `posts[0]`.
-- **Colour and silhouette.** Crimson surcoat with a gold hem over steel; the painted textures carry the
-  colour, not the runtime dyes. The bow, string and arrow are separate parts that `ArmsMan.cs` draws; the
-  musket replaces them for the `Pushkë` tier. The player's leader carries the eagle crest beside their name.
-  Names cross the owner's shins, clear of the heads below.
-- **Models.** `Archer` (kettle hat), `Highlander` (white felt cap, linen sleeves) and `Veteran` (gilded helmet) from
-  `Art/Hero/Defenders.py`, about 9,000 triangles each, black eagle on crimson. The front towers carry the four
-  best supporters, with a star and gold name. A gift name is gold, a new viewer's crimson.
-- **Rules.** No plumes but the veteran's small red one, no bright gold armour, no large capes, no blue on defenders. Keep red above
-  the waist and dark steel below so the ranks read as stacked red lines against limestone; the
-  leader may carry the eagle crest but no unique bright colour.
+- **Current.** 67 places (`Frame.Rows`, `Frame.Columns`; the castle round them is `Art/Castle.py`), all with the
+  role `Bow`. They face out over the road and differ in size, wear and skin; the player is `posts[0]`.
+- **Colour and silhouette.** White felt cap, linen shirt and white woollen trousers with black braid, brown leather, a red
+  sash. The painted textures carry the colour, not the runtime dyes. With the `Pushkë` tier the whole outfit changes: dark red
+  vest, crossed bandoliers, black headband, rifle and pistol. Names cross the owner's shins, clear of the heads below.
+- **Models.** `Archer` and `Rifleman` from `Art/Hero/WallSculpt.py` and `WallPaint.py`, after two model sheets of the project
+  owner. The front towers carry the four best supporters, with a star and gold name. A gift name is gold, a new viewer's crimson.
+- **Rules.** White reads only against darker stone: keep the yard, the terraces and the parapet behind them dark grey
+  (`terraceTone` in the Direction asset). No plumes, no bright gold armour, no large capes, no blue on defenders.
 
 ### 4.1b Skuadra e Lirisë — five UÇK soldiers
 

@@ -125,7 +125,7 @@ public sealed class HeroModel {
         if(ArmsMan.Has(id)){
             // They stand on pale stone and a pale road, so brighter cloth would hide them: it gets more colour
             // instead. _Edge shapes the pale edge that castEdge in the Direction asset can switch on.
-            bool castle=id=="Archer"||id=="Highlander"||id=="Veteran"||id.StartsWith("Uck");
+            bool castle=id=="Archer"||id=="Rifleman"||id.StartsWith("Uck");
             material.SetVector("_Cloth",castle?new Vector4(0,.2f):new Vector4(.12f,.7f));
             if(!castle)foreach(var (army,dress,leaf) in liveries)if(id.StartsWith(army)){
                 material.SetVector("_Dress",dress);material.SetVector("_Leaf",leaf);

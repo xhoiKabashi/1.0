@@ -6,6 +6,7 @@ using static UnityEngine.Mathf;
 public abstract class SkinnedRig {
     public readonly Transform root;
     protected readonly HeroModel model;
+    HeroModel outfit;                                   // whose body is shown on these bones
     protected readonly Transform[] bones;
     protected readonly HeroPose pose;
     public Transform Head=>bones[head];
@@ -22,7 +23,7 @@ public abstract class SkinnedRig {
     readonly int look;
     // look: which of the slightly different sets of clothes he wears.
     protected SkinnedRig(Transform parent,string id,int look=0){
-        root=parent;this.look=look;model=HeroModel.Load(id);
+        root=parent;this.look=look;outfit=model=HeroModel.Load(id);
         int n=model.names.Length;
         var frame=Wake(id);
         if(frame!=null){
@@ -89,7 +90,12 @@ public abstract class SkinnedRig {
         skin.transform.SetParent(attic,false);
         resting.Add(new Frame{id=id,bones=bones,skin=skin});
     }
-    void Wear(bool full){skin.sharedMesh=full?model.mesh:model.crowd;skin.sharedMaterial=model.Dressed(full,look);}
+    void Wear(bool full){skin.sharedMesh=full?outfit.mesh:outfit.crowd;skin.sharedMaterial=outfit.Dressed(full,look);}
+    // Other clothes on the same skeleton: the bones of both models have the same names in the same order.
+    protected void Change(string id){
+        var next=HeroModel.Load(id);if(next==outfit)return;
+        bool full=skin.sharedMesh==outfit.mesh;outfit=next;Wear(full||!next.crowd);
+    }
     // For his eyes only, without a material of his own: a blow, and how much of him has turned to dust (Hero.shader).
     uint marked;
     public void Mark(float blow,float gone){
@@ -98,11 +104,11 @@ public abstract class SkinnedRig {
     }
     // The full body from about 170 pixels in a picture 1920 high; the gap keeps it from switching to and fro.
     protected void Detail(){
-        if(!model.crowd||!lens)return;
+        if(!outfit.crowd||!lens)return;
         float high=2*lens.orthographicSize;
         if(!lens.orthographic)high=2*Tan(lens.fieldOfView*Deg2Rad*.5f)*Vector3.Distance(lens.transform.position,root.position);
         float part=2.1f*Abs(root.lossyScale.y)/Max(.01f,high);
-        bool full=skin.sharedMesh==model.mesh;
+        bool full=skin.sharedMesh==outfit.mesh;
         if(full?part<.08f:part>.09f)Wear(!full);
     }
     protected void Turn(int bone,Quaternion q){
