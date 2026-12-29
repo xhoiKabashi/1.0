@@ -33,6 +33,13 @@ MonoBehaviour:
     yaw: -7
     lens: 27
     distance: 110
+  charge:
+    at: {x: 0.8, y: 0, z: 0}
+    screen: {x: 430, y: 600}
+    pitch: 25
+    yaw: 0
+    lens: 22
+    distance: 94
   useFight: 1
   fightEnemies: 3
   fightReach: 12

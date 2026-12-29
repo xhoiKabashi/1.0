@@ -37,6 +37,8 @@ public sealed class Direction:ScriptableObject {
     public View fight=new(){at=new Vector3(.8f,0,0),screen=new Vector2(550,985),pitch=21,yaw=-8,lens=30,distance=96};
     [Tooltip("The same moment with a great enemy, who has to fit under the panel.")]
     public View giant=new(){at=new Vector3(.8f,0,0),screen=new Vector2(560,1010),pitch=20,yaw=-7,lens=27,distance=110};
+    [Tooltip("The charge of the riders: the gate and the road, a little nearer than the main view. The camera stands still.")]
+    public View charge=new(){at=new Vector3(.8f,0,0),screen=new Vector2(430,600),pitch=25,yaw=0,lens=22,distance=94};
     [Tooltip("Off: the camera stays on the whole castle all the time.")] public bool useFight=true;
     [Tooltip("So many enemies must be near the gate before the camera goes there. A boss is enough alone.")] [Min(1)] public int fightEnemies=3;
     [Tooltip("Near the gate means nearer than this, in metres of road.")] public float fightReach=12;

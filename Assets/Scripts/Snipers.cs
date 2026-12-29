@@ -11,6 +11,7 @@ public partial class Siege {
         public Actor a;public Vector3 from,place;public Archer prey;
         public float phase,step,kneel,aim,due,shot=-9;
         public Vector3 at; // where he aims
+        public Vector3 verge;public float aside; // where he jumps to when the riders come, and how far he has got
     }
     const float arrive=1.9f,sniperShot=3.8f,betweenShots=.95f,seek=2.6f,manCome=2.7f;
     static readonly Vector3[] nests={new(.2f,0,-22.4f),new(4.6f,0,-21.8f),new(2.2f,0,-24.0f)};
@@ -48,11 +49,26 @@ public partial class Siege {
             var s=new Sniper{a=new Actor(world,"Sniper",1.3f),place=nests[i],from=nests[i]+new Vector3(i==1?-.6f:i==0?-1.4f:-1f,0,-6.4f),due=clock+sniperShot+i*betweenShots};
             if(i<prey.Count)s.prey=prey[prey.Count==3&&i>0?3-i:i]; // the third one kneels between the others
             s.a.root.SetPositionAndRotation(s.from,Quaternion.LookRotation(s.place-s.from));
-            s.at=new Vector3(s.place.x,7,1);snipers.Add(s);
+            s.verge=Verge(s.place,i==1);s.at=new Vector3(s.place.x,7,1);snipers.Add(s);
         }
         sniperEnd=clock+(prey.Count==0?seek+2.4f:sniperShot+(prey.Count-1)*betweenShots+1.6f);
         timer=sniperEnd-clock+1.8f;
         Log("Snipers: "+prey.Count+" silent of "+viewers+" viewers");
+    }
+    // The side of the road at a place, clear of the charge.
+    Vector3 Verge(Vector3 place,bool right){
+        float best=0,near=float.MaxValue;
+        for(float t=0;t<route.length;t+=.25f){float d=(route.Point(t)-place).sqrMagnitude;if(d<near){near=d;best=t;}}
+        var side=Vector3.Cross(Vector3.up,route.Forward(best));if(side.x>0!=right)side=-side;
+        var to=route.Point(best)+side*3.8f;to.y=place.y;return to;
+    }
+    // Riders before him, or not quite past him yet.
+    bool RidersNear(Vector3 place){
+        if(charging)foreach(var r in riders)if(r.root.gameObject.activeSelf){
+            var way=place-r.root.position;float ahead=Vector3.Dot(way,r.root.forward);
+            if(way.sqrMagnitude<(ahead>0?14*14:4*4))return true;
+        }
+        return false;
     }
     void UpdateSnipers(){
         if(snipers.Count==0)return;
@@ -60,16 +76,18 @@ public partial class Siege {
         if(flight!=null){sniperEnd+=dt;timer+=dt;foreach(var s in snipers)s.due+=dt;}
         if(clock>=sniperEnd){
             foreach(var s in snipers)for(int j=0;j<12;j++)
-                Puff(s.place+new Vector3(.5f*Sin(j*2.4f),.2f+.2f*j,.4f*Cos(j*2.4f)),new Vector3(1.1f*Sin(j*2.4f),.4f,.6f*Cos(j*2.4f)),2.7f,new Color(.80f,.88f,1));
+                Puff(s.a.root.position+new Vector3(.5f*Sin(j*2.4f),.2f+.2f*j,.4f*Cos(j*2.4f)),new Vector3(1.1f*Sin(j*2.4f),.4f,.6f*Cos(j*2.4f)),2.7f,new Color(.80f,.88f,1));
             RetireSnipers();return;
         }
         float t=clock-sniperAt;
         for(int i=0;i<snipers.Count;i++){
             var s=snipers[i];var root=s.a.root;
             float u=Clamp01((t-i*.12f)/arrive);var to=Vector3.Lerp(s.from,s.place,u);
+            bool flee=RidersNear(root.position),moving=flee?s.aside<1:s.aside>0;
+            s.aside=MoveTowards(s.aside,flee?1:0,dt*(flee?1.5f:.7f));to=Vector3.Lerp(to,s.verge,SmoothStep(0,1,s.aside));
             float way=(to-root.position).magnitude;s.phase+=way*2.73f;root.position=to;
-            s.step=MoveTowards(s.step,u<1?1:0,dt*8);
-            s.kneel=MoveTowards(s.kneel,u>=1?1:0,dt*3);
+            s.step=MoveTowards(s.step,u<1||moving?1:0,dt*8);
+            s.kneel=MoveTowards(s.kneel,u>=1&&s.aside<=0?1:0,dt*(flee?6:3));
             s.aim=MoveTowards(s.aim,u>=1?1:0,dt*1.9f);
             // He lets go of whoever wakes up, or is not there any more.
             if(s.prey!=null&&(!posts.Contains(s.prey)||!Silent(s.prey))){

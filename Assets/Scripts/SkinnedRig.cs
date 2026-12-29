@@ -53,9 +53,10 @@ public abstract class SkinnedRig {
         }
         this.id=id;
         pose=new HeroPose(model.animated);
-        idle=model.clips["Idle"];
+        model.clips.TryGetValue("Idle",out idle);
         hips=model.Bone("Hips");spine=model.Bone("Spine");spine1=model.Bone("Spine1");
         spine2=model.Bone("Spine2");neck=model.Bone("Neck");head=model.Bone("Head");
+        if(hips<0)return; // a horse
         for(int i=0;i<2;i++){
             string k=i==0?"Left":"Right";
             var b=sides[i]=new Side{sign=2*i-1,shoulder=model.Bone(k+"Shoulder"),arm=model.Bone(k+"Arm"),

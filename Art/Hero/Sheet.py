@@ -4,7 +4,7 @@ Units are sheet pixels. x runs to the right of the front view (his left), y is t
 height above the ground and z points forward. Blender sees (x, -z, y), so a figure
 faces -Y. frame() tells the shapes where those axes lie on the sheet.
 """
-import bpy, bmesh, openvdb, shutil, struct, time, numpy as np
+import bpy, bmesh, openvdb, shutil, struct, sys, time, numpy as np
 from math import cos, pi, sin
 from mathutils import Quaternion, Vector
 from mathutils.bvhtree import BVHTree
@@ -260,7 +260,13 @@ def unwrap(name, wrist, elbow, extra=()):
     others = [bpy.data.objects[n] for n, *_ in extra]
     for ob, (_, value, _) in zip(others, extra):
         tag(ob, value)
-    for ob, density in ((body, 1.), (head, 2.1), *((h, 1.25) for h in hands), *((o, e[2]) for o, e in zip(others, extra))):
+    lay_out(name, [(body, 1.), (head, 2.1), *((h, 1.25) for h in hands), *((o, e[2]) for o, e in zip(others, extra))])
+
+
+def lay_out(name, pieces):
+    """Unwrap the pieces, (object, texel density), join them to one and pack their patches on one page."""
+    body = pieces[0][0]
+    for ob, density in pieces:
         bpy.ops.object.select_all(action='DESELECT')
         ob.select_set(True)
         bpy.context.view_layer.objects.active = ob
@@ -278,7 +284,7 @@ def unwrap(name, wrist, elbow, extra=()):
         me.uv_layers.active.data.foreach_set('uv', uv * density * np.sqrt(real / flat) / 2000)
         me.uv_layers.active.name = 'UV'
     bpy.ops.object.select_all(action='DESELECT')
-    for ob in (body, head, *hands, *others):
+    for ob, _ in pieces:
         ob.select_set(True)
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.join()
@@ -491,6 +497,25 @@ def noise(p, f):
     return r
 
 
+def eagle_over(u, v):
+    """True inside the eagle of the flag, which fits a circle of radius 1 with v upwards."""
+    sys.path.append(str(root / 'Art'))
+    from Flag import eagle
+    inside = np.zeros(len(u), bool)
+    near = np.hypot(u, v) < 1.05
+    p, q = u[near], v[near]
+    whole = np.zeros(len(p), bool)
+    for outline, holes in eagle(root):
+        half = np.zeros(len(p), bool)
+        for loop in (outline, *holes):
+            for (x0, y0), (x1, y1) in zip(loop, [*loop[1:], loop[0]]):
+                if y0 != y1:
+                    half ^= ((y0 > q) != (y1 > q)) & (p < (x1 - x0) * (q - y0) / (y1 - y0) + x0)
+        whole |= half
+    inside[near] = whole
+    return inside
+
+
 def save(name, hit, values, blank):
     a = np.tile(np.array(blank, np.float32), (SIZE, SIZE, 1))
     a[hit] = values
@@ -596,7 +621,7 @@ def export(name, me, bones, parent, joint, rest, lean, W, K, rigid=None, wanted=
     place = lambda p: np.array([-p[0], p[1], p[2]]) * K                     # sheet to Unity
 
     theirs, hip, clips = motions()
-    ratio = rest['Hips'][1] * K / hip
+    ratio = rest['Hips'][1] * K / hip if 'Hips' in rest else 1.
     with (root / f'Assets/StreamingAssets/Hero/{name}.bytes').open('wb') as f:
         def put(fmt, *a): f.write(struct.pack('<' + fmt, *a))
         def word(s): put('B', len(s)); f.write(s.encode())
