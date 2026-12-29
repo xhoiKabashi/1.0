@@ -121,7 +121,10 @@ public sealed class HeroModel {
     };
     static void Dye(Material material,string id){
         // A soldier dissolves when he stands between a close camera and its hero.
-        material.SetFloat("_Soldier",ArmsMan.Has(id)?1:0);
+        bool cavalry=id=="Rider"||id=="Warhorse";
+        material.SetFloat("_Soldier",ArmsMan.Has(id)||cavalry?1:0);
+        if(cavalry){material.SetVector("_Cloth",id=="Rider"?new Vector4(0,.2f):new Vector4(.10f,0)); // in low sun the bay coat turns orange
+            material.SetVector("_Edge",new Vector4(1.3f,4));}
         if(ArmsMan.Has(id)){
             // They stand on pale stone and a pale road, so brighter cloth would hide them: it gets more colour
             // instead. _Edge shapes the pale edge that castEdge in the Direction asset can switch on.
@@ -172,8 +175,10 @@ public sealed class HeroCape {
     readonly Quaternion[] frame=new Quaternion[columns*rows];
     readonly (Transform a,Transform b,float r)[] solid;
     bool settled;
-    // bulk: how much further his clothes stand off than Kastrioti's armour.
-    public HeroCape(HeroModel model,Transform[] bones,Transform root,float bulk=0){
+    // On horseback it is spread over the croup: how far it hangs back, in degrees, and how little it folds, 0 to 1.
+    public float trail,firm;
+    // bulk: how much further his clothes stand off than Kastrioti's armour. more: what else it may lie on.
+    public HeroCape(HeroModel model,Transform[] bones,Transform root,float bulk=0,params (Transform a,Transform b,float r)[] more){
         body=root;chest=bones[model.Bone("Spine2")];
         int first=model.Bone("Cape00");
         for(int i=0;i<link.Length;i++){
@@ -190,9 +195,11 @@ public sealed class HeroCape {
         }
         for(int i=0;i<link.Length;i++)frame[i]=Quaternion.Inverse(Frame(rest,i));
         Transform B(string s)=>bones[model.Bone(s)];
-        solid=new[]{(B("Hips"),B("Spine1"),.285f+bulk),(B("Spine1"),B("Spine2"),.255f+bulk),
+        var man=new[]{(B("Hips"),B("Spine1"),.285f+bulk),(B("Spine1"),B("Spine2"),.255f+bulk),
             (B("LeftUpLeg"),B("LeftLeg"),.185f+bulk),(B("RightUpLeg"),B("RightLeg"),.185f+bulk),
             (B("LeftLeg"),B("LeftFoot"),.125f),(B("RightLeg"),B("RightFoot"),.125f)};
+        solid=new (Transform,Transform,float)[man.Length+more.Length];
+        man.CopyTo(solid,0);more.CopyTo(solid,man.Length);
     }
     static Quaternion Frame(Vector3[] p,int i){
         int c=i/rows,r=i%rows;
@@ -203,10 +210,12 @@ public sealed class HeroCape {
         return Quaternion.LookRotation(Vector3.Cross(across,fall),-fall);
     }
     public void Reset(){settled=false;}
+    // Take the cloth along with a fast horse, so that it feels only a part of the wind of the ride.
+    public void Carry(Vector3 way){for(int i=0;i<link.Length;i++){now[i]+=way;before[i]+=way;}}
     public void Step(float time,float dt,float lift){
         float s=body.lossyScale.y;
         // Cloth hangs from the shoulders but falls with gravity, not with the lean of the back.
-        var hang=Quaternion.Slerp(Quaternion.LookRotation(Flat(chest.forward,body.forward)),chest.rotation,.35f);
+        var hang=Quaternion.Slerp(Quaternion.LookRotation(Flat(chest.forward,body.forward)),chest.rotation,.35f)*Quaternion.Euler(trail,0,0);
         for(int c=0;c<columns;c++)now[c*rows]=chest.TransformPoint(rest[c*rows]);
         // The corners are pinned under the shoulder guards and come in as the arms drop.
         now[0]=Vector3.Lerp(now[0],armRight.TransformPoint(seamRight),.5f);
@@ -219,7 +228,7 @@ public sealed class HeroCape {
             settled=true;
         }
         float drag=Exp(-dt*3.4f),pull=1-Exp(-dt*5.5f);
-        var wind=body.forward*-.9f+new Vector3(Sin(time*1.7f),0,Cos(time*1.3f))*.8f;
+        var wind=body.forward*-.9f+new Vector3(Sin(time*1.7f),0,Cos(time*1.3f))*(.8f*(1-firm));
         for(int c=0;c<columns;c++)for(int r=1;r<rows;r++){
             int i=c*rows+r;
             var v=(now[i]-before[i])*drag;
@@ -245,7 +254,7 @@ public sealed class HeroCape {
                     float wide=(rest[i]-rest[j]).magnitude*s;
                     d=now[i]-now[j];m=d.magnitude;
                     if(m>.0001f){
-                        var fix=d*((Clamp(m,wide*.72f,wide*1.16f)-m)/m*.5f);
+                        var fix=d*((Clamp(m,wide*Lerp(.72f,.93f,firm),wide*1.16f)-m)/m*.5f);
                         now[i]+=fix;now[j]-=fix;
                     }
                 }

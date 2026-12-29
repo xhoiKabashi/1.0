@@ -323,27 +323,26 @@ callout; keep the plume in frame and the feet on the road.
   the ember→gold→core ramp only. In portrait keep face, goat and mantle in frame on the quiet
   backdrop.
 
-### 4.5 Kalorësia — five lancers
+### 4.5 Kalorësia — five riders
 
-| Rider | Mount | Lane | File delay | Rank gap | Scale | Coat / mane / hem |
-|---|---|---|---|---|---|---|
-| Captain | Ivory | 0 | 0 | 0 | 1.16 | `#E8DFCE` / `#B5947D` / `#93132A` |
-| Bay | Bay | −1 | 5.0 | 5.0 | 1.09 | `#9B4E2E` / `#261C23` / `#AE1822` |
-| Onyx | Onyx | +1 | 9.6 | 6.6 | 1.10 | `#414056` / `#1F1827` / `#AE1822` |
-| Onyx | Onyx | −1 | 14.3 | 11.1 | 1.07 | `#414056` / `#1F1827` / `#AE1822` |
-| Bay | Bay | +1 | 19.0 | 12.7 | 1.08 | `#9B4E2E` / `#261C23` / `#AE1822` |
+| Rider | Weapon | Lane | File delay | Rank gap | Scale |
+|---|---|---|---|---|---|
+| Captain | Lance | 0 | 0 | 0 | 1.03 |
+| Second | Lance | −1 | 5.0 | 5.0 | 1.00 |
+| Third | Lance | +1 | 9.6 | 6.6 | 1.01 |
+| Fourth | Sabre | −1 | 14.3 | 11.1 | 0.98 |
+| Fifth | Sabre | +1 | 19.0 | 12.7 | 1.00 |
 
-- **Look.** Oxblood caparisons with deep hems, brass trim and studs, eagle shields (ebony `#211723`,
-  brass `#EAB24F`, glint `#FFE5A0`), steel/blue plate, crimson mantles (`#71152B`, `#D3222A`,
-  `#C41D2C`), ash lances (`#8F4425`) with brass bands and steel heads (`#B8CED8`), scarlet pennants.
-  Mounts carry the patina pass (×0.78–1.02, +0.10 on ivory).
-- **Silhouette.** The only mounted unit: a single file compressing into staggered pairs beyond the
-  doors (over 4–20 m); long lances raised through the charge; upright, leaning riders; four-beat
-  gallop. The five-rider diagonal stream with the ivory captain at its head is the formation's
-  flag — there is no extra banner.
-- **Rules.** Keep exactly five riders and three mount colours; the captain stays 1.16 and on Ivory;
-  do not brighten Bay/Onyx or recolour caparisons away from oxblood; keep lances long and thin so
-  they read against the ground; keep dust warm and low so it never covers the gate.
+- **Models.** `Rider` and `Warhorse` from `Art/Hero`, after two model sheets of the project owner. The scale
+  multiplies a common 1.32, a little more than the 1.19 of the men on foot.
+- **Look.** Steel cuirass with the black eagle, helmet with a brass band and mail, red cape with the eagle and a gold
+  border. Bay horses with a black mane and a white blaze; red blanket with the eagle, brown saddle and stirrups. The
+  five differ only by the wear looks of `HeroModel`.
+- **Silhouette.** The only mounted unit: a single file compressing into staggered pairs beyond the doors (over
+  4–20 m). Lances are low under the arch, up on the road and level near an enemy. Four-beat gallop; the cape lies back
+  over the croup.
+- **Rules.** Keep exactly five riders. The steel has the quiet shine of the soldiers, so it does not blink in the
+  shade of trees. Weapons, arms and cape stay clear of horse and rider in every frame.
 
 ### 4.6 The gate — Porta e Lisit
 
@@ -595,7 +594,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 | Hero | 20 s; 4-step chain: 0 cut 0.405 s (contact .476), 1 backhand 0.361 s (.471), 2 double spin 0.54 s (.400 and .690), 3 winged landing 0.856 s (.602); windup 0–.235, cut .235–.715; approach fractions .414/.34/.57; landing apex 2.85 m. |
 | Hero contact | 11.5 m cut, 13 m spin, 16 m slam; hit-stop 43/78 ms (×0.45 reduced); camera jolt .61/1.0 (×0.32 reduced) decaying at 6/s, ±.086 m and ±1.1° roll (×0.4 reduced); follow-cam orbit ±2.24 m, FOV 43–51°, 71% speed; footstep dust when speed <14. |
 | Battle impact shake | Gate strike adds `impactShake = min(1, impactShake + amount/maxHp·2.2 + .32)`; `LateUpdate` offsets the camera ±.16 m lateral / ±.12 m vertical and rolls ±.22°, scaled by `impactShake²` (×0.28 reduced), decaying at 3.6/s. |
-| Cavalry | 5 riders; pace 6.5→10.35 u/s at 3.15/s; gate open −6→−2 m, close 22→26 m; single file→pairs over 4–20 m; gallop stride 5.62 m; follow-cam only at lead ≥2 m, target +2.21 m, FOV 48–59°, 70% speed; tumble 0.54 s to 121°, 3.3 m lateral, lift `4.5·u(1−u)`. |
+| Cavalry | 5 riders; pace 6.5→10.35 u/s at 3.15/s; gate open −6→−2 m, close 22→26 m; single file→pairs over 4–20 m; gallop stride 4.7 × scale (6.2–6.4 m); follow-cam only at lead ≥2 m, target +2.21 m, FOV 48–59°, 70% speed; tumble 0.54 s to 121°, 3.3 m lateral, lift `4.5·u(1−u)`. |
 | Gate | Leaves ±98°; shudder ±18 px at 98 rad/s decaying over 0.2 s; `Fracture` ≤60%, `Breach` ≤25%; gate attacker window 0.32 s then 1.28 s. |
 | UI timings | Wave banner 2.8 s (boss 3.2 s); notice default 2.8 s (start hint 6 s, `Skënderbeu` 2.4 s, `Kalorësia · 5` 2.5 s, repair 2.6 s); reward 3 s; damage labels 0.58 s; wave interval / result 5 s; leader crest pulse 0.3 s; name tag 4 s. |
 
@@ -743,7 +742,8 @@ needs an entry there with a redistribution-compatible licence before merge.
 | The Serbian crossbowman and his commander | [SerbSculpt.py](../Art/Hero/SerbSculpt.py), [SerbPaint.py](../Art/Hero/SerbPaint.py) and [SerbRig.py](../Art/Hero/SerbRig.py) → `Assets/StreamingAssets/Hero/Serb*` | Sculpted and textured from three pictures supplied by the project owner |
 | The German and the Ottoman soldier and their commanders | `NaziSculpt.py`, `NaziPaint.py`, `OttomanSculpt.py`, `OttomanPaint.py`, `Soldier.py` and `SoldierRig.py` in [Art/Hero](../Art/Hero) → `Assets/StreamingAssets/Hero/Nazi*`, `Ottoman*` | Sculpted and textured from two model sheets supplied by the project owner, without the German emblems |
 | The Greek, the Italian and the Roman soldier and their commanders | `GreekSculpt.py`, `GreekPaint.py`, `ItalianSculpt.py`, `ItalianPaint.py`, `RomanSculpt.py`, `RomanPaint.py`, `Soldier.py` and `SoldierRig.py` in [Art/Hero](../Art/Hero) → `Assets/StreamingAssets/Hero/Greek*`, `Italian*`, `Roman*` | Sculpted and textured from three model sheets supplied by the project owner; the Roman shield, the spears and the rifle are not on the sheets |
-| Cavalry and gate leaves | [Art/Cavalry.py](../Art/Cavalry.py) → `Cavalry.blend` → `Assets/Resources/Lancers.bytes` | Project-owned procedural geometry: ivory/bay/onyx mounts, riders, shields, lances, oak leaves, flint. |
+| Cavalry and gate leaves | [Art/Cavalry.py](../Art/Cavalry.py) → `Cavalry.blend` → `Assets/Resources/Lancers.bytes` | Project-owned procedural geometry. The game uses the oak leaves and the flint; the horses and riders in it are the earlier ones. |
+| Riders and horses of the cavalry | `RiderSculpt.py`, `RiderPaint.py`, `RiderRig.py`, `HorseSculpt.py`, `HorsePaint.py`, `HorseRig.py` in [Art/Hero](../Art/Hero) → `Assets/StreamingAssets/Hero/Rider*`, `Warhorse*` | Sculpted and textured from two model sheets supplied by the project owner. |
 | Foundry characters and gate parts | [Art/Foundry.py](../Art/Foundry.py) → `Foundry.blend` → `Assets/Resources/Foundry.bytes` | Project-owned procedural geometry: soldiers, gate jamb, `Fracture`, `Breach`, field allies, equipment. |
 | Shaders | [Assets/Resources](../Assets/Resources) | Project-owned: `Enamel.shader`, `Horizon.shader`, `Atmosphere.hlsl`, `Penumbra.shader`, `Plume.shader`, `Scan.shader`. |
 | Runtime textures, UI, VFX and audio | Code in `Weathering.cs`, `Hud.cs`, `BattleHud.cs`, `Portrait.cs`, `Cavalry.cs`, `Siege.cs`, `Kastrioti.cs`, `Ambience.cs`, `Stage.cs`, `AudioLayer.cs` | Project-owned and generated at runtime: sky treatment, scan normal maps derived at load from the CC0 scans, HUD plates/badges/ramps/crests, portrait paper, mist, torch flare, dust/ember/pollen fallback; all sound cues and music are synthesized in `AudioLayer.cs` (wired; see [Audio-Mix.md](Audio-Mix.md) for the mix/API and its remaining limits). Captured mix: `Review/Skenderbeu.wav`. |
@@ -794,7 +794,7 @@ and 9:20 cases are checked by layout math and build checks, not by a native tall
 - [ ] Commander reads at 1.49× with boss bar and callout; standard is present and transfers.
 - [ ] Hero at 2.06, mantle deforms, blade wake only on cuts, wings only on the landing; portrait
       face/goat/mantle clear on the quiet backdrop with shallow focus.
-- [ ] Cavalry: captain on ivory, five riders, single file → pairs, dust low and warm.
+- [ ] Cavalry: five riders on bay horses, three lances and two sabres, single file → pairs, dust low and warm.
 - [ ] HUD: controls only in Panel/Notice/Pause (including `PauseToggles`); F1 masks clear; no clipped
       text; ghost bar, hit flash and notice slides play once and stay inside their rects;
       `ReducedMotion` damps them; 9:16 fit and safe-area behaviour hold; tall/wide screens letterbox

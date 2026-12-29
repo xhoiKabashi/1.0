@@ -27,7 +27,7 @@ FOLDER = Path(__file__).resolve().parents[2] / 'Assets' / 'StreamingAssets' / 'H
 ARMIES = ('Serb', 'Greek', 'Italian', 'Nazi', 'Ottoman', 'Roman')
 # The most triangles for each.
 SIZE = {**{a: 4200 for a in ARMIES}, **{a + 'Chief': 5000 for a in ARMIES},
-        'Sniper': 5000, 'Archer': 3400, 'Rifleman': 3400,
+        'Sniper': 5000, 'Archer': 3400, 'Rifleman': 3400, 'Rider': 5500, 'Warhorse': 4500,
         **{'Uck' + a: 5000 for a in ('Leader', 'Rifleman', 'Veteran', 'Scout', 'Recon')}}
 PAGE = 512
 SLACK = .012        # how far the shape may give way; a third of a pixel in the battle picture

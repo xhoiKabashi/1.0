@@ -22,7 +22,7 @@ public sealed class EagleRig {
     float phase,time,fade,fadeTime,bank,glance;
     int playing=-2;
 
-    public static void Preload(){HeroModel.Load("Kastrioti");HeroModel.Load("Isa");HeroModel.Load("Adem");ArmsMan.Preload();}
+    public static void Preload(){HeroModel.Load("Kastrioti");HeroModel.Load("Isa");HeroModel.Load("Adem");HeroModel.Load("Rider");HeroModel.Load("Warhorse");ArmsMan.Preload();}
 
     public EagleRig(Transform parent){
         root=parent;model=HeroModel.Load("Kastrioti");

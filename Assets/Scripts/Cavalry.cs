@@ -3,77 +3,33 @@ using static UnityEngine.Mathf;
 using System.Collections.Generic;
 
 public partial class Siege {
-    // Each rig shares one of the three sets of meshes exported by Cavalry.py.
+    // One of the five: a horse and the man on it (Horseman.cs).
     sealed class Lancer {
-        public readonly Transform root,spine,neck,tail,knight,mantle,lance;
-        public readonly Transform[] upper=new Transform[4],lower=new Transform[4],hoof=new Transform[4];
-        public readonly Vector3[] hips=new Vector3[4];
+        const float growth=1.32f;                       // a little larger than the men on foot: he has to be seen from the wall
+        public readonly Transform root;
+        public readonly Warhorse horse;readonly Horseman man;
         public readonly HashSet<Fighter> struck=new();
         public readonly int lane;
         public readonly float file,rank;
         public float stride,thrust,distance,turn;
         public Vector3 previous;
-        public Lancer(Valley world,string coat,int side,float delay,float gap,float scale){
+        // look: his clothes and the coat of his horse are a little different from those of the others.
+        public Lancer(Valley world,int look,bool sabre,int side,float delay,float gap,float scale){
             lane=side;file=delay;rank=gap;
-            root=new GameObject(coat+" · Kalorësia").transform;
-            root.localScale=Vector3.one*scale;
-            world.Shadow(root,1.1f,2.2f);
-            spine=new GameObject("Withers").transform;
-            spine.SetParent(root,false);
-            Transform Mount(string id){
-                var t=world.Part(coat+id,spine);
-                t.localPosition-=Vector3.up*1.42f;
-                return t;
-            }
-            Mount("Barrel");neck=Mount("Neck");tail=Mount("Tail");
-            knight=Mount("Knight");mantle=Mount("Mantle");lance=Mount("Lance");
-            // Keep the mantle and grip attached as the rider leans into the hit.
-            foreach(var t in new[]{mantle,lance}){
-                var bind=t.localPosition-knight.localPosition;
-                t.SetParent(knight,false);
-                t.localPosition=bind;
-            }
-            for(int j=0;j<4;j++){
-                upper[j]=world.Part(coat+"Upper"+j,root);
-                hips[j]=upper[j].localPosition-Vector3.up*1.42f;
-                lower[j]=world.Part(coat+"Cannon"+j,root);
-                hoof[j]=world.Part(coat+"Hoof"+j,root);
-            }
+            root=new GameObject("Kalorësia "+look).transform;
+            root.localScale=Vector3.one*(growth*scale);
+            world.Shadow(root,.8f,1.6f);
+            horse=new Warhorse(root,look%HeroModel.looks);
+            var saddle=new GameObject("Rider").transform;saddle.SetParent(root,false);
+            man=new Horseman(saddle,horse,sabre,look%HeroModel.looks,look*1.7f);
             root.gameObject.SetActive(false);
         }
-        static void Bone(Transform bone,Vector3 a,Vector3 b,float length){
-            bone.localPosition=a;
-            bone.localRotation=Quaternion.FromToRotation(Vector3.down,b-a);
-            bone.localScale=new Vector3(1,(b-a).magnitude/length,1);
-        }
-        public void Pose(float metres,float bank){
-            stride+=metres/(5.62f*root.localScale.x);
-            float p=stride*PI*2, lift=Cos(p+.92f);
+        public void Pose(float metres,float bank,float time,float dt){
+            stride+=metres/(Warhorse.leap*root.localScale.x);
             turn=Lerp(turn,bank,.15f);
-
-            spine.localPosition=Vector3.up*(1.426f+lift*.081f);
-            spine.localRotation=Quaternion.Euler(3.6f*Sin(p),0,turn);
-            neck.localRotation=Quaternion.Euler(5*Sin(p-.7f)-lift*2,1.5f*lift,0);
-            tail.localRotation=Quaternion.Euler(13+7*lift,Sin(p*.5f)*14,0);
-            knight.localRotation=Quaternion.Euler(9+lift*3+thrust*9,0,turn*.33f);
-            mantle.localRotation=Quaternion.Euler(9+Sin(p-1)*8,Sin(p*.76f)*8,0);
-            float raised=SmoothStep(0,1,InverseLerp(.65f,3.6f,distance));
-            lance.localRotation=Quaternion.Euler(raised*Lerp(-29,15,thrust)-9-thrust*9-lift,-5*thrust,0);
-            // Four-beat gallop. Plant the feet through stance, then fold the
-            // fore knee forward and the hind hock back on the return stroke.
-            for(int j=0;j<4;j++){
-                float phase=Repeat(stride-(j<2?.42f:0)-.134f*(j%2),1);
-                float swing=Clamp01((phase-.23f)/.77f);
-                float reach=phase<.23f?.6463f-phase*5.62f:SmoothStep(-.6463f,.6463f,swing);
-                float rise=Sin(swing*PI);
-                var hip=spine.localPosition+spine.localRotation*hips[j];
-                var foot=new Vector3(hips[j].x,.121f+.41f*rise,hips[j].z+reach);
-                float bend=Sqrt(Max(0,.433f-(foot-hip).sqrMagnitude*.25f));
-                var knee=Vector3.Lerp(hip,foot,.536f)+Vector3.Cross(Vector3.right,(hip-foot).normalized)*(j<2?1:-1)*(.047f+.86f*bend);
-                Bone(upper[j],hip,knee,.695f);Bone(lower[j],knee,foot,.597f);
-                hoof[j].localPosition=foot;
-                hoof[j].localRotation=Quaternion.Euler(rise*(38-57*swing),0,0);
-            }
+            horse.Pose(stride,turn);
+            // The lances go up as soon as they are out of the gate.
+            man.Pose(stride,turn,time,dt,SmoothStep(0,1,InverseLerp(.65f,4.2f,distance)),thrust);
         }
     }
     struct Fallen {
@@ -207,11 +163,12 @@ public partial class Siege {
     readonly List<(Vector3 point,float start)> sparks=new();
     void InitCharge(){
         riders=new[]{
-            new Lancer(world,"Ivory",0,0,0,1.16f),
-            new Lancer(world,"Bay",-1,5,5,1.09f),
-            new Lancer(world,"Onyx",1,9.6f,6.6f,1.1f),
-            new Lancer(world,"Onyx",-1,14.3f,11.1f,1.07f),
-            new Lancer(world,"Bay",1,19,12.7f,1.08f)
+            // Three lances in front, two sabres behind them.
+            new Lancer(world,0,false,0,0,0,1.03f),
+            new Lancer(world,1,false,-1,5,5,1),
+            new Lancer(world,2,false,1,9.6f,6.6f,1.01f),
+            new Lancer(world,3,true,-1,14.3f,11.1f,.98f),
+            new Lancer(world,4,true,1,19,12.7f,1)
         };
         dust=new GameObject("Hoof dust").AddComponent<ParticleSystem>();
         dust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -336,13 +293,13 @@ public partial class Siege {
             var tip=pos+dir*1.55f;
             if(d>-.55f&&d<route.length-3)Trample(r,tip);
             r.previous=tip;
-            r.Pose(travel,Clamp(-Vector3.SignedAngle(dir,next,Vector3.up)*.78f,-9,9));
+            r.Pose(travel,Clamp(-Vector3.SignedAngle(dir,next,Vector3.up)*.78f,-9,9),clock,dt);
             if(d<1.5f||d>route.length-5)continue;
             for(int k=0;k<4;k++){
-                float phase=(k<2?.42f:0)+.134f*(k%2);
+                float phase=Warhorse.Lands(k);
                 if(Floor(prior-phase)==Floor(r.stride-phase))continue;
                 float sign=k%2==0?-1:1;
-                var foot=r.hoof[k].position;
+                var foot=r.horse.Hoof(k).position;
                 Puff(foot,Vector3.up*1.52f+r.root.right*sign*1.2f-dir*.86f,2.18f);
                 Puff(foot,Vector3.up*.72f+r.root.right*sign*.64f-dir*2.7f,1.69f);
                 if(k>=2||r.lane==0)Play(AudioCue.Hoof,r.lane==0?.7f:.42f);
