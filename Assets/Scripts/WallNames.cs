@@ -29,7 +29,7 @@ public partial class Siege {
     bool Enlist(string name){
         int i=posts.Count;if(i>=WallPlaces)return false;
         int place=FreePlace;
-        var a=new Actor(world,i%5==1?"Veteran":i%3==2?"Hood":"Bow",.776f+.042f*(i%3));
+        var a=new Actor(world,"Bow",.776f+.042f*(i%3));
         var p=new Archer{a=a,name=name,given=name,seen=viewTime};
         Post(p,place);
         posts.Add(p);ranking.Add(p);tagsReady=false;return true;

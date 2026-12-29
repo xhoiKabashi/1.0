@@ -3,7 +3,7 @@ using static UnityEngine.Mathf;
 
 // A soldier with a hero's body: textured, skinned and moved by the heroes' clips.
 // Art/Hero makes the Serbian crossbowman, the German and the Italian rifleman, the Ottoman with sabre,
-// spear or shield, the Greek and the Roman with shield and sword or spear, and their commanders in capes, the three archers of the castle and the five UÇK soldiers. Actor drives them with the same numbers as the others.
+// spear or shield, the Greek and the Roman with shield and sword or spear, and their commanders in capes, the archer and the rifleman of the castle and the five UÇK soldiers. Actor drives them with the same numbers as the others.
 public sealed partial class ArmsMan : SkinnedRig {
     // He is as tall as the soldiers of the other armies.
     const float growth=1.19f,palmToWrist=.117f;
@@ -11,11 +11,12 @@ public sealed partial class ArmsMan : SkinnedRig {
     readonly Drill drill;
     readonly bool sabre;                                    // its edge is on the other side of the hilt
     readonly float fore=.27f;                               // where the left hand holds a gun
+    readonly float lift;                                    // and how far above the wrist of the stock
     readonly float rise,lower;                              // the fore-end above the grip of an AK-47, and how much lower he holds it
     readonly Vector3 muzzle=new(0,.045f,.58f);
     readonly Transform shield;readonly float low;           // and how much lower than a small one he holds it
     Transform weapon;                                       // what his hands are on
-    // An archer of the castle: the bow, its string and the arrow, and the musket he gets later.
+    // A defender of the castle: the bow, its string and the arrow, and the long rifle he gets later.
     readonly Transform bow,line,arrow,musket;
     readonly float brace;                                   // from the grip to the string at rest
     readonly HeroCape cape;
@@ -28,10 +29,10 @@ public sealed partial class ArmsMan : SkinnedRig {
     public float kneel,raise;                               // down on his right knee, 0 to 1; how far up he aims, in degrees
 
     static readonly string[] models={"Serb","SerbChief","Nazi","NaziChief","Ottoman","OttomanChief",
-        "Greek","GreekChief","Italian","ItalianChief","Roman","RomanChief","Archer","Highlander","Veteran",
+        "Greek","GreekChief","Italian","ItalianChief","Roman","RomanChief","Archer","Rifleman",
         "UckLeader","UckRifleman","UckVeteran","UckScout","UckRecon","Sniper"};
     // The first army has older names for its men.
-    static string Model(string role)=>role.StartsWith("Guard")?"Ottoman":role=="Chief"?"OttomanChief":role=="Bow"?"Archer":role=="Hood"?"Highlander":role;
+    static string Model(string role)=>role.StartsWith("Guard")?"Ottoman":role=="Chief"?"OttomanChief":role=="Bow"?"Archer":role;
     public static bool Has(string role)=>System.Array.IndexOf(models,Model(role))>=0;
     public static void Preload(){foreach(var id in models)HeroModel.Load(id);}
 
@@ -67,7 +68,7 @@ public sealed partial class ArmsMan : SkinnedRig {
         if(model.Bone("String")>=0){
             drill=Drill.Draw;bow=weapon;line=bones[model.Bone("String")];arrow=bones[model.Bone("Arrow")];
             brace=line.localPosition.y;musket=bones[model.Bone("Musket")];
-            fore=.42f;muzzle=new(0,.037f,.98f);Arm(false);
+            fore=.42f;lift=.04f;lower=.03f;muzzle=new(0,.073f,1.02f);Arm(false);
         }
         walk=model.clips["Walk"];run=model.clips["Run"];mix=new HeroPose(model.animated);upright=new HeroPose(model.animated);
         if(leader)cape=new HeroCape(model,bones,root,id is "NaziChief" or "SerbChief" or "OttomanChief"?.055f:.08f);
@@ -76,11 +77,10 @@ public sealed partial class ArmsMan : SkinnedRig {
     public Vector3 Chest=>bones[spine2].position;
     public Vector3 Muzzle=>weapon.TransformPoint(muzzle);
 
-    // The archers of the castle put their bows away for muskets, and take them up again.
+    // The archers of the castle put their bows away for rifles and dress as riflemen, and back again.
     public void Arm(bool gun){
         if(!bow)return;
-        weapon=gun?musket:bow;
-        musket.localScale=gun?Vector3.one:Vector3.zero;bow.localScale=gun?Vector3.zero:Vector3.one;
+        weapon=gun?musket:bow;Change(gun?"Rifleman":"Archer");
     }
 
     // way: how far he has come, in his own size. act rises to 1 at the shot or blow and falls again.
@@ -239,7 +239,7 @@ public sealed partial class ArmsMan : SkinnedRig {
         else Hold(sides[1],0,Vector3.Lerp(new Vector3(-.55f,.75f,.10f),new Vector3(-.35f,.80f,.45f),ready),new Vector3(.55f,-1,-.5f));
         // A new magazine: the left hand leaves the fore-end, pulls the old one down, takes a new one from
         // the belt and pushes it in.
-        var grasp=new Vector3(0,rise,fore);
+        var grasp=new Vector3(0,rise+lift,fore);
         if(reload>0&&reload<1){
             Vector3 well=new(0,-.10f,.19f),belt=new(-.16f,-.38f,.02f);float r=reload*5;
             grasp=r<1?Vector3.Lerp(grasp,well,SmoothStep(0,1,r)):r<2?Vector3.Lerp(well,belt,SmoothStep(0,1,r-1)):

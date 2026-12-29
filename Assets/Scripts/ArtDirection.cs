@@ -202,7 +202,7 @@ public sealed partial class Valley {
                     c=Color.Lerp(c,new Color(l*1.015f,l,l*.97f,c.a),.08f);
                 }
                 c=new Color(c.r*f,c.g*f,c.b*f,c.a);
-                pigment[j]=walls&&Underfoot(id,p,facing[j])?Paving(c,id.Contains("Terrace 01")?.70f:id.Contains("Terrace 04")?.78f:.84f):c;
+                pigment[j]=walls&&Underfoot(id,p,facing[j])?Paving(c,id.Contains("Terrace 01")?.70f:id.Contains("Terrace 04")?.78f:p.y>9.2f?.98f:.84f):c;
             }
             geo.colors32=pigment;Scans(m);
         }
@@ -226,10 +226,10 @@ public sealed partial class Valley {
     static bool Underfoot(string id,Vector3 p,Vector3 n){
         if(id.Contains("Terrace 03"))return p.y<8;
         if(id.Contains("Terrace 01")||id.Contains("Terrace 04"))return p.y<6.85f&&p.z>1.8f;
+        if(id.Contains("Terrace 02"))return Abs(p.x)<11.9f; // up to the parapet behind the last row, without its corner towers
         if(n.y<=.7f)return false;
         if(id.Contains("Forward bastion"))return Abs(p.y-6.84f)<.06f;
         if(id.Contains("Terrace 05"))return Abs(p.y-6.4f)<.09f;
-        if(id.Contains("Terrace 02"))return Abs(p.y-9.1f)<.09f;
         return (id.Contains("Terrace 06")||id.Contains("Coursed"))&&Abs(p.y-5.12f)<.09f;
     }
     // Art/Castle.py gives nearly every stone a colour of its own, but they lie close together. The same small
@@ -250,7 +250,7 @@ public sealed partial class Valley {
         float l=c.grayscale,even=(.80f-l)*.25f;
         if(c.r>=c.b*2||l<.42f)return c; // timber, and the water in the well
         c.r+=even;c.g+=even;c.b+=even;l+=even;
-        var stone=Color.Lerp(c,new Color(l*1.03f,l,l*.93f),.6f)*value;
+        var stone=Color.Lerp(c,new Color(l*1.03f,l,l*.93f),.6f)*value*Style.terraceTone;
         stone.a=Lerp(c.a,1,.9f); // the occlusion painted into the joints
         return stone;
     }

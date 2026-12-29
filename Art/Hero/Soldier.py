@@ -11,7 +11,7 @@ Y = lambda r: FLOOR - r
 side = lambda t: [(r, a + 1024, b + 1024) for r, a, b in t]
 box = lambda v, a, b, s=2.: ease(a - s, a + s, v) * (1 - ease(b - s, b + s, v))
 # Columns of the views on the page: front, side, back.
-VIEWS = {'Nazi': (672, 213, 1104), 'Ottoman': (672, 219, 1097), 'Roman': (275, 684, 1070), 'Greek': (273, 684, 1070), 'Italian': (283, 677, 1062), 'Sniper': (285, 645, 995)}
+VIEWS = {'Nazi': (672, 213, 1104), 'Ottoman': (672, 219, 1097), 'Roman': (275, 684, 1070), 'Greek': (273, 684, 1070), 'Italian': (283, 677, 1062), 'Sniper': (285, 645, 995), 'Archer': (284, 631, 957), 'Rifleman': (272, 630, 949)}
 # The left arm from the shoulder to the wrist: x, row, z, radius. The second to last is the edge of the cuff.
 ARMS = {'Nazi': [(104, 248, -22, 43), (134, 293, -25, 40), (185, 349, -24, 38), (235, 401, -2, 32), (277, 447, 19, 26), (287, 457, 24, 20)],
         'Ottoman': [(102, 252, -19, 43), (134, 296, -20, 42), (190, 358, -18, 36), (225, 395, 0, 29), (264, 437, 20, 22), (274, 448, 25, 19)]}
@@ -20,12 +20,15 @@ ARMS['Roman'] = [(100, 272, -20, 44), (134, 318, -23, 41), (186, 374, -24, 29), 
 ARMS['Greek'] = [(100, 280, -14, 43), (134, 326, -18, 41), (186, 388, -20, 29), (230, 419, -4, 26), (262, 443, 14, 20), (274, 454, 20, 17.5)]
 ARMS['Italian'] = [(103, 246, -22, 42), (138, 290, -26, 38), (186, 340, -26, 34), (236, 384, -4, 31), (280, 424, 16, 29), (290, 433, 20, 20)]
 ARMS['Sniper'] = [(100, 247, -14, 40), (140, 279, -18, 39), (190, 330, -20, 36), (238, 374, -4, 31), (278, 414, 14, 25), (289, 426, 19, 18)]
+# The archer and the rifleman of the castle: sleeves rolled up above the elbow; the radius is that of the sleeve
+ARMS['Archer'] = [(102, 252, -18, 43), (142, 295, -23, 41), (188, 343, -28, 36), (234, 390, -20, 34), (276, 434, -2, 26), (289, 448, 5, 20)]
+ARMS['Rifleman'] = [(102, 252, -18, 43), (143, 300, -23, 43), (190, 354, -28, 40), (234, 404, -16, 36), (272, 446, 4, 26), (284, 459, 10, 20)]
 ARMS['Uck'] = [(100, 251, -20, 33), (131, 294, -24, 32.5), (184, 350, -24, 29), (233, 401, -2, 25), (277, 447, 19, 21.5), (287, 457, 24, 16)]
 # The faces of the squad are measured with a short lower half: from the row on a head to the row of the measurements
 lower_face = lambda row: np.interp(row, [0, 114, 143, 159, 189, 289], [0, 114, 142, 152.5, 183, 283])
 ELBOW = 2
 PAGE = 719          # the row of the ground on the page, for the first two sheets
-GROUND = {'Roman': 698, 'Greek': 699, 'Italian': 700, 'Sniper': 698}
+GROUND = {'Roman': 698, 'Greek': 699, 'Italian': 700, 'Sniper': 698, 'Archer': 717, 'Rifleman': 705}
 SCALE = 1.6
 SOFT = 1024         # texels of the soft maps
 

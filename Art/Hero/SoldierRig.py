@@ -1,7 +1,8 @@
-"""The soldiers of the armies (all but the Serb) and the UÇK soldiers, stage 3: skeleton, weights and movement.
+"""The soldiers of the armies (all but the Serb), the UÇK soldiers and the defenders on the castle, stage 3: skeleton, weights and movement.
 
 blender -b -P Art/Hero/SoldierRig.py -- Nazi           (or Ottoman, Roman, Greek, Italian, Sniper)
 blender -b -P Art/Hero/SoldierRig.py -- Nazi chief
+blender -b -P Art/Hero/SoldierRig.py -- Archer         (or Rifleman)
 blender -b -P Art/Hero/SoldierRig.py -- UckLeader      (or UckRifleman, UckVeteran, UckScout, UckRecon)
 
 Reads   Library/Hero/<name>.blend and the clips in Assets/StreamingAssets/Hero/Kastrioti.bytes
@@ -16,13 +17,14 @@ sys.dont_write_bytecode = True
 sys.path.append(str(Path.cwd() / 'Art/Hero'))
 from Soldier import *
 
-base = next((a for a in sys.argv if a in ('Ottoman', 'Roman', 'Greek', 'Italian', 'Sniper')), 'Nazi')
+base = next((a for a in sys.argv if a in ('Ottoman', 'Roman', 'Greek', 'Italian', 'Sniper', 'Archer', 'Rifleman')), 'Nazi')
 chief = 'chief' in sys.argv
 squad = next((a for a in sys.argv if a.startswith('Uck')), None)     # built like the German
 name = squad or base + ('Chief' if chief else '')
-german = base in ('Nazi', 'Italian', 'Sniper')       # a coat and trousers; the others wear skirts
+wall = base in ('Archer', 'Rifleman')
+german = base in ('Nazi', 'Italian', 'Sniper') or wall       # a coat and trousers; the others wear skirts
 ancient = base in ('Roman', 'Greek')
-K = {'Nazi': .00222, 'Sniper': .00222, 'Italian': .00223, 'Ottoman': .00226}.get(base, .00230)   # sheet pixels to rig units; all are as tall as the Serb
+K = {'Nazi': .00222, 'Sniper': .00222, 'Archer': .00222, 'Rifleman': .00222, 'Italian': .00223, 'Ottoman': .00226}.get(base, .00230)   # sheet pixels to rig units; all are as tall as the Serb
 bpy.ops.wm.open_mainfile(filepath=str(work / f'{name}.blend'))
 me = bpy.data.objects['Hero'].data
 for piece in (4, 6, 7):
@@ -41,6 +43,7 @@ def bone(name, p, up=None):
 # Rows of the hips, the three joints of the spine, the neck and the head; the knee
 HIPS, S0, S1, S2, NECK, HEAD, KNEE = {
     'Nazi': (455, 505, 570, 655, 790, 830, 252), 'Italian': (450, 500, 566, 652, 788, 826, 244), 'Sniper': (455, 505, 570, 655, 790, 830, 252), 'Ottoman': (452, 500, 565, 648, 778, 816, 238),
+    'Archer': (458, 508, 573, 657, 792, 830, 258), 'Rifleman': (458, 508, 573, 657, 792, 830, 258),
     'Roman': (425, 474, 540, 628, 766, 806, 222), 'Greek': (420, 468, 534, 622, 756, 794, 236)}[base]
 bone('Hips', (0, HIPS, 4))
 bone('Spine', (0, S0, 6), 'Hips')
@@ -61,6 +64,12 @@ for s, k in ((1, 'Left'), (-1, 'Right')):
     bone(k + 'Foot', (s * 74, 58, -16), k + 'Leg')
     bone(k + 'ToeBase', (s * 88, 15, 44), k + 'Foot')
 bone('Weapon', (0, 0, 0))
+if wall:
+    # The bow with its string and arrow, and the gun: both bodies have the bones of both, for ArmsMan.cs exchanges them.
+    from WallSculpt import BRACE
+    bone('String', (0, BRACE, 0), 'Weapon')
+    bone('Arrow', (0, BRACE, 0), 'Weapon')
+    bone('Musket', (0, 0, 0))
 if not german and not chief:
     bone('Spear', (0, 0, 0))
     bone('Shield', (0, 0, 0))
@@ -82,6 +91,12 @@ for s, k in ((1, 'Left'), (-1, 'Right')):
         rest[k + b] = rest[k + a] + np.array([s * np.linalg.norm(v), 0, 0])
         lean[k + a] = Vector((s, 0, 0)).rotation_difference(Vector(v))
     lean[k + 'Hand'] = lean[k + 'ForeArm']
+if wall:                                             # one skeleton for both: the archer's arms, from shoulder to hand
+    a = np.array(ARMS['Archer'], float)
+    a = np.stack([a[:, 0], Y(a[:, 1]), a[:, 2]], 1)
+    for s, k in ((1, 'Left'), (-1, 'Right')):
+        for i, j, b in ((0, ELBOW, 'ForeArm'), (ELBOW, -1, 'Hand')):
+            rest[k + b] = rest[k + ('Arm' if i == 0 else 'ForeArm')] + np.array([s * np.linalg.norm(a[j] - a[i]), 0, 0])
 
 # -------------------------------------------------------------------- weights
 nv = len(me.vertices)
@@ -104,12 +119,13 @@ def add(name, w, both=False):
         W[:, index[name]] += w
 
 
-trunk = (part == 0).astype(float)
+trunk = ((part == 0) | (part == 10)).astype(float)           # 10: the archer's shoulder guard goes with what lies below it
 limb = Limb(base)
 along = limb.at(ax, y, z)[0]
 bend = limb.s[ELBOW]
 R = np.array([200, 260, 318, 345, 400, 430]) + {'Roman': 18, 'Greek': 26}.get(base, 0)
-reach = ease(0, 1, (ax - np.interp(row, R, [84, 92, 102, 106, 112, 160])) / np.interp(row, R, [48, 40, 14, 8, 8, 10])) * trunk * (row < 505)
+inner = [84, 92, 103, 117, 132, 165] if wall else [84, 92, 102, 106, 112, 160]       # the bandoliers stand off his sides
+reach = ease(0, 1, (ax - np.interp(row, R, inner)) / np.interp(row, R, [48, 40, 14, 8, 8, 10])) * trunk * ((row < 505) | wall & (ax > 240))      # his wrists hang below his belt
 elbow = ease(bend - 30, bend + 30, along)
 add('Arm', reach * (1 - elbow), True)
 add('ForeArm', reach * elbow, True)
@@ -169,7 +185,17 @@ add('Spine2', lap)
 add('Neck', nape)
 add('Head', head - lap - nape)
 add('Hand', (part == 2).astype(float), True)
-add('Weapon', (part == 4).astype(float))
+add('Musket' if base == 'Rifleman' else 'Weapon', (part == 4).astype(float))
+if wall:
+    spine((part == 8).astype(float))                    # the badge on his breast
+    add('Spine2', np.isin(part, (9, 11)).astype(float)) # the quiver
+    add('Arrow', (part == 13).astype(float))
+    middle = (part == 12) & (np.hypot(z, y - BRACE) < 12)
+    add('String', middle.astype(float))
+    add('Weapon', ((part == 12) & ~middle).astype(float))
+    belly = (part == 14).astype(float)                  # the pistol in the sash
+    add('Spine', belly * .4)
+    add('Hips', belly * .6)
 if squad or base == 'Sniper':
     spine((part == 8).astype(float))                    # the vest, and a sniper's pack, bend with his back
     add('RightUpLeg', (part == 9).astype(float))        # the holster
@@ -178,8 +204,10 @@ gear = (part == 5).astype(float)
 disc = gear * (row < 385) * (base == 'Ottoman')
 add('Spine2', disc * .5)
 add('Spine1', disc * .5)
-add('Spine', (gear - disc) * .4)
-add('Hips', (gear - disc) * .6)
+tail = gear * (base == 'Archer') * (x > 60) * ease(480, 590, row) * .5     # the end of the sash swings with his thigh
+add('LeftUpLeg', tail)
+add('Spine', (gear - disc - tail) * .4)
+add('Hips', (gear - disc - tail) * .6)
 if not german and not chief:
     add('Spear', (part == 6).astype(float))
     add('Shield', (part == 7).astype(float))
@@ -197,6 +225,6 @@ if chief:
     for dc, wc in ((0, 1 - cu), (1, cu)):
         for dr, wr in ((0, 1 - ru), (1, ru)):
             W[np.arange(nv), index['Cape00'] + (c0 + dc) * 5 + r0 + dr] += cape * wc * wr
-assert not W[y < 400][:, [index[s + b] for s in ('Left', 'Right') for b in ('Arm', 'ForeArm', 'Hand')]].any(), 'a leg follows an arm'
+assert not W[(y < 400) & (part == 0)][:, [index[s + b] for s in ('Left', 'Right') for b in ('Arm', 'ForeArm', 'Hand')]].any(), 'a leg follows an arm'
 assert np.allclose(W.sum(1), 1, atol=1e-6), (W.sum(1).min(), W.sum(1).max())
-export(name, me, bones, parent, joint, rest, lean, W, K, part >= 3)
+export(name, me, bones, parent, joint, rest, lean, W, K, (part >= 3) & (part != 10))

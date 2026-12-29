@@ -27,7 +27,7 @@ FOLDER = Path(__file__).resolve().parents[2] / 'Assets' / 'StreamingAssets' / 'H
 ARMIES = ('Serb', 'Greek', 'Italian', 'Nazi', 'Ottoman', 'Roman')
 # The most triangles for each.
 SIZE = {**{a: 4200 for a in ARMIES}, **{a + 'Chief': 5000 for a in ARMIES},
-        'Sniper': 5000, 'Archer': 2600, 'Highlander': 2600, 'Veteran': 2800,
+        'Sniper': 5000, 'Archer': 3400, 'Rifleman': 3400,
         **{'Uck' + a: 5000 for a in ('Leader', 'Rifleman', 'Veteran', 'Scout', 'Recon')}}
 PAGE = 512
 SLACK = .012        # how far the shape may give way; a third of a pixel in the battle picture
@@ -74,6 +74,21 @@ def across(p, tri):
     return np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
 
 
+def slender(points, tri):
+    """The triangles of the loose sticks: parts of a few triangles, long for their width."""
+    links = np.vstack([tri[:, :2], tri[:, 1:]])
+    _, part = connected_components(coo_matrix((np.ones(len(links)), (links[:, 0], links[:, 1])), shape=(len(points),) * 2), False)
+    keep = np.zeros(len(tri), bool)
+    of = part[tri[:, 0]]
+    for k in np.unique(of):
+        mine = of == k
+        if mine.sum() <= 24:
+            q = points[np.unique(tri[mine])]
+            size = np.sqrt(np.maximum(np.linalg.eigvalsh(np.cov(q.T)), 0))
+            keep |= mine & (size[1] < size[2] * .15) & (size[2] > .04)
+    return keep
+
+
 def light(name):
     p, n, uv, bone, tri = read(name)
     # One point for all vertices in the same place on the same bone.
@@ -81,7 +96,10 @@ def light(name):
     point = point.ravel()
     points, whole = p[first], point[tri]
     real = (whole[:, 0] != whole[:, 1]) & (whole[:, 1] != whole[:, 2]) & (whole[:, 2] != whole[:, 0])
-    small = simplify(points, whole[real], SIZE[name])
+    solid = whole[real]
+    # The arrows in the quiver are thinner than the slack: they would vanish and leave their feathers in the air.
+    stiff = slender(points, solid) if name == 'Archer' else np.zeros(len(solid), bool)
+    small = np.vstack([simplify(points, solid[~stiff], SIZE[name] - stiff.sum()), solid[stiff].astype(np.int64)])
     # Every corner takes the vertex there whose normal goes best with the triangle.
     order = np.argsort(point, kind='stable')
     start = np.searchsorted(point[order], np.arange(len(points) + 1))
