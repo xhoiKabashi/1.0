@@ -14,6 +14,20 @@ float4 _HazeTint;  // its colour
 float4 _Fore;      // the darker ground near the camera: from, to, how much, and 1 once it is set
 float3 sunWay(){return _SunWay.w>.5?_SunWay.xyz:normalize(float3(.77,1,-.47));}
 float3 sunTint(){return _SunTint.w>.5?_SunTint.rgb:1;}
+// Only fire may be brighter than white: above it the bloom starts, and polished steel that turns in the sun
+// would flash. The colour keeps its hue; a broken pixel (NaN) becomes black instead of a white square.
+float3 unglow(float3 c){
+    c=max(c,0);
+    float top=max(c.r,max(c.g,c.b));
+    return top<1000?c*min(1,1/max(top,.001)):(top>=1000?1:0);
+}
+// The brightest parts of a soldier bend softly towards .88 instead of jumping to white. The hue stays.
+float3 quiet(float3 c){
+    float top=max(c.r,max(c.g,c.b));
+    return top>.66?c*((.88-.22*exp((.66-top)/.22))/top):c;
+}
+// A direction that stays valid where a triangle has no area.
+float3 unit(float3 v){return v*rsqrt(max(dot(v,v),1e-12));}
 float3 skyTint(){return _SkyTint.w>.5?_SkyTint.rgb:1;}
 // What the torches throw on a surface. By day only those at the gate.
 float3 lampLight(float3 p,float3 n){

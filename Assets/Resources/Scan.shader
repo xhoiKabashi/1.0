@@ -78,7 +78,7 @@ Shader "Kruje/Scan"{
     rgb=hazed(rgb,i.ws);
     rgb=misted(rgb,i.ws,_Veil>1.5?.45:1);
     float alpha=saturate(i.c.a*_Alpha);
-    return half4(rgb,alpha);
+    return half4(unglow(rgb),alpha);
    }
    ENDHLSL
   }

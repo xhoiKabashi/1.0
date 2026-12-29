@@ -36,6 +36,10 @@ Every summon has an entrance. The gate opens and the hero walks out; then the an
 
 Press **F9** while a hero is active to follow the fight in slow motion, or during an entrance to skip it. Isa and Adem walk at normal speed there, and only their shooting is slowed. Scroll down to see more of the battlefield, scroll up to move closer, and click the mouse wheel to reset the distance. Soldiers and scenery that would cover the subject dissolve (`LensVeil.hlsl`). Reduced motion keeps the lens still. **F10** starts with a full figure and lets you zoom in manually.
 
+**Skënderbeu's camera** follows a calm point on the road, not the man himself: small steps do not move it, before a dash it already leaves for the place where he lands, and soldiers who fall do not change the picture. Distance, ease and slack are `heroDistance`, `heroEase` and `heroSlack` in the Direction asset.
+
+**Only fire glows.** `unglow` in **Daylight.hlsl** keeps every lit surface at or below white, so that the bloom (threshold 1.10) never catches polished armour. The steel of soldiers also has a wide, quiet shine (`_Soldier` in **Hero.shader**, `quiet` in **Daylight.hlsl**): with small sharp highlights a marching army blinks at every step.
+
 **TikTok LIVE.** The host bar covers the top of a live picture; the chat, gifts and buttons cover the lower part. `BattleLayout.Clear` is what is left: x 20–1060, y 190–1150 of 1080 × 1920. `Compose` in **Director.cs** places every close camera so that its subjects lie inside `BattleLayout.Action`, a little smaller. TikTok publishes no figures for LIVE and its overlays differ between phones, so check a private test stream before a big broadcast. In the ordinary wall view most of the road is below y 1150, behind the chat. The fight has a view of its own for that reason.
 
 `-live kastrioti|isa|adem|qeni|kaloresia` records one summon as the audience sees it, 330 frames, and fails if a hero ever leaves the clear area.
