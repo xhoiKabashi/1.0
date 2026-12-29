@@ -199,10 +199,9 @@ public sealed class ArrowEffects {
                 for(int i=0;i<n-3;i++)Spark(Thrown(s,i,age,3.4f,9),Spray(s,i),.30f*size,.055f,looks[0].shaft,left);
                 break;
             case Barb.Silver:
-                // Blue steel, small and quick: a big white star on every man who was hit looked like a flash.
-                Disc(s.at,.60f*size,steel,.40f*quick);
-                Star(s.at,(calm?.5f:.7f)*size*left,steel,.8f*left,.2f);
-                for(int i=0;i<n;i++)Spark(s.at+Spray(s,i)*(1.6f*size*Sqrt(t)),Spray(s,i),.42f*left*size,.06f,steel,.85f*left);
+                Disc(s.at,.95f*size,steel,.65f*quick);
+                Star(s.at,(calm?.9f:1.4f)*size*Sqrt(left),shine,left,.2f);
+                for(int i=0;i<n;i++)Spark(s.at+Spray(s,i)*(1.6f*size*Sqrt(t)),Spray(s,i),.50f*left*size,.075f,i%2==0?shine:steel,left);
                 break;
             case Barb.Gold:
                 Disc(s.at,1.25f*size,goldDeep,.7f*quick);

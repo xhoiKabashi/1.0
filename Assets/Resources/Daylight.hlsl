@@ -21,6 +21,11 @@ float3 unglow(float3 c){
     float top=max(c.r,max(c.g,c.b));
     return top<1000?c*min(1,1/max(top,.001)):(top>=1000?1:0);
 }
+// The brightest parts of a soldier bend softly towards .88 instead of jumping to white. The hue stays.
+float3 quiet(float3 c){
+    float top=max(c.r,max(c.g,c.b));
+    return top>.66?c*((.88-.22*exp((.66-top)/.22))/top):c;
+}
 // A direction that stays valid where a triangle has no area.
 float3 unit(float3 v){return v*rsqrt(max(dot(v,v),1e-12));}
 float3 skyTint(){return _SkyTint.w>.5?_SkyTint.rgb:1;}

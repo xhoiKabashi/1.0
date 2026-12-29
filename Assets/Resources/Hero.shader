@@ -114,7 +114,10 @@ Shader "Kruje/Hero"{
     float3 h=normalize(v+sun);
     float a=(1-gloss)*(1-gloss)+.006,d=saturate(dot(n,h));
     float q=d*d*(a*a-1)+1;
-    float ggx=min(a*a/(q*q)*.32,2.6);
+    // An army that marches through the shade of trees blinks with every step if each breastplate is a small
+    // mirror. A soldier's steel has a wide, quiet shine; the heroes keep theirs.
+    if(_Soldier>.5){a=max(a,.16);q=d*d*(a*a-1)+1;}
+    float ggx=min(a*a/(q*q)*.32,_Soldier>.5?.75:2.6);
     float edge=pow(1-ndv,5);
     float3 f0=lerp(.04,albedo,metal);
     // Only steel mirrors the pale horizon at its edge. On cloth and skin that looked like a white glow.
@@ -131,6 +134,7 @@ Shader "Kruje/Hero"{
     float crowd=1+1.6*(_Soldier>.5)*exp(-dot(foot*foot,float3(.03,.12,.05)));
     rgb+=crowd*_CastRim.rgb*_Edge.x*pow(1-ndv,_Edge.y)*saturate(.55+.6*n.y);
     rgb=unglow(rgb);
+    if(_Soldier>.5)rgb=quiet(rgb);
     // A warm blink that keeps his light and shade: amber on cloth and on bright steel, never white or a glow.
     // Its strength is hitFlash.
     rgb=lerp(rgb,float3(1,.62,.24)*(.26+.62*dot(rgb,float3(.299,.587,.114))),struck());

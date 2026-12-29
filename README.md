@@ -38,7 +38,7 @@ Press **F9** while a hero is active to follow the fight in slow motion, or durin
 
 **Skënderbeu's camera** follows a calm point on the road, not the man himself: small steps do not move it, before a dash it already leaves for the place where he lands, and soldiers who fall do not change the picture. Distance, ease and slack are `heroDistance`, `heroEase` and `heroSlack` in the Direction asset.
 
-**Only fire glows.** `unglow` in **Daylight.hlsl** keeps every lit surface at or below white, so that the bloom (threshold 1.10) never catches polished armour.
+**Only fire glows.** `unglow` in **Daylight.hlsl** keeps every lit surface at or below white, so that the bloom (threshold 1.10) never catches polished armour. The steel of soldiers also has a wide, quiet shine (`_Soldier` in **Hero.shader**, `quiet` in **Daylight.hlsl**): with small sharp highlights a marching army blinks at every step.
 
 **TikTok LIVE.** The host bar covers the top of a live picture; the chat, gifts and buttons cover the lower part. `BattleLayout.Clear` is what is left: x 20–1060, y 190–1150 of 1080 × 1920. `Compose` in **Director.cs** places every close camera so that its subjects lie inside `BattleLayout.Action`, a little smaller. TikTok publishes no figures for LIVE and its overlays differ between phones, so check a private test stream before a big broadcast. In the ordinary wall view most of the road is below y 1150, behind the chat. The fight has a view of its own for that reason.
 
