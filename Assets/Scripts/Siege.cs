@@ -115,7 +115,8 @@ public partial class Siege:MonoBehaviour {
         mute=PlayerPrefs.GetInt("Muted",0)==1;
         audio.Init(gameObject,mute,capture||smoke);
         audio.SetState(AudioState.Menu);
-        for(int i=0;i<names.Length;i++)if(Enlist(i==0?user:names[i]))posts[^1].simulated=i>0;
+        ChooseGame();
+        for(int i=0;i<names.Length;i++)if(Enlist(i==0?user:GuardName(i)))posts[^1].simulated=i>0;
         if(crowd&&benchmark)FillWall();
         ResetMatch(true);
         OpenLive();OpenKeeper();
@@ -211,7 +212,7 @@ public partial class Siege:MonoBehaviour {
     void ResetMatch(bool preview=false){
         CutToMain();
         Clear();ClearCharge();ClearDeeds();serial=points=tier=wave=orders=0;used=dronesSeen=false;maxHp=hp=limits[0];bold=touched=nextAsked=0;
-        killCams=0;
+        killCams=0;StartStudio();
         risen=0;risenAt=wonAt=greatFell=honoured=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
@@ -238,9 +239,9 @@ public partial class Siege:MonoBehaviour {
         else if(boss){Say("KOMANDANTI ARMIK",3);Play(AudioCue.Horn,.8f);}
     }
     void StartPlay(){
-        StartName();
+        StartName();GUIUtility.keyboardControl=0;
         Log("A new match");
-        ResetMatch();HudNotice("Mbaj shtypur murin për të qëlluar",false,6f);
+        ResetMatch();HudNotice(studio?"Shenjo ushtarët dhe mbaj shtypur":"Mbaj shtypur murin për të qëlluar",false,6f);
     }
     void StartName(){
         user=string.IsNullOrWhiteSpace(user)?"Arbër":user.Trim();
@@ -276,12 +277,13 @@ public partial class Siege:MonoBehaviour {
         bool mended=false;
         for(int at=(old/2500+1)*2500;at<=points;at+=2500){
             int i=Array.IndexOf(upgrades,at);
-            HudReward(Reward(at));Play(AudioCue.Bell);
+            HudReward(Prize(at));Play(AudioCue.Bell);
             if(i>0){tier=i;hp+=limits[i]-maxHp;maxHp=limits[i];}
             if(i==2)rain=clock+5;
             if(i==4)oilBy=by;
             if(i==6){hp=maxHp;mended=true;Repaired(by);}
             if(i==11)foreach(var p in posts)p.a.Rifle(true);
+            if(studio){if(ChoiceAt(at))choices=Min(mostChoices,choices+1);continue;}
             if(Reward(at)=="Kalorësia"){QueueCharge(by);continue;}
             if(Reward(at)=="Skuadra e Lirisë"){Reinforce(by);continue;}
             if(i==8||i==10||i==12||i<0){
@@ -354,8 +356,9 @@ public partial class Siege:MonoBehaviour {
             else Award(drill?100:ShotWorth);
         }
         // Your own shot is one arrow, like that of anybody on the wall; a viewer who asks for one shoots a volley.
-        for(int j=0;j<(manual&&(drill||p!=posts[0])?3:1);j++){
-            var e=Target(j);
+        // In the version for TikTok LIVE yours is the volley, and it goes where you point.
+        for(int j=0;j<(manual&&(drill||studio||p!=posts[0])?3:1);j++){
+            var e=studio&&manual?Pointed(j):Target(j);
             if(e==null)continue;
             var barb=BarbOf(tier);
             Loose(new Arrow{archer=p,asked=manual||p==posts[0],f=e,barb=barb,arc=barb==Barb.Ball?0:2.75f,seed=shots++%997,origin=p.a.root.position+Vector3.up*(barb==Barb.Ball?1.7f:1.17f),start=clock+.22f+j*.035f,time=tier>=11?.12f:.31f+.007f*(route.length-e.t),dmg=Hurt(e,Damage(tier,e.total,e.boss))});
@@ -409,7 +412,7 @@ public partial class Siege:MonoBehaviour {
             if(!hush)Play(AudioCue.ArrowImpact,.58f);
         }
         if(e.hp<=0){
-            army.Remove(e);Fell(source,acting);
+            army.Remove(e);Fell(source,acting);if(studio)earned+=killWorth;
             if(e.a==bearer)PassFlag();
             if(e.kind.great)Topple(e);
             if(e.a.engine!=null){}
@@ -470,7 +473,7 @@ public partial class Siege:MonoBehaviour {
         if(mode==Mode.Interval||mode==Mode.Victory){Duel(true);MarksmanTick(true);UpdateQeni();Skirmish();Volley();WalkPosts();UpdateSnipers();}
         if(mode==Mode.Result||mode==Mode.Interval||mode==Mode.Victory){
             timer-=dt;
-            if(timer<=0){if(mode!=Mode.Interval)ResetMatch();else Begin();}
+            if(timer<=0){if(mode!=Mode.Interval)ResetMatch(studio);else Begin();} // studio: back to the menu, where the streamer starts the next one
             return;
         }
         if(mode==Mode.Stand&&(timer-=dt)<=0){Defeat();return;}
@@ -518,17 +521,17 @@ public partial class Siege:MonoBehaviour {
         }
         CrashDrones();
         if(mode==Mode.Result)return;
-        if(held&&clock>=posts[0].cool&&(drill||mode==Mode.Stand||Target()!=null))Fire(posts[0],true);
+        if(held&&clock>=posts[0].cool&&(drill||mode==Mode.Stand||(studio?Pointed():Target())!=null))Fire(posts[0],true);
         if(clock>=autoFire&&Target()!=null){
             int k=1+(int)(clock*5.3f)%(posts.Count-1);
             for(int i=1;i<posts.Count&&posts[k].walkFor>0;i++)k=1+k%(posts.Count-1);
             Fire(posts[k],false);autoFire=clock+(rain>clock?.09f:drill?.48f:.45f);
         }
-        CloseDeeds();NextCall();
+        StudioTick();CloseDeeds();NextCall();
         Duel();MarksmanTick();Climb();WalkPosts();
         UpdateQeni();
         Skirmish();
-        if(tier>=4&&clock>=oil){
+        if(!studio&&tier>=4&&clock>=oil){
             oil=clock+2;for(int i=army.Count-1;i>=0;i--)if(army[i].t>route.length-5)Hit(army[i],450,oilBy,shown:true);
         }
         AskedVolley();Embolden();
@@ -565,15 +568,15 @@ public partial class Siege:MonoBehaviour {
         if(study){
             if(!capture&&(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.F10)))EndStudy();
             else{StudyCamera();return;}
-        }else if(!capture&&!smoke&&!inspecting&&Input.GetKeyDown(KeyCode.F10)){BeginStudy();return;}
+        }else if(!capture&&!smoke&&!studio&&!inspecting&&Input.GetKeyDown(KeyCode.F10)){BeginStudy();return;}
         if(showcase&&capture&&frame>0&&(Input.GetKeyDown(KeyCode.Return)||Input.GetMouseButtonDown(0))){
             StopAllCoroutines();FinishDemo();
         }
         if(!capture&&!smoke&&!inspecting){
-            if(Input.GetKeyDown(KeyCode.M)&&(mode!=Mode.Ready||GUIUtility.keyboardControl==0))Mute(); // in the name field it is a letter
-            if(Input.GetKeyDown(KeyCode.Escape)||(Input.GetKeyDown(KeyCode.P)&&mode!=Mode.Ready)){paused=!paused;audio.Pause(paused);}
+            if(Input.GetKeyDown(KeyCode.M)&&!Typing&&(mode!=Mode.Ready||GUIUtility.keyboardControl==0))Mute(); // in the name field it is a letter
+            if(Input.GetKeyDown(KeyCode.Escape)||(Input.GetKeyDown(KeyCode.P)&&mode!=Mode.Ready&&!Typing)){paused=!paused;audio.Pause(paused);}
             if(mode==Mode.Ready&&Input.GetKeyDown(KeyCode.Return)&&!paused){if(CanContinue){StartName();Continue();}else StartPlay();}
-            if(testKeys)TestKeys();
+            if(testKeys&&!studio)TestKeys();
             ReadLive();KeepMatch(Time.unscaledDeltaTime);
             if(!paused&&Input.GetKeyDown(KeyCode.F9)&&(eagle!=null||shooter!=null||qeni!=null)){
                 // During an entrance F9 skips straight to the fight.
@@ -581,9 +584,9 @@ public partial class Siege:MonoBehaviour {
             }
             if(!paused&&Input.GetKeyDown(KeyCode.F7)&&((charging&&lead<=route.length+3)||waiting>0)){follow=!follow||cast==Cast.Riders;EndCast(false);portraitView=false;}
             Vector2 pos=(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y)-new Vector2(area.x,Screen.height-area.yMax))*1080/area.width;
-            pointer=pos;
+            pointer=pos;if(studio)StudioInput(pos);
             if(Input.GetMouseButtonDown(1))AskRemove(pos);
-            held=Application.isFocused&&((Input.GetMouseButton(0)&&BattleLayout.Wall.Contains(pos)&&!(Asking&&ask.Contains(pos)))||Input.GetKey(KeyCode.Space));
+            held=Application.isFocused&&((Input.GetMouseButton(0)&&InField(pos)&&!(Asking&&ask.Contains(pos)))||Input.GetKey(KeyCode.Space)&&!Typing);
         }
         if(benchmark)held=true;
         if(!capture&&!smoke&&Input.GetKeyDown(KeyCode.F5)){
@@ -609,7 +612,7 @@ public partial class Siege:MonoBehaviour {
         }
         if(followUntil>0&&viewTime>=followUntil&&(eagle==null||stage<0||viewTime>followUntil+1.2f)){followUntil=0;portraitView=false;}
         ShowCastle();Burn(paused&&!inspecting?0:cameraDt);Fireworks();HeroLight(paused&&!inspecting?0:cameraDt);
-        Engines();Flashes();
+        Engines();Flashes();BurningOil();
         world.Living(viewTime,paused&&!inspecting?0:cameraDt,ReducedMotion);
         ClearLens(Vector3.zero,0);
         DirectBattle(paused||inspecting?0:cameraDt);

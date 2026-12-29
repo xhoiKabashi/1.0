@@ -24,9 +24,11 @@ public partial class Siege {
     void MindTheLine(){if(liveLine!=null&&liveLine.State!="live")heardFrom=viewTime;}
     float Quiet(Archer p)=>viewTime-(p.id==null?p.seen:Max(p.seen,heardFrom));
     // One rule for the snipers and for a new viewer who needs a place on a full wall; only whoever walks keeps his for now.
-    bool Asleep(Archer p)=>p.walkFor<=0&&Silent(p);
-    bool Silent(Archer p)=>p!=posts[0]&&!p.simulated&&Quiet(p)>(p.gave>0?Style.giverPatience:Style.patience);
-    bool Marked(Archer p)=>Style.useSnipers&&!drill&&Fighting&&Silent(p);
+    // In the version for TikTok LIVE nobody is heard, and a new name takes the place of the oldest one.
+    bool Asleep(Archer p)=>p.walkFor<=0&&(studio?p!=posts[0]&&!p.simulated:Silent(p));
+    // There the snipers shoot at the simulated guards alone, never at the name of a person.
+    bool Silent(Archer p)=>studio?p.simulated&&!p.star&&p!=posts[0]:p!=posts[0]&&!p.simulated&&Quiet(p)>(p.gave>0?Style.giverPatience:Style.patience);
+    bool Marked(Archer p)=>Style.useSnipers&&!drill&&!studio&&Fighting&&Silent(p);
     bool Aimed(Archer p)=>p.lit==Lit.Aimed&&hudNow<p.litEnd;
 
     // ---- The pause between two waves -------------------------------------------------------------------
@@ -39,7 +41,7 @@ public partial class Siege {
         if(!Style.useSnipers||drill)return;
         var prey=posts.FindAll(Silent);
         prey.Sort((a,b)=>Quiet(b).CompareTo(Quiet(a)));
-        int most=Clamp(Style.mostShot,0,nests.Length);
+        int most=Clamp(studio?Min(2,Style.mostShot):Style.mostShot,0,nests.Length);
         if(prey.Count>most)prey.RemoveRange(most,prey.Count-most);
         sniperAims=prey.Count;sniperKills=0;sniperWho="";sniperAt=clock;
         // The one on the left takes the target on the left, so that their red lines do not cross.
@@ -115,7 +117,7 @@ public partial class Siege {
         Sort();
     }
     // The strip over the castle while they are there.
-    string SniperText=>sniperWho.Length>0?Brief(sniperWho,sniperHit?250:300,38)+(sniperHit?" u vra · shkruaj për t'u kthyer":" shpëtoi!"):
+    string SniperText=>studio?sniperWho.Length>0?sniperWho+" ra · vjen tjetri":"Snajperët po afrohen":sniperWho.Length>0?Brief(sniperWho,sniperHit?250:300,38)+(sniperHit?" u vra · shkruaj për t'u kthyer":" shpëtoi!"):
         "Snajperët: të gjithë janë aktivë";
 
     void PoseSnipers(){

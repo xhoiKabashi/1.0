@@ -217,6 +217,7 @@ public partial class Siege {
         GUI.matrix=full*Matrix4x4.TRS(BattleLayout.Corner*(1-k),Quaternion.identity,new Vector3(k,k,1));
         BattlePanel();
         GUI.matrix=full;
+        if(studio){AimMark();OrderBoard();}
     }
     void BattlePanel(){
         var box=BattleLayout.PanelArt;
@@ -259,7 +260,7 @@ public partial class Siege {
         int tierBase=(points/2500)*2500;
         int shown=Clamp(RoundToInt(hudPointsShown)-tierBase,0,2500);
         // The next team reward: its name fills the column, and the bar below it carries the points.
-        Text(412,311,280,68,Reward((points/2500+1)*2500),54,gold,0,true);
+        Text(412,311,280,68,Prize((points/2500+1)*2500),54,gold,0,true);
         Track(412,383,280,54,shown/2500f,brassBar,5);
         Text(414,384,280,54,shown+" / 2500",40,deep);Text(412,382,280,54,shown+" / 2500",40,white);
         // While a great enemy fights, its bar comes back after a moment, whatever message is still running.

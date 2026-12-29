@@ -13,8 +13,12 @@ using System.Threading;
 public partial class Siege {
     const int LivePort=21213,LikesPerShot=15;
     LiveLine liveLine;
-    void OpenLive(){if(!capture&&!smoke&&!benchmark)liveLine=new LiveLine(LivePort);}
-    void CloseLive(){liveLine?.Close();liveLine=null;}
+    void OpenLive(){if(capture||smoke||benchmark||studio)return;liveLine=new LiveLine(LivePort);liveLine.Remember(heldRun,heldLast);}
+    void CloseLive(){if(liveLine==null)return;heldRun=liveLine.Run;heldLast=liveLine.Last;liveLine.Close();liveLine=null;}
+    // Which gift was the last to be counted, also while the version for TikTok LIVE keeps the line shut.
+    string heldRun="";int heldLast;
+    string LiveRun=>liveLine?.Run??heldRun;
+    int LiveLast=>liveLine?.Last??heldLast;
 
     // A few lines each frame. While the game is paused they wait; a gift is confirmed once it is in the file, see Keep.cs.
     void ReadLive(){

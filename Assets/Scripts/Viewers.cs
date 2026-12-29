@@ -24,10 +24,10 @@ public partial class Siege {
     int ownOrders;
     int viewers; // real people on the wall besides you; Sort counts them
     bool Crowd=>viewers>0;
-    int Needed=>drill?10:Min(40,20+Here/2);
-    string StandText=>(liveLine!=null&&liveLine.Met?"Shkruaj në chat!   ":"Qëndresa   ")+orders+"/"+Needed+"   ·   "+CeilToInt(timer)+" s";
+    int Needed=>drill?10:studio?20:Min(40,20+Here/2);
+    string StandText=>(liveLine!=null&&liveLine.Met?"Shkruaj në chat!   ":studio?"Mbaj shtypur!   ":"Qëndresa   ")+orders+"/"+Needed+"   ·   "+CeilToInt(timer)+" s";
     void Hold(int help,Archer by){
-        if(by==posts[0]&&!drill&&Here>0){
+        if(by==posts[0]&&!drill&&!studio&&Here>0){
             if(ownOrders*2>=Needed)return;
             ownOrders+=help;
         }

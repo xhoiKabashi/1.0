@@ -177,6 +177,21 @@ The difficulty curve is `Toughness`, `Fury` and `Pause` in **Assets/Scripts/Army
 - **Heroes:** while others wait, a hero leaves after 8.5 seconds at the earliest. Whoever has to wait is announced with his name and the seconds.
 - **Top three and towers:** viewers who have done something stand before the simulated defenders.
 
+### The version for TikTok LIVE
+
+The menu has a switch: **Loja e plotë** is the game described here, **Për TikTok LIVE** is a version that the streamer plays alone, by hand (`Studio.cs`). It is kept for the next start. **Kruje → Build Windows for TikTok LIVE** builds it alone into `Windows-LIVE`, without the switch.
+
+- **No link to TikTok:** the line to the helper stays shut. Likes, follows, messages and gifts move nothing by themselves.
+- **Aiming:** a volley of three goes to the soldiers under the mouse, at most 240 design pixels away. Where nobody is, nothing is shot.
+- **Orders:** the keys 1 to 6, or the buttons at the bottom, where the chat covers the picture of the viewers: Skënderbeu, the riders, the hound, hot oil, repair (35% of the gate) and more enemies. 1, 2, 3 and 5 cost a choice. There is one at the start and one more wherever the full game sends a hero, the riders, the hound or the squad. Oil and more enemies rest for 25 seconds, the oil for 15 from 20,000 points on.
+- **A viewer's wish:** when a gift asks for something, the streamer types the name, presses **Dëshirë** or Tab, and then the order. It costs no choice, and what it beats counts for that name. **Shto në mur** only puts the name on the wall.
+- **Armies:** Ottomans, Greeks and Romans in turn, with the three great enemies. There are no drones, no modern armies, and neither Isa Boletini, Adem Jashari nor the squad.
+- **Guards:** the simulated defenders are called Roja 1, Roja 2 and so on. The snipers shoot at them alone, without the bullet camera.
+- **Start and pause:** after a match the menu comes back and the streamer starts the next one. After two minutes without mouse or keys the game pauses. The test keys and F10 are off.
+- **Camera:** the pause shows the place to the right of the panel that the HUD leaves free.
+
+An enemy gives 100 points here. Run outside Unity: with nobody at the mouse the gate fell after 4.1 minutes, with constant shooting and no orders after 11.3, and with orders as well the match reached the last wave after 17.3.
+
 ### Safe for a long LIVE
 
 - **Saved match** (`Keep.cs`): the match is written to a file every three seconds, and half a second after a gift. After a crash the menu offers **Vazhdo ndeshjen**. The wave begins again with the soldiers who were left; points, gate, names, kills and waiting heroes are as they were. The helper forgets a gift only when it is in the file, so a crash neither loses one nor counts it twice. A finished match leaves nothing to continue.
@@ -194,7 +209,7 @@ F1, F2, F3, F4, F6, F8, I, J, U, N and G work in the editor and in development b
 
 Open this directory in **Unity 6000.7.1f1** with Universal RP **17.7.0** and Windows build support. Load **Assets/Kruje.unity**. Expand District for the individual terrain, wall, vegetation, ridge, banner and town meshes. They are present in edit mode. The preview gate is an EditorOnly object. Play mode replaces it with a responsive oak gate and populates the units. Use a 9:16 Game view.
 
-**Kruje → Build Windows** builds the saved scene into Windows. The batch entry point is Forge.Windows. The separate Forge.AssembleAndBuild command regenerates the scene hierarchy from the import and overwrites scene edits. Reserve it for a full reconstruction. The build copies `Play.txt` and both font licences beside the player; sync `Windows/` to `Realms/` after a successful build to refresh the playable preview.
+**Kruje → Build Windows** builds the saved scene into Windows; **Build Windows for TikTok LIVE** does the same into `Windows-LIVE` with the define `LIVE_ONLY`. The batch entry point is Forge.Windows. The separate Forge.AssembleAndBuild command regenerates the scene hierarchy from the import and overwrites scene edits. Reserve it for a full reconstruction. The build copies `Play.txt` and both font licences beside the player; sync `Windows/` to `Realms/` after a successful build to refresh the playable preview.
 
 - **Assets/Scripts/ArtDirection.cs** controls the soft-daylight grade (Neutral tonemapping, warm white balance, lifted shadows, reduced vignette/grain, portrait Bokeh DoF), SSAO, bloom, mountain ridges, vegetation, stone weathering, company dyes and cavalry pigments.
 - **Assets/Scripts/Weathering.cs** and **Assets/Resources/Scan.shader** turn the Poly Haven scans into lit detail overlays with derived normal maps and calibrate the sky tint and ground-overlay colours; the script-only preview falls back to `Sprites/Default`.

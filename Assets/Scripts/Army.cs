@@ -50,14 +50,14 @@ public partial class Siege {
     bool drill,armyReview,dronesSeen;
     // Waves 5, 10, 15 and 20: no commander and no great enemy falls on them.
     const int raidEvery=5;
-    bool IsRaid(int number)=>!drill&&number%raidEvery==0&&number%greatEvery!=0;
+    bool IsRaid(int number)=>!drill&&!studio&&number%raidEvery==0&&number%greatEvery!=0;
     bool Raid=>IsRaid(wave);
-    string Attackers(int number)=>IsRaid(number)?"Dronët":Legions[(number-1)%Legions.Length].name;
+    string Attackers(int number)=>IsRaid(number)?"Dronët":Armies[(number-1)%Armies.Length].name;
     int RaidSize=>10+2*wave;   // 20, 30, 40 and 50 drones
-    Legion Host=>drill?Legions[0]:Legions[(wave-1)%Legions.Length];
+    Legion Host=>drill?Legions[0]:Armies[(wave-1)%Armies.Length];
     // Two of the six armies bring their commander each time round, and every round it is two others:
     // waves 3, 6, 8, 11, 13, 16 and 21. The drill keeps to every third wave.
-    bool Commander=>drill?wave%3==0:!Raid&&(wave-1)%3==2-(wave-1)/Legions.Length%3;
+    bool Commander=>drill?wave%3==0:!Raid&&(wave-1)%3==2-(wave-1)/Armies.Length%3;
     // The men who push an engine and shoot from it belong to the army of the wave.
     string[] Crew=>Array.ConvertAll(Host.ranks,r=>r.role);
     Kind Muster(){
