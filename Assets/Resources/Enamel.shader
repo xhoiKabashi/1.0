@@ -13,6 +13,8 @@ Shader "Kruje/Enamel"{
  float4 _GrassLow,_GrassHigh,_GrassDry,_RoadLow,_RoadHigh,_MudLow,_MudHigh,_CastRim,_Moss;
  // How rough and how weathered stone and earth are, from the Direction asset: relief, weathering.
  float4 _Craft;
+ // The stone behind the archers at this hour, w is 1 once it is set.
+ float4 _Terrace;
  struct V{float4 p:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 uv:TEXCOORD0;};
  // The tint tells leaves from wood and stone: they are the only green things on Surface 0.
  float3 worldPos(float3 p,float3 tint){
@@ -169,6 +171,11 @@ Shader "Kruje/Enamel"{
         // Dirt stays in the joints.
         albedo*=lerp(1,float3(.84,.78,.70),_Craft.y*block*(1-smoothstep(.50,.80,i.c.a)));
         albedo=lerp(albedo,_Moss.rgb*(.55+.75*tone),_Moss.a*grey*smoothstep(.40,.62,damp)*(1-smoothstep(3,4,p.y)));
+        // The yard, the terraces and every floor the archers stand on take the tone of the hour; the front and the keep do not.
+        if(_Terrace.w>.5){
+            float yard=smoothstep(1.6,3.2,p.z)*(1-smoothstep(17,18.5,p.z)),deck=smoothstep(.7,.9,even.y)*smoothstep(4.6,5,p.y)*(1-smoothstep(17,18.5,p.z));
+            albedo*=lerp(1,_Terrace.rgb,(1-smoothstep(.26,.38,dyed))*max(yard,deck));
+        }
     }
     // Snow: deep on the grass, trodden on the road, a cap on every stone, roof and branch.
     if(_Weather.w>0&&!water&&(_Surface<=2||_Surface==4)){

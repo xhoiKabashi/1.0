@@ -86,6 +86,7 @@ public sealed class Direction:ScriptableObject {
         [Tooltip("The light of the sky fills the shadows.")] [ColorUsage(false,true)] public Color sky;
         [ColorUsage(false)] public Color clouds;
         [Tooltip("The sky at the top of the picture, and low over the mountains.")] [ColorUsage(false)] public Color skyTop,skyLow;
+        [Tooltip("The stone of the yard and the terraces behind the archers. White leaves it as it is; darker and cooler parts white linen from it in a warm light.")] [ColorUsage(false)] public Color terrace;
         [Range(0,1)] public float wet;
         [Tooltip("Torches, fires and windows.")] [Range(0,1)] public float lamps;
         [Range(0,2)] public float wind;
@@ -96,7 +97,7 @@ public sealed class Direction:ScriptableObject {
         [Tooltip("Plus is warm, minus is cold.")] [Range(-50,50)] public float warmth;
         public static Look Between(Look a,Look b,float u)=>new(){
             hour=b.hour,sun=Vector3.Lerp(a.sun.normalized,b.sun.normalized,u).normalized,light=Color.Lerp(a.light,b.light,u),sky=Color.Lerp(a.sky,b.sky,u),
-            clouds=Color.Lerp(a.clouds,b.clouds,u),skyTop=Color.Lerp(a.skyTop,b.skyTop,u),skyLow=Color.Lerp(a.skyLow,b.skyLow,u),wet=Mathf.Lerp(a.wet,b.wet,u),lamps=Mathf.Lerp(a.lamps,b.lamps,u),
+            clouds=Color.Lerp(a.clouds,b.clouds,u),skyTop=Color.Lerp(a.skyTop,b.skyTop,u),skyLow=Color.Lerp(a.skyLow,b.skyLow,u),terrace=Color.Lerp(a.terrace,b.terrace,u),wet=Mathf.Lerp(a.wet,b.wet,u),lamps=Mathf.Lerp(a.lamps,b.lamps,u),
             wind=Mathf.Lerp(a.wind,b.wind,u),mist=Mathf.Lerp(a.mist,b.mist,u),snow=Mathf.Lerp(a.snow,b.snow,u),beams=Mathf.Lerp(a.beams,b.beams,u),
             exposure=Mathf.Lerp(a.exposure,b.exposure,u),contrast=Mathf.Lerp(a.contrast,b.contrast,u),
             saturation=Mathf.Lerp(a.saturation,b.saturation,u),warmth=Mathf.Lerp(a.warmth,b.warmth,u)};
@@ -104,21 +105,21 @@ public sealed class Direction:ScriptableObject {
     // A soldier has to stand out on a phone at every hour, so even the night is a bright, blue one.
     [Header("Light of every hour")]
     public Look[] hours={
-        new(){hour=Hour.Day,sun=new(-1,.66f,-.42f),light=new(2.05f,1.55f,.95f),sky=new(.72f,.80f,1.0f),clouds=new(1,.93f,.82f),skyTop=new(.1f,.38f,.7f),skyLow=new(.86f,.93f,.95f),wind=.6f,exposure=.46f,contrast=9,saturation=9,warmth=7},
-        new(){hour=Hour.Sunset,sun=new(-1,.40f,-.46f),light=new(2.25f,1.16f,.5f),sky=new(.74f,.74f,.98f),clouds=new(1,.72f,.54f),skyTop=new(.3f,.27f,.52f),skyLow=new(1,.56f,.3f),lamps=.45f,wind=.4f,beams=1,exposure=.42f,contrast=10,saturation=10,warmth=10},
-        new(){hour=Hour.Night,sun=new(-.45f,1,-.62f),light=new(.52f,.68f,1.1f),sky=new(.36f,.47f,.78f),clouds=new(.17f,.22f,.38f),skyTop=new(.03f,.06f,.19f),skyLow=new(.2f,.3f,.55f),lamps=1,wind=.35f,exposure=.6f,contrast=12,saturation=6,warmth=-4},
-        new(){hour=Hour.Morning,sun=new(1,.56f,-.36f),light=new(1.5f,1.12f,.86f),sky=new(.9f,.9f,1.02f),clouds=new(1,.88f,.82f),skyTop=new(.36f,.52f,.78f),skyLow=new(1,.8f,.7f),lamps=.12f,wind=.3f,beams=1,exposure=.42f,contrast=10,saturation=4,warmth=3},
-        new(){hour=Hour.Rain,sun=new(.77f,1,-.47f),light=new(.42f,.44f,.48f),sky=new(.9f,.96f,1.04f),clouds=new(.52f,.57f,.63f),skyTop=new(.3f,.36f,.43f),skyLow=new(.62f,.68f,.73f),wet=1,lamps=.45f,wind=1.5f,exposure=.55f,contrast=14,saturation=8,warmth=-4},
+        new(){hour=Hour.Day,sun=new(-1,.66f,-.42f),light=new(2.05f,1.55f,.95f),sky=new(.72f,.80f,1.0f),clouds=new(1,.93f,.82f),skyTop=new(.1f,.38f,.7f),skyLow=new(.86f,.93f,.95f),terrace=new(1,1,1),wind=.6f,exposure=.46f,contrast=9,saturation=9,warmth=7},
+        new(){hour=Hour.Sunset,sun=new(-1,.40f,-.46f),light=new(2.15f,1.30f,.72f),sky=new(.74f,.74f,.98f),clouds=new(1,.72f,.54f),skyTop=new(.3f,.27f,.52f),skyLow=new(1,.56f,.3f),terrace=new(.58f,.68f,.86f),lamps=.45f,wind=.4f,beams=1,exposure=.42f,contrast=10,saturation=10,warmth=10},
+        new(){hour=Hour.Night,sun=new(-.45f,1,-.62f),light=new(.52f,.68f,1.1f),sky=new(.36f,.47f,.78f),clouds=new(.17f,.22f,.38f),skyTop=new(.03f,.06f,.19f),skyLow=new(.2f,.3f,.55f),terrace=new(1,1,1),lamps=1,wind=.35f,exposure=.6f,contrast=12,saturation=6,warmth=-4},
+        new(){hour=Hour.Morning,sun=new(1,.56f,-.36f),light=new(1.5f,1.12f,.86f),sky=new(.9f,.9f,1.02f),clouds=new(1,.88f,.82f),skyTop=new(.36f,.52f,.78f),skyLow=new(1,.8f,.7f),terrace=new(1,1,1),lamps=.12f,wind=.3f,beams=1,exposure=.42f,contrast=10,saturation=4,warmth=3},
+        new(){hour=Hour.Rain,sun=new(.77f,1,-.47f),light=new(.42f,.44f,.48f),sky=new(.9f,.96f,1.04f),clouds=new(.52f,.57f,.63f),skyTop=new(.3f,.36f,.43f),skyLow=new(.62f,.68f,.73f),terrace=new(1,1,1),wet=1,lamps=.45f,wind=1.5f,exposure=.55f,contrast=14,saturation=8,warmth=-4},
         // Both are drawn so that the soldiers, the names and the gate stay as clear as by day.
-        new(){hour=Hour.Fog,sun=new(.9f,.8f,-.40f),light=new(.66f,.60f,.50f),sky=new(.82f,.86f,.92f),clouds=new(.80f,.81f,.82f),skyTop=new(.62f,.67f,.71f),skyLow=new(.86f,.87f,.86f),lamps=.70f,wind=.15f,mist=.42f,exposure=.18f,contrast=16,saturation=4,warmth=0},
-        new(){hour=Hour.Snow,sun=new(-.80f,.80f,-.47f),light=new(.74f,.70f,.68f),sky=new(.80f,.88f,1.04f),clouds=new(.78f,.82f,.88f),skyTop=new(.56f,.64f,.75f),skyLow=new(.88f,.91f,.95f),lamps=.55f,wind=.5f,mist=.16f,snow=1,exposure=.12f,contrast=10,saturation=6,warmth=-2}
+        new(){hour=Hour.Fog,sun=new(.9f,.8f,-.40f),light=new(.66f,.60f,.50f),sky=new(.82f,.86f,.92f),clouds=new(.80f,.81f,.82f),skyTop=new(.62f,.67f,.71f),skyLow=new(.86f,.87f,.86f),terrace=new(1,1,1),lamps=.70f,wind=.15f,mist=.42f,exposure=.18f,contrast=16,saturation=4,warmth=0},
+        new(){hour=Hour.Snow,sun=new(-.80f,.80f,-.47f),light=new(.74f,.70f,.68f),sky=new(.80f,.88f,1.04f),clouds=new(.78f,.82f,.88f),skyTop=new(.56f,.64f,.75f),skyLow=new(.88f,.91f,.95f),terrace=new(1,1,1),lamps=.55f,wind=.5f,mist=.16f,snow=1,exposure=.12f,contrast=10,saturation=6,warmth=-2}
     };
     public Look Of(Hour hour){
         foreach(var look in hours)if(look.hour==hour)return look;
         return Plain;
     }
     // The even light of the portrait room, and the light the scene was painted in.
-    public static Look Plain=>new(){sun=new(.77f,1,-.47f),light=Color.white,sky=Color.white,clouds=Color.white,skyTop=new(.045f,.293f,.565f),skyLow=new(1,.919f,.777f),wind=.6f,exposure=.09f,contrast=8,saturation=3,warmth=10};
+    public static Look Plain=>new(){sun=new(.77f,1,-.47f),light=Color.white,sky=Color.white,clouds=Color.white,skyTop=new(.045f,.293f,.565f),skyLow=new(1,.919f,.777f),terrace=new(1,1,1),wind=.6f,exposure=.09f,contrast=8,saturation=3,warmth=10};
 
     [Header("Air and depth")]
     [Tooltip("A pale light edge round soldiers and heroes. 0 is none; anything more looks like a glow.")] [Range(0,3)] public float castEdge=0;
