@@ -355,7 +355,7 @@ public partial class Siege{
         taken.Clear();
         foreach(var row in tags)if(row!=null)foreach(var t in row)if(t.alpha>.01f)taken.Add(t.box);
         foreach(var (_,box) in big)taken.Add(box);
-        taken.Add(PanelNow);if(NoticeUp)taken.Add(BattleLayout.Notice);if(GiftUp)taken.Add(BattleLayout.Gift);
+        taken.Add(PanelNow);if(NoticeUp)taken.Add(BattleLayout.Notice);if(GiftUp)taken.Add(GiftBox);
         // The red arrows of the three who are nearest to the gate.
         foreach(var e in leaders)if(e.hp>0){var at=OnScreen(e.crown);float k=Nearness(e.crown);taken.Add(new Rect(at.x-46*k,at.y-50*k,92*k,64*k));}
         var clear=BattleLayout.Clear;
@@ -467,7 +467,7 @@ public partial class Siege{
         if(mode!=Mode.Ready&&mode!=Mode.Victory){WallNames();if(!Honoured)OwnMark();Effects();}
         if(mode==Mode.Victory&&!paused&&!Honoured)VictoryScreen();
         if(paused||!Honoured&&(mode==Mode.Result||mode==Mode.Victory))Overlay();
-        else if(mode==Mode.Ready)Lobby();else if(!Honoured)MatchHud();
+        else if(mode==Mode.Ready)Lobby();else if(!Honoured){MatchHud();GiftTitle();}
         HonourCard();KillCard();RemoveCard();LiveNote();
         if(mask)Guide();
         GUI.matrix=save;

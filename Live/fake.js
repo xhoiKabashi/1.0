@@ -12,7 +12,8 @@ export const goods = [
   { id: '5655', name: 'Rose', type: 1, diamondCount: 1 },
   { id: '5269', name: 'TikTok', type: 1, diamondCount: 1 },
   { id: '5879', name: 'Doughnut', type: 1, diamondCount: 30 },
-  { id: '5660', name: 'Hand Hearts', type: 2, diamondCount: 100 }
+  { id: '5660', name: 'Hand Hearts', type: 2, diamondCount: 100 },
+  { id: '6090', name: 'Fireworks', type: 2, diamondCount: 1088 }
 ];
 
 export class FakeLive extends EventEmitter {

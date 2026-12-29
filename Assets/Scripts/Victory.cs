@@ -31,38 +31,40 @@ public partial class Siege {
     static readonly Color[] blaze={new(1,.80f,.30f),new(1,.24f,.20f),new(1,.95f,.82f),new(1,.56f,.16f),new(.52f,.86f,1)};
     float burstGlow;Color burstTint=goldLight;Vector3 burstSpot;
     void Fireworks(){
-        burstGlow=0;
+        burstGlow=0;RunGifts();
         if(mode!=Mode.Victory){return;}
         float age=clock-wonAt;
-        for(int k=0;k<rockets;k++){
-            float t=age-Launch(k);if(t<0||t>climb+glowing)continue;
-            var from=new Vector3(k%2==0?-12.6f+2*Chance(k):12.6f-2*Chance(k),7,0);
-            // In front of the castle, over the heads of the archers.
-            var to=new Vector3(Lerp(-12.5f,12.5f,Repeat(k*.382f+.1f*Chance(k+9),1)),Lerp(14.5f,21.5f,Chance(k+20)),-5);
-            var ink=blaze[k%blaze.Length];
-            if(t<climb){
-                for(int j=0;j<6;j++){
-                    float u=Max(0,t/climb-j*.035f),e=1-(1-u)*(1-u);
-                    world.Spark(Vector3.Lerp(from,to,e),.24f,.36f,new Color(1,.86f,.55f,.9f*(1-j/6f)));
-                }
-                continue;
+        for(int k=0;k<rockets;k++)Rocket(k,age-Launch(k));
+    }
+    // One rocket, so many seconds after it was lit. A big gift lights some as well (GiftShow.cs).
+    void Rocket(int k,float t){
+        if(t<0||t>climb+glowing)return;
+        var from=new Vector3(k%2==0?-12.6f+2*Chance(k):12.6f-2*Chance(k),7,0);
+        // In front of the castle, over the heads of the archers.
+        var to=new Vector3(Lerp(-12.5f,12.5f,Repeat(k*.382f+.1f*Chance(k+9),1)),Lerp(14.5f,21.5f,Chance(k+20)),-5);
+        var ink=blaze[k%blaze.Length];
+        if(t<climb){
+            for(int j=0;j<6;j++){
+                float u=Max(0,t/climb-j*.035f),e=1-(1-u)*(1-u);
+                world.Spark(Vector3.Lerp(from,to,e),.24f,.36f,new Color(1,.86f,.55f,.9f*(1-j/6f)));
             }
-            float v=(t-climb)/glowing,wide=(k%3==0?7.4f:5.6f)*(1-Exp(-4.2f*v)),left=1-v*v;
-            if(v<.35f){
-                float flash=1-v/.35f;
-                world.Spark(to,3.4f*(1+v),3.4f*(1+v),new Color(ink.r,ink.g,ink.b,.8f*flash));
-                if(flash>burstGlow){burstGlow=1.5f*flash;burstTint=ink;burstSpot=new Vector3(to.x,to.y-4,to.z);}
-            }
-            for(int i=0;i<rays;i++){
-                // Even over a sphere, seen from the front.
-                float h=1-2*(i+.5f)/rays,r=Sqrt(1-h*h),a=i*2.39996f+k;
-                var way=new Vector3(Cos(a)*r,h,0);float reach=wide*(.92f+.08f*Sin(i*7f));
-                for(int tail=0;tail<(ReducedMotion?1:2);tail++){
-                    float back=1-tail*.13f;
-                    var p=to+way*(reach*back)+Vector3.down*(2.6f*v*v*back);
-                    float glint=v>.55f&&(i+(int)(t*14))%3==0?.35f:1;
-                    world.Spark(p,.42f-.18f*v-.12f*tail,.42f-.18f*v-.12f*tail,Color.Lerp(Color.white,ink,Min(1,v*4+tail*.5f))*new Color(1,1,1,left*glint*(1-tail*.45f)));
-                }
+            return;
+        }
+        float v=(t-climb)/glowing,wide=(k%3==0?7.4f:5.6f)*(1-Exp(-4.2f*v)),left=1-v*v;
+        if(v<.35f){
+            float flash=1-v/.35f;
+            world.Spark(to,3.4f*(1+v),3.4f*(1+v),new Color(ink.r,ink.g,ink.b,.8f*flash));
+            if(flash>burstGlow){burstGlow=1.5f*flash;burstTint=ink;burstSpot=new Vector3(to.x,to.y-4,to.z);}
+        }
+        for(int i=0;i<rays;i++){
+            // Even over a sphere, seen from the front.
+            float h=1-2*(i+.5f)/rays,r=Sqrt(1-h*h),a=i*2.39996f+k;
+            var way=new Vector3(Cos(a)*r,h,0);float reach=wide*(.92f+.08f*Sin(i*7f));
+            for(int tail=0;tail<(ReducedMotion?1:2);tail++){
+                float back=1-tail*.13f;
+                var p=to+way*(reach*back)+Vector3.down*(2.6f*v*v*back);
+                float glint=v>.55f&&(i+(int)(t*14))%3==0?.35f:1;
+                world.Spark(p,.42f-.18f*v-.12f*tail,.42f-.18f*v-.12f*tail,Color.Lerp(Color.white,ink,Min(1,v*4+tail*.5f))*new Color(1,1,1,left*glint*(1-tail*.45f)));
             }
         }
     }

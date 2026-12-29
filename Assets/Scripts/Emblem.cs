@@ -56,6 +56,20 @@ static class Emblem {
             for(int x=Max(0,FloorToInt(cuts[i]));x<Min(size,CeilToInt(cuts[i+1]));x++)
                 row[x]+=gain*(Min(x+1,cuts[i+1])-Max(x,cuts[i]));
     }
+    // The same bird as dots, from -1 to 1, for the sky (GiftShow.cs): one for every cell of a grid that it fills.
+    public static Vector2[] Dots(int cells){
+        var dots=new System.Collections.Generic.List<Vector2>();var row=new float[size];var cuts=new float[half.Length/2];
+        for(int j=0;j<cells;j++){
+            System.Array.Clear(row,0,size);
+            for(int k=0;k<fine;k++)Cover(half,(j+(k+.5f)/fine)/cells*2-1,row,cuts,1f/fine);
+            for(int i=0;i<cells;i++){
+                float full=0;int from=i*size/cells,to=(i+1)*size/cells;
+                for(int x=from;x<to;x++)full+=Clamp01(Max(row[x],row[size-1-x]));
+                if(full>.5f*(to-from))dots.Add(new Vector2((i+.5f)/cells*2-1,(j+.5f)/cells*2-1));
+            }
+        }
+        return dots.ToArray();
+    }
     static Texture2D Draw(){
         var pixels=new Color32[size*size];var row=new float[size];var cuts=new float[half.Length/2];
         for(int j=0;j<size;j++){

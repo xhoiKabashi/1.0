@@ -30,7 +30,7 @@ public partial class Siege {
         if(line[0]=="gift"){
             if(line.Length<5||!int.TryParse(line[1],out int number)||!int.TryParse(line[4],out int worth))return;
             if(!liveLine.Counts(number))return;
-            if(worth>0)Gift(line[3],Mathf.Min(worth,1000000),line[2]);
+            if(worth>0)Gift(line[3],Mathf.Min(worth,1000000),line[2],line.Length>5?line[5]:null);
             Log("Gift "+number+": "+line[3]+" +"+worth+(Fighting?", now "+points+" points":", waits for the match"));
             return;
         }

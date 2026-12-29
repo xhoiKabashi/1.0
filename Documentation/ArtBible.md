@@ -461,7 +461,7 @@ Box projection uses the dominant normal axis in `Weathering.Projection`; ground 
 |---|---|---|
 | `Panel` | 20, 190, 581, 219 | Combat panel → x 20–601, y 190–409; drawn at 684 × 258 (`PanelArt`) and shown at `Compact` = .85 |
 | `Menu` | 20, 190, 684, 290 | Pause and result panel → y 190–480 |
-| `Notice` | 20, 416, 581, 44 | Temporary notice → y 416–460; drawn at 684 × 52, scaled like the panel, as is `Gift` |
+| `Notice` | 20, 416, 581, 44 | Temporary notice → y 416–460; drawn at 684 × 52, scaled like the panel, as is `Gift` (y 464–549, two rows: who and how much, and the line of the show) |
 | `Pause` | 501, 195, 92, 53 | Tap button in place of the percentage, only while the pointer is on the panel |
 | `Wall` (hit area) | 20, 600, 1040, 550 | Hold to fire; y 600–1150 |
 | Mask top | 0, 0, 1080, 190 | |

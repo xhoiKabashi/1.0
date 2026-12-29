@@ -310,7 +310,7 @@ public partial class Siege {
         if(dust.particleCount>0)dust.Simulate(dt,false,false,false);
         sparks.RemoveAll(s=>clock-s.start>.33f);
         if(!charging){
-            if(waiting==0||mode!=Mode.March)return;
+            if(waiting==0||mode!=Mode.March||Staging)return;
             DeployCharge();
         }
         pace=MoveTowards(pace,10.35f,dt*3.15f);

@@ -165,25 +165,25 @@ public partial class Siege {
         return Replace(least,Guest(name,id));
     }
     // Gifts that arrive in the menu, after a defeat or during the fireworks count for the match that follows.
-    readonly List<(string name,int worth,string id)> early=new();
+    readonly List<(string name,int worth,string id,string kind)> early=new();
     void OpenGifts(){
         if(early.Count==0)return;
         var all=early.ToArray();early.Clear();
-        foreach(var (name,worth,id) in all)Gift(name,worth,id);
+        foreach(var (name,worth,id,kind) in all)Gift(name,worth,id,kind);
     }
-    public void Gift(string name,int worth,string id=null){
+    public void Gift(string name,int worth,string id=null,string kind=null){
         if(Banned(id)&&Fighting){if(mode==Mode.Stand)Hold(1+worth/100,null);Award(worth);return;} // it counts, but nobody reads his name
         if(mode==Mode.Ready||mode==Mode.Result||mode==Mode.Victory){
             int i=early.FindIndex(g=>g.id==id&&(id!=null||string.Equals(g.name,name,System.StringComparison.OrdinalIgnoreCase)));
-            if(i<0)early.Add((name,worth,id));else early[i]=(early[i].name,early[i].worth+worth,id);
+            if(i<0)early.Add((name,worth,id,kind));else early[i]=(early[i].name,early[i].worth+worth,id,kind??early[i].kind);
             if(Join(name,id)){var who=Viewer(name,id);who.a.Cheer(1);Light(who,Lit.Gift);}
             return;
         }
-        if(Viewer(name,id)==null&&!Join(name,id)){if(mode==Mode.Stand)Hold(1+worth/100,null);Thank(name,worth);Award(worth);return;}
+        if(Viewer(name,id)==null&&!Join(name,id)){if(mode==Mode.Stand)Hold(1+worth/100,null);Thank(name,worth,kind);Award(worth);return;}
         var p=Viewer(name,id);p.simulated=false;p.seen=viewTime;p.gave+=worth;
         if(mode==Mode.Stand)Hold(1+worth/100,p);
         p.credit+=worth;if(p.first==int.MaxValue)p.first=serial++;Sort();
-        p.a.Cheer(1);Light(p,Lit.Gift);Thank(p.name,worth);Award(worth,p);
+        p.a.Cheer(1);Light(p,Lit.Gift);Thank(p.name,worth,kind);Award(worth,p);
     }
 
     // Fancy letters become plain ones; emoji and signs the font lacks are left out.
@@ -262,9 +262,8 @@ public partial class Siege {
     // Nothing of a name may lie under the panel, nor under the two strips below it while they are up:
     // the names on the back wall step aside for a message, those on the step below it for a gift.
     bool NoticeUp=>hudStripKey.Length>0||great!=null&&great.t>greatSpotShown;
-    bool GiftUp=>presents.Count>0;
     Rect PanelNow=>paused||mode==Mode.Result||mode==Mode.Victory?BattleLayout.Menu:BattleLayout.Panel;
-    bool Covered(Rect box)=>PanelNow.Overlaps(box)||NoticeUp&&BattleLayout.Notice.Overlaps(box)||GiftUp&&BattleLayout.Gift.Overlaps(box);
+    bool Covered(Rect box)=>PanelNow.Overlaps(box)||NoticeUp&&BattleLayout.Notice.Overlaps(box)||GiftUp&&GiftBox.Overlaps(box);
     bool noticeWas,giftWas;float panelWas;
     readonly List<Tag> inside=new(),order=new();
     Vector3 tagsEye;Quaternion tagsView;float tagsLens,tagsAt;bool tagsStood;

@@ -270,10 +270,21 @@ instrument, so that it can be told apart with closed eyes.
 | 21 | `Howl` | the wolf arrives |
 | 22 | `Ride` | the riders arrive |
 | 23 | `Squad` | the squad arrives |
-| 24 | `GiftSmall` | a gift below 500 points, at most every 0.25 s |
-| 25 | `GiftMiddle` | a gift of 500 to 4,999 points |
-| 26 | `GiftBig` | a gift of 5,000 points or more |
+| 24 | `GiftPetals` | show: rose petals |
+| 25 | `GiftStars` | show: falling stars |
+| 26 | `GiftGold` | show: gold rain |
 | 27 | `Crown` | the best defender gets the crown |
+| 28 | `GiftBells` | show: four strokes of the bells |
+| 29 | `GiftDrums` | show: the tupan alone |
+| 30 | `GiftHearts` | show: a shepherd's flute |
+| 31 | `GiftFires` | show: flames and a horn that swells |
+| 32 | `GiftDance` | show: a dance in seven eighths on the çifteli |
+| 33 | `GiftCannon` | show: four cannon |
+| 34 | `GiftRockets` | show: whistles, bursts and trumpets |
+| 35 | `GiftEagle` | show: the cry of an eagle, then a wide chord |
+| 36 | `GiftStorm` | show: wind, thunder and low brass |
+
+The tune of a gift starts with its letters (`RunGifts` in `GiftShow.cs`), so two gifts never sound at once.
 
 Viewers hear the game through a phone, which plays little below about 400 Hz. Gate hits, arrow
 impacts, slams, hooves and the drone therefore got an upper knock or more upper tones. Loudest

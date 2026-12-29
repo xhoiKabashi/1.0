@@ -40,8 +40,9 @@ export class Bridge {
   chat(who) { this.#send(`chat\t${who.id}\t${who.name}`); }
   follow(who) { this.#send(`follow\t${who.id}\t${who.name}`); }
   like(who, count) { this.#send(`like\t${who.id}\t${who.name}\t${count}`); }
-  gift(who, points) {
-    const line = `gift\t${++this.number}\t${who.id}\t${who.name}\t${points}`;
+  // The name of the gift, when there is one, chooses the show that the game gives it.
+  gift(who, points, kind = '') {
+    const line = `gift\t${++this.number}\t${who.id}\t${who.name}\t${points}${kind && `\t${kind}`}`;
     this.open.set(this.number, line);
     this.#send(line);
     return this.number;

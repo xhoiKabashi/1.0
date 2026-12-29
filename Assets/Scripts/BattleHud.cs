@@ -8,12 +8,12 @@ public static class BattleLayout {
     public const float Compact=.85f;
     public static readonly Vector2 Corner=new(20,190);
     public static Rect Shown(Rect r)=>new(Corner.x+(r.x-Corner.x)*Compact,Corner.y+(r.y-Corner.y)*Compact,r.width*Compact,r.height*Compact);
-    public static readonly Rect PanelArt=new(20,190,684,258),NoticeArt=new(20,456,684,52),GiftArt=new(20,512,684,54),PauseArt=new(586,196,108,62);
+    public static readonly Rect PanelArt=new(20,190,684,258),NoticeArt=new(20,456,684,52),GiftArt=new(20,512,684,100),PauseArt=new(586,196,108,62);
     public static readonly Rect Panel=Shown(PanelArt);
     // The larger panel of the pause and the result.
     public static readonly Rect Menu=new(20,190,684,290);
     public static readonly Rect Notice=Shown(NoticeArt);
-    // Who just gave a gift. The names behind it fade while it is up.
+    // Who just gave a gift, and what it does (GiftShow.cs). The names behind it fade while it is up.
     public static readonly Rect Gift=Shown(GiftArt);
     public static readonly Rect Pause=Shown(PauseArt);
     public static readonly Rect[] PauseToggles={new(48,354,200,88),new(260,354,200,88),new(472,354,200,88)};
@@ -282,39 +282,6 @@ public partial class Siege {
         Text(at.x+60,at.y-1,inner,at.height,great.kind.title,37,cream,0,true);
     }
     Texture2D greatRed;
-    // ---- Gifts: the name and what it was worth, for a moment, in letters nobody can miss. Several gifts of one
-    // viewer in a row add up on one card; the others wait their turn, a little shorter the more of them there are.
-    sealed class Present{public string name;public int worth;public float at=-1,grew=-9;}
-    readonly System.Collections.Generic.List<Present> presents=new();
-    float thankedAt=-9;
-    void Thank(string name,int worth){
-        // Three sizes: up to 9 coins, up to 99, and more. A shower of small ones does not rattle.
-        if(worth>=500||hudNow-thankedAt>.25f){thankedAt=hudNow;Play(worth>=5000?AudioCue.GiftBig:worth>=500?AudioCue.GiftMiddle:AudioCue.GiftSmall);}
-        var same=presents.Find(g=>g.name==name);
-        if(same!=null){
-            same.worth+=worth;same.grew=hudNow;
-            if(same.at>=0)same.at=Max(same.at,hudNow-.4f);
-            return;
-        }
-        if(presents.Count>=8){int least=1;for(int i=2;i<presents.Count;i++)if(presents[i].worth<presents[least].worth)least=i;presents.RemoveAt(least);}
-        presents.Add(new Present{name=name,worth=worth,grew=hudNow});
-    }
-    void GiftCard(Rect at){
-        if(presents.Count==0)return;
-        var g=presents[0];if(g.at<0)g.at=hudNow;
-        float stay=presents.Count>3?1.1f:presents.Count>1?1.7f:2.8f,age=hudNow-g.at;
-        if(age>stay){presents.RemoveAt(0);return;}
-        float enter=ReducedMotion?1:SmoothStep(0,1,age/.16f),leave=1-SmoothStep(0,1,(age-stay+.18f)/.18f),a=enter*leave;
-        float bump=ReducedMotion?0:Max(0,1-(hudNow-g.grew)/.3f);
-        Color F(Color c){c.a*=a;return c;}
-        float x=at.x-(1-enter)*60;
-        Fill(x,at.y,at.width,at.height,F(Hex("2A0D12")));
-        Fill(x+3,at.y+3,at.width-6,at.height-6,F(white),giftPlate);
-        if(bump>0)Fill(x+3,at.y+3,at.width-6,at.height-6,F(new Color(1,1,1,.6f*bump)));
-        Fill(x+3,at.y+3,54,at.height-6,F(Hex("9A1B26")));Fill(x+9,at.y+6,42,42,F(white),starBadge);
-        Text(x+68,at.y-1,352,at.height,Plain(g.name),42,F(deep),-1);
-        Text(x+424,at.y-1-bump*3,248,at.height,"+"+g.worth,46+bump*7,F(Hex("7C0F1C")),1);
-    }
     void DrawNotice(Rect strip){
         if(hudStripKey.Length==0||hudStripText.Length==0)return;
         float now=hudNow,age=Max(0f,now-hudStripAt);

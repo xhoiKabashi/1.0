@@ -101,9 +101,9 @@ test('the line to the game: strangers are refused, unconfirmed gifts come again'
   };
   const web = await call('POST / HTTP/1.1\r\n\r\nkruja\t1\n');
   await web.closed; assert.equal(web.text, '');
-  bridge.gift({ id: 'a', name: 'A' }, 10); bridge.gift({ id: 'b', name: 'B' }, 20);
+  bridge.gift({ id: 'a', name: 'A' }, 10); bridge.gift({ id: 'b', name: 'B' }, 20, 'Rose');
   const game = await call('kruja\t1\n');
-  assert.match(game.text, /gift\t1\ta\tA\t10\ngift\t2\tb\tB\t20\n/);
+  assert.match(game.text, /gift\t1\ta\tA\t10\ngift\t2\tb\tB\t20\tRose\n/);
   const second = await call('kruja\t1\n');
   await second.closed; assert.equal(second.text, '');
   game.socket.write('ok\t1\n'); game.socket.end(); await game.closed;

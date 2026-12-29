@@ -3,7 +3,7 @@ using UnityEngine;
 // The short tunes that say who has come and what a gift was worth. Each has an instrument and a rhythm of
 // its own, so that it is known with closed eyes: horns for Skënderbeu, the çifteli for Isa Boletini, slow
 // drums and low brass for Adem Jashari, a howl for the hound, hooves and a bright trumpet for the riders,
-// a snare for the UÇK. All stay in D, like the music under them.
+// a snare for the UÇK. The twelve shows of the gifts have twelve more. All stay in D, like the music under them.
 public sealed partial class AudioLayer
 {
     // ---- Instruments ------------------------------------------------------------------------------------
@@ -270,15 +270,17 @@ public sealed partial class AudioLayer
         return Finished(b, 0.20f, 0.6f);
     }
 
-    // ---- What a gift was worth ----------------------------------------------------------------------------
-    static float[] SynthGiftSmall(int variant)
+    // ---- The shows of the gifts, see GiftShow.cs -------------------------------------------------------------
+    // Petals: two strings and a small bell.
+    static float[] SynthGiftPetals(int variant)
     {
         var b = Tune(0.95f);
         AddPluck(b, 0f, variant == 0 ? 74f : 78f, 0.7f, 0.6f, 0x1700 + variant); AddPluck(b, 0.085f, 81f, 0.8f, 0.8f, 0x1710 + variant);
         AddChime(b, 0.085f, 93f, 0.34f, 0.14f);
         return Finished(b, 0.18f, 0.6f);
     }
-    static float[] SynthGiftMiddle(int variant)
+    // Stars: four steps up, glass over the strings.
+    static float[] SynthGiftStars(int variant)
     {
         var b = Tune(1.7f);
         float[] up = variant == 0 ? new[] { 74f, 78f, 81f, 86f } : new[] { 74f, 79f, 83f, 86f };
@@ -287,7 +289,7 @@ public sealed partial class AudioLayer
         return Finished(b, 0.24f, 0.8f);
     }
     // A run up, a chord of all the horns, and the whole wall shouts.
-    static float[] SynthGiftBig()
+    static float[] SynthGiftGold()
     {
         var b = Tune(3.1f);
         float[] up = { 62, 66, 69, 74, 78, 81, 86 };
@@ -297,6 +299,149 @@ public sealed partial class AudioLayer
         AddTupan(b, 0.52f, 1.1f, 0x17A0); AddCymbal(b, 0.52f, 0.36f, 0x17A1); AddChime(b, 0.52f, 98f, 0.5f, 0.6f);
         AddHej(b, 0.74f, 1.5f, 18, 0x17A2);
         return Finished(b);
+    }
+    // Bells: the towers answer each other, high and low.
+    static float[] SynthGiftBells()
+    {
+        var b = Tune(2.6f);
+        float[] note = { 74f, 69f, 78f, 74f };
+        for (int i = 0; i < 4; i++)
+        {
+            float at = 0.52f * i;
+            AddChime(b, at, note[i], 0.95f, 0.42f); AddChime(b, at, note[i] - 12f, 0.55f, 0.55f);
+            AddNoiseLayer(b, S(at), 0.05f, 3800f, 2400f, 1.2f, 0, 0.30f, 0.0005f, 0.010f, 0x1900 + i);
+        }
+        return Finished(b, 0.42f, 1.3f);
+    }
+    // Drums: the big tupan and its thin stick, nothing else. The beats are drumBeats in GiftShow.cs.
+    static float[] SynthGiftDrums()
+    {
+        var b = Tune(2.2f);
+        float[] big = { 0f, 0.42f, 0.63f, 0.84f, 1.26f, 1.68f }, stick = { 0.21f, 0.315f, 0.525f, 1.05f, 1.155f, 1.47f, 1.575f };
+        for (int i = 0; i < big.Length; i++) AddTupan(b, big[i], i == 5 ? 1.3f : i % 2 == 0 ? 1.0f : 0.8f, 0x1920 + i);
+        for (int i = 0; i < stick.Length; i++) AddNoiseLayer(b, S(stick[i]), 0.05f, 3100f, 2300f, 1.6f, 0, 0.42f, 0.0005f, 0.012f, 0x1930 + i);
+        AddHej(b, 1.70f, 0.9f, 10, 0x1940);
+        return Finished(b, 0.22f, 0.7f);
+    }
+    // Hearts: a shepherd's flute, soft, over two low strings.
+    static float[] SynthGiftHearts()
+    {
+        var b = Tune(2.5f);
+        var rng = new Rng(0x1950);
+        float[] note = { 81f, 78f, 79f, 74f }, when = { 0f, 0.34f, 0.62f, 0.92f }, len = { 0.32f, 0.26f, 0.28f, 0.95f };
+        for (int i = 0; i < 4; i++) AddFlute(b, S(when[i]), len[i], note[i], 0.80f, 0.16f, i == 0 ? 1.2f : 0.4f, ref rng);
+        AddPluck(b, 0f, 62f, 0.34f, 1.0f, 0x1951); AddPluck(b, 0.92f, 57f, 0.34f, 1.2f, 0x1952);
+        return Finished(b, 0.40f, 1.3f);
+    }
+    // Fires: six times the breath of a flame, each higher than the last, over a horn that swells.
+    static float[] SynthGiftFires()
+    {
+        var b = Tune(3.0f);
+        for (int i = 0; i < 6; i++)
+        {
+            float at = 0.32f * i;
+            AddNoiseLayer(b, S(at), 0.60f, 520f + 170f * i, 1500f + 260f * i, 0.8f, 0, 0.62f, 0.060f, 0.150f, 0x1960 + i);
+            for (int k = 0; k < 5; k++) AddNoiseLayer(b, S(at + 0.10f + 0.07f * k), 0.03f, 3300f, 2500f, 2.0f, 0, 0.22f, 0.0004f, 0.005f, 0x1970 + 7 * i + k);
+        }
+        AddBrass(b, 0.10f, 1.20f, 50f, 0.40f, 0.50f, 0x19A0); AddBrass(b, 0.75f, 0.90f, 57f, 0.40f, 0.60f, 0x19A1);
+        foreach (float n in new[] { 50f, 62f, 65f }) AddBrass(b, 1.60f, 0.95f, n, 0.46f, 0.78f, 0x19B0 + (int)n);
+        AddTupan(b, 1.60f, 0.9f, 0x19C0);
+        return Finished(b, 0.30f, 1.0f);
+    }
+    // The dance: seven eighths, short, short and long, as in the vallja; the men shout on the last.
+    static float[] SynthGiftDance()
+    {
+        var b = Tune(3.5f);
+        const float e = 0.125f;
+        float[][] bar = { new[] { 74f, 78f, 79f, 78f, 81f, 79f, 78f }, new[] { 79f, 78f, 75f, 78f, 75f, 74f, 72f }, new[] { 74f, 78f, 79f, 81f, 84f, 82f, 81f } };
+        for (int k = 0; k < 3; k++)
+            for (int i = 0; i < 7; i++)
+            {
+                float at = (k * 7 + i) * e; bool strong = i == 0 || i == 2 || i == 4;
+                AddPluck(b, at, bar[k][i], strong ? 0.85f : 0.60f, 0.34f, 0x1A00 + 7 * k + i);
+                if (strong) { AddPluck(b, at, 62f, 0.40f, 0.4f, 0x1A20 + 7 * k + i); AddTupan(b, at, i == 4 ? 0.55f : 0.38f, 0x1A40 + 7 * k + i); }
+                else AddNoiseLayer(b, S(at), 0.04f, 5200f, 4300f, 1.4f, 0, 0.20f, 0.0005f, 0.012f, 0x1A60 + 7 * k + i);
+            }
+        AddPluck(b, 21 * e, 74f, 0.9f, 0.9f, 0x1A80); AddTupan(b, 21 * e, 0.8f, 0x1A81); AddHej(b, 21 * e, 1.3f, 14, 0x1A82);
+        return Finished(b, 0.22f, 0.7f);
+    }
+    // Four cannon from four towers; the hills answer. The shots are shotAt in GiftShow.cs.
+    static float[] SynthGiftCannon()
+    {
+        var b = Tune(3.6f);
+        float[] when = { 0.30f, 0.95f, 1.60f, 2.05f };
+        AddRoll(b, 0f, 0.28f, 0.30f, 0x1B00);
+        for (int i = 0; i < 4; i++)
+        {
+            int s = S(when[i]);
+            AddDecayTone(b, s, 0.90f, 170f - 9f * i, 52f, 0.060f, 0.95f, 0.0012f, 0.240f);
+            AddDecayTone(b, s, 0.30f, 480f, 210f, 0.030f, 0.50f, 0.0008f, 0.060f);
+            AddNoiseLayer(b, s, 0.70f, 2400f, 420f, 0.6f, 0, 1.0f, 0.0008f, 0.095f, 0x1B20 + i);
+            AddNoiseLayer(b, S(when[i] + 0.36f), 0.80f, 700f, 380f, 0.7f, 0, 0.22f, 0.050f, 0.220f, 0x1B30 + i);
+        }
+        return Finished(b, 0.34f, 1.5f);
+    }
+    // Fireworks: whistles go up, burst and crackle, and the trumpets call under them.
+    static float[] SynthGiftRockets()
+    {
+        var b = Tune(4.4f);
+        for (int k = 0; k < 5; k++)
+        {
+            float at = 0.05f + 0.40f * k + (k > 2 ? 0.4f : 0f), low = 900f + 130f * (k * 2 % 5);
+            float turn = 0f; int s0 = S(at), n = S(0.72f);
+            for (int i = 0; i < n && s0 + i < b.Length; i++)
+            {
+                float u = i / (float)n; turn += (low + 1500f * u * u + 28f * Mathf.Sin(u * 95f)) / SR; turn -= (int)turn;
+                b[s0 + i] += Wave(turn) * 0.20f * Smooth01(u / 0.1f) * (1f - Smooth01((u - 0.85f) / 0.15f));
+            }
+            float bang = at + 0.75f;
+            AddDecayTone(b, S(bang), 0.40f, 300f, 120f, 0.030f, 0.55f, 0.0010f, 0.080f);
+            AddNoiseLayer(b, S(bang), 0.35f, 2100f, 700f, 0.6f, 0, 0.62f, 0.0008f, 0.055f, 0x1C00 + k);
+            for (int j = 0; j < 12; j++) AddNoiseLayer(b, S(bang + 0.12f + 0.055f * j + 0.02f * (j * 7 % 3)), 0.02f, 5600f, 4300f, 2.0f, 0, 0.26f * (1f - j / 14f), 0.0003f, 0.004f, 0x1C20 + 13 * k + j);
+        }
+        float[] note = { 74f, 74f, 78f, 81f }, when = { 0.80f, 1.10f, 1.25f, 1.60f }, len = { 0.20f, 0.10f, 0.26f, 1.10f };
+        for (int i = 0; i < 4; i++) { AddBrass(b, when[i], len[i], note[i], 0.50f, 0.80f, 0x1CA0 + i); AddBrass(b, when[i], len[i], note[i] - 12f, 0.40f, 0.70f, 0x1CB0 + i); }
+        return Finished(b, 0.30f, 1.1f);
+    }
+    // The eagle: its cry twice from high up, then a wide, slow chord as the wings open.
+    static float[] SynthGiftEagle()
+    {
+        var b = Tune(4.3f);
+        void Cry(float at, float len, float amp, int seed)
+        {
+            var rng = new Rng(seed); var throat = new Svf(); float turn = 0f; int s0 = S(at), n = S(len);
+            for (int i = 0; i < n && s0 + i < b.Length; i++)
+            {
+                float u = i / (float)n, t = i / (float)SR;
+                float f = 1500f + 1250f * Smooth01(u / 0.12f) - 950f * Smooth01((u - 0.15f) / 0.85f) + 45f * Mathf.Sin(t * 190f);
+                turn += f / SR; turn -= (int)turn; float two = turn * 2f; two -= (int)two;
+                float loud = Smooth01(u / 0.06f) * (1f - Smooth01((u - 0.45f) / 0.55f));
+                b[s0 + i] += (Wave(turn) * 0.62f + Wave(two) * 0.24f + throat.Band(rng.Bi(), f, 3f) * 0.42f) * loud * amp;
+            }
+        }
+        Cry(0f, 0.75f, 0.70f, 0x1D00); Cry(0.55f, 0.95f, 0.85f, 0x1D01);
+        for (int i = 0; i < 4; i++) AddNoiseLayer(b, S(0.9f + 0.62f * i), 0.45f, 420f, 780f, 0.7f, 0, 0.40f, 0.110f, 0.120f, 0x1D10 + i); // the beat of the wings
+        AddTupan(b, 1.10f, 1.1f, 0x1D20);
+        foreach (float n in new[] { 38f, 50f, 57f, 62f }) AddBrass(b, 1.10f, 1.05f, n, 0.48f, 0.66f, 0x1D30 + (int)n);
+        foreach (float n in new[] { 46f, 58f, 65f, 70f }) AddBrass(b, 2.20f, 0.55f, n, 0.46f, 0.74f, 0x1D80 + (int)n);
+        foreach (float n in new[] { 38f, 50f, 62f, 69f, 74f }) AddBrass(b, 2.80f, 1.10f, n, 0.46f, 0.84f, 0x1DD0 + (int)n);
+        AddTupan(b, 2.20f, 0.8f, 0x1E30); AddTupan(b, 2.80f, 1.2f, 0x1E31); AddCymbal(b, 2.80f, 0.30f, 0x1E32);
+        return Finished(b, 0.40f, 1.4f);
+    }
+    // The storm: wind, five strokes of thunder with a crack before each, and deep brass that climbs by half steps.
+    static float[] SynthGiftStorm()
+    {
+        var b = Tune(4.6f);
+        AddNoiseLayer(b, 0, 4.2f, 480f, 900f, 1.6f, 0, 0.20f, 0.60f, 2.4f, 0x1F00);
+        for (int k = 0; k < 5; k++)
+        {
+            float at = 0.45f + 0.72f * k, amp = k == 4 ? 1.15f : 0.85f;
+            for (int j = 0; j < 4; j++) AddNoiseLayer(b, S(at + 0.016f * j), 0.09f, 3700f - 500f * j, 2100f, 0.8f, 0, 0.62f * amp, 0.0004f, 0.014f, 0x1F10 + 5 * k + j);
+            AddDecayTone(b, S(at + 0.05f), 0.8f, 130f, 48f, 0.10f, 0.70f * amp, 0.004f, 0.260f);
+            for (int j = 0; j < 4; j++) AddNoiseLayer(b, S(at + 0.09f + 0.11f * j), 0.40f, 620f - 90f * j, 300f, 0.7f, 0, 0.44f * amp / (1 + 0.5f * j), 0.018f, 0.120f, 0x1F40 + 5 * k + j);
+            foreach (float n in new[] { 38f, 50f, 57f }) AddBrass(b, at, k == 4 ? 0.95f : 0.46f, n + (k < 4 ? k : 0), 0.30f, 0.86f, 0x1F80 + 60 * k + (int)n);
+        }
+        return Finished(b, 0.36f, 1.5f);
     }
     // The best defender of the match: a roll, three chords that climb, bells on the last.
     static float[] SynthCrown()

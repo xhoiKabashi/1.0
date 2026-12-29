@@ -109,7 +109,7 @@ export class Reader {
     const each = gifts[combo.id] ?? gifts[combo.name] ?? combo.coins * pointsPerCoin;
     const points = Math.min(mostPoints, Math.round(each * more));
     if (!(points > 0)) return;
-    const number = this.bridge.gift(combo.who, points), { name, handle } = combo.who;
+    const number = this.bridge.gift(combo.who, points, combo.name), { name, handle } = combo.who;
     this.log(`Gift ${number}: ${name}${handle ? ` (@${handle})` : ''}, ${more} x ${combo.name}, ${combo.coins * more} coins, ${points} points`);
   }
 }

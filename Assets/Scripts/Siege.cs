@@ -215,7 +215,7 @@ public partial class Siege:MonoBehaviour {
         risen=0;risenAt=wonAt=greatFell=honoured=-99;raised=false;
         scars=0;scarAt=nextWisp=-9;nextClimb=clock=0;
         lastGate=lastOrder=rain=heroEnd=restUntil=-5;noticeUntil=clock=oil=autoFire=0;
-        world.ClearMarks();presents.Clear();asked.Clear();gone.Clear();greatLeft=1;
+        world.ClearMarks();presents.Clear();flownAt=stageUntil=-99;asked.Clear();gone.Clear();greatLeft=1;
         foreach(var p in posts){if(p.walkFor>0)Post(p,p.place);p.kills=p.credit=p.gave=0;p.star=false;p.a.Rifle(false);p.draw=-3;p.first=int.MaxValue;p.cool=0;}
         posts[0].name=user;
         for(int i=1;i<posts.Count;i++)posts[i].name=string.Equals(posts[i].given,user,StringComparison.OrdinalIgnoreCase)?posts[i].given+" II":posts[i].given;
@@ -319,7 +319,7 @@ public partial class Siege:MonoBehaviour {
         if(calls.Contains(same))TellQueue(same);
     }
     void NextCall(){
-        if(mode!=Mode.March)return;
+        if(mode!=Mode.March||Staging)return;
         if(squadDue)Deploy();
         MakeWay();
         if(eagle!=null||shooter!=null||qeni!=null){restUntil=clock+(calls.Count>0&&!drill?shortRest:rest);return;}
@@ -336,7 +336,7 @@ public partial class Siege:MonoBehaviour {
         if(squad.Count==0&&!squadDue)squadDeed=null;
         squadDeed=Share(squadDeed,by);
         if(squad.Count>0)squadEnd=Min(clock+24.4f,squadEnd+12.2f);
-        else if(mode==Mode.March)Deploy();
+        else if(mode==Mode.March&&!Staging)Deploy();
         else squadDue=true;
     }
     Fighter Target(int offset=0){
@@ -555,6 +555,7 @@ public partial class Siege:MonoBehaviour {
         if(Input.GetKeyDown(KeyCode.U))Deploy();
         if(Input.GetKeyDown(KeyCode.N))Join(names[posts.Count%names.Length]+"_"+posts.Count);
         if(Input.GetKeyDown(KeyCode.G))Gift(posts[1+(int)(clock*7)%(posts.Count-1)].name,500);
+        if(Input.GetKeyDown(KeyCode.H))Rehearse();
         if(Input.GetKeyDown(KeyCode.F8))Summon();
         if(Input.GetKeyDown(KeyCode.F6))QueueCharge();
     }

@@ -50,17 +50,27 @@ public enum AudioCue
     Revolver = 15,
     Burst = 16,
     Drone = 17,
-    // Tunes, see Motifs.cs: who has come, how big a gift was, the best defender.
+    // Tunes, see Motifs.cs: who has come, the shows of the gifts, the best defender.
     Skenderbeu = 18,
     Isa = 19,
     Adem = 20,
     Howl = 21,
     Ride = 22,
     Squad = 23,
-    GiftSmall = 24,
-    GiftMiddle = 25,
-    GiftBig = 26,
-    Crown = 27
+    GiftPetals = 24,
+    GiftStars = 25,
+    GiftGold = 26,
+    Crown = 27,
+    // The other shows of the gifts, see GiftShow.cs. Every one has a tune of its own.
+    GiftBells = 28,
+    GiftDrums = 29,
+    GiftHearts = 30,
+    GiftFires = 31,
+    GiftDance = 32,
+    GiftCannon = 33,
+    GiftRockets = 34,
+    GiftEagle = 35,
+    GiftStorm = 36
 }
 
 /// <summary>Adaptive music states. <see cref="Boss"/> is an alias for <see cref="HighIntensity"/>.</summary>
@@ -275,13 +285,22 @@ public sealed partial class AudioLayer
         new CueSpec(.32f,.2f,.2f,0f,2.4f,.45f), // Howl
         new CueSpec(.33f,0f,.2f,0f,2.2f,.50f), // Ride
         new CueSpec(.33f,0f,.2f,0f,1.4f,.55f), // Squad
-        new CueSpec(.28f,0f,.5f,.10f), // GiftSmall
-        new CueSpec(.34f,0f,.3f,.05f,.8f,.70f), // GiftMiddle
-        new CueSpec(.37f,0f,.2f,0f,2.4f,.45f), // GiftBig
-        new CueSpec(.38f,0f,.2f,0f,4.0f,.30f) // Crown
+        new CueSpec(.28f,0f,.5f,.10f), // GiftPetals
+        new CueSpec(.34f,0f,.3f,.05f,.8f,.70f), // GiftStars
+        new CueSpec(.37f,0f,.2f,0f,2.4f,.45f), // GiftGold
+        new CueSpec(.38f,0f,.2f,0f,4.0f,.30f), // Crown
+        new CueSpec(.30f,0f,.3f,.05f,1.2f,.70f), // GiftBells
+        new CueSpec(.33f,0f,.3f,.05f,1.2f,.70f), // GiftDrums
+        new CueSpec(.27f,0f,.3f,.05f,1.2f,.70f), // GiftHearts
+        new CueSpec(.35f,0f,.3f,0f,1.8f,.55f), // GiftFires
+        new CueSpec(.36f,0f,.3f,0f,2.4f,.45f), // GiftDance
+        new CueSpec(.38f,0f,.3f,0f,2.0f,.50f), // GiftCannon
+        new CueSpec(.37f,0f,.2f,0f,3.2f,.45f), // GiftRockets
+        new CueSpec(.38f,0f,.2f,0f,3.2f,.42f), // GiftEagle
+        new CueSpec(.38f,0f,.2f,0f,3.2f,.42f) // GiftStorm
     };
 
-    static readonly int[] VariantCounts = { 3, 3, 4, 3, 2, 2, 2, 2, 4, 3, 2, 3, 3, 2, 2, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1 };
+    static readonly int[] VariantCounts = { 3, 3, 4, 3, 2, 2, 2, 2, 4, 3, 2, 3, 3, 2, 2, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
 
     // Adaptive vertical mix: rows = AudioState, columns = stems [Drone, Menu, Battle, High].
     // Values are AudioSource.volume for a stem normalised to ~0.98 peak.
@@ -1025,10 +1044,19 @@ public sealed partial class AudioLayer
             case AudioCue.Howl: return SynthHowl();
             case AudioCue.Ride: return SynthRide();
             case AudioCue.Squad: return SynthSquad();
-            case AudioCue.GiftSmall: return SynthGiftSmall(variant);
-            case AudioCue.GiftMiddle: return SynthGiftMiddle(variant);
-            case AudioCue.GiftBig: return SynthGiftBig();
+            case AudioCue.GiftPetals: return SynthGiftPetals(variant);
+            case AudioCue.GiftStars: return SynthGiftStars(variant);
+            case AudioCue.GiftGold: return SynthGiftGold();
             case AudioCue.Crown: return SynthCrown();
+            case AudioCue.GiftBells: return SynthGiftBells();
+            case AudioCue.GiftDrums: return SynthGiftDrums();
+            case AudioCue.GiftHearts: return SynthGiftHearts();
+            case AudioCue.GiftFires: return SynthGiftFires();
+            case AudioCue.GiftDance: return SynthGiftDance();
+            case AudioCue.GiftCannon: return SynthGiftCannon();
+            case AudioCue.GiftRockets: return SynthGiftRockets();
+            case AudioCue.GiftEagle: return SynthGiftEagle();
+            case AudioCue.GiftStorm: return SynthGiftStorm();
             default: return SynthUiClick(0);
         }
     }

@@ -84,6 +84,57 @@ MonoBehaviour:
     distance: 62
   killCams: 2
   killCamGap: 6
+  useGiftCamera: 1
+  giftRest: 15
+  giftViews:
+  - at: {x: 0.4, y: 5, z: 0}
+    screen: {x: 540, y: 700}
+    pitch: 13
+    yaw: 15
+    lens: 30
+    distance: 66
+  - at: {x: 0.6, y: 8, z: 8}
+    screen: {x: 540, y: 600}
+    pitch: 32
+    yaw: -13
+    lens: 28
+    distance: 78
+  - at: {x: 1, y: 5, z: -1}
+    screen: {x: 540, y: 740}
+    pitch: 11
+    yaw: -10
+    lens: 32
+    distance: 60
+  - at: {x: 0.8, y: 14, z: 12}
+    screen: {x: 540, y: 780}
+    pitch: 12
+    yaw: 7
+    lens: 30
+    distance: 96
+  - at: {x: 0.8, y: 0, z: 0}
+    screen: {x: 540, y: 1230}
+    pitch: 17
+    yaw: -5
+    lens: 28
+    distance: 112
+  - at: {x: 0.8, y: 25, z: 21}
+    screen: {x: 560, y: 675}
+    pitch: 9
+    yaw: -2
+    lens: 32
+    distance: 100
+  - at: {x: 0, y: 1.3, z: 0}
+    screen: {x: 540, y: 660}
+    pitch: 16
+    yaw: 9
+    lens: 26
+    distance: 25
+  - at: {x: 2, y: 1.2, z: -6}
+    screen: {x: 540, y: 930}
+    pitch: 13
+    yaw: 7
+    lens: 32
+    distance: 74
   shake: {x: 0.16, y: 0.12, z: 0.22}
   calmShake: 0.28
   hours:

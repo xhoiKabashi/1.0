@@ -21,6 +21,8 @@ Leave the black window open while you stream. Close it with Ctrl+C. At the botto
 
 A combo counts once, when it ends. What viewers write is never shown in the game, only their names. A bad name or a link is shown as "Mbrojtës" and a number. The word list cannot know everything: click a name in the game with the right mouse button to remove that person.
 
+Each gift also gets a show of its own in the game: another sound, another text, and for bigger gifts another camera. A Rose brings petals and a heart brings hearts, unless they were just shown.
+
 ## Where is my gift?
 
 Open today's file in the folder `log`. Each gift has a number, the sender, the coins and the points:
@@ -50,4 +52,4 @@ Without the second line the game has not saved it yet: it was closed, or still i
 
 ## For developers
 
-`npm test` checks combos, repeated messages and lost connections. The helper listens on 127.0.0.1:21213; the game (`Assets/Scripts/Live.cs`) calls it and sends `kruja<TAB>1`. After that come lines with tabs: `hello run`, `state live|waiting|lost`, `chat id name`, `follow id name`, `like id name count`, `gift number id name points`, and `ping`. The game answers `ok number` once a gift is in its saved match; without that answer the gift is sent again at the next connection.
+`npm test` checks combos, repeated messages and lost connections. The helper listens on 127.0.0.1:21213; the game (`Assets/Scripts/Live.cs`) calls it and sends `kruja<TAB>1`. After that come lines with tabs: `hello run`, `state live|waiting|lost`, `chat id name`, `follow id name`, `like id name count`, `gift number id name points kind` (the last is the name of the gift), and `ping`. The game answers `ok number` once a gift is in its saved match; without that answer the gift is sent again at the next connection.

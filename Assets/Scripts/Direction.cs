@@ -73,6 +73,22 @@ public sealed class Direction:ScriptableObject {
     [Tooltip("How often in a match the camera follows the bullet of a sniper to its target. 0 is never.")] [Range(0,10)] public int killCams=2;
     [Tooltip("At least so many waves between two of them.")] [Min(1)] public int killCamGap=6;
 
+    [Header("Gifts")]
+    [Tooltip("Off: the camera stays where it is when a gift comes; its sound, its letters and its effect stay.")] public bool useGiftCamera=true;
+    [Tooltip("At least so many seconds between two of these flights. A big gift waits a third of that.")] [Min(0)] public float giftRest=15;
+    [Tooltip("The views of the eight bigger shows: fires, dance, cannon, stars, rockets, eagle, gold (seen from the giver), storm.")]
+    public View[] giftViews={
+        new(){at=new Vector3(.4f,5,0),screen=new Vector2(540,700),pitch=13,yaw=15,lens=30,distance=66},
+        new(){at=new Vector3(.6f,8,8),screen=new Vector2(540,600),pitch=32,yaw=-13,lens=28,distance=78},
+        new(){at=new Vector3(1,5,-1),screen=new Vector2(540,740),pitch=11,yaw=-10,lens=32,distance=60},
+        new(){at=new Vector3(.8f,14,12),screen=new Vector2(540,780),pitch=12,yaw=7,lens=30,distance=96},
+        new(){at=new Vector3(.8f,0,0),screen=new Vector2(540,1230),pitch=17,yaw=-5,lens=28,distance=112},
+        new(){at=new Vector3(.8f,25,21),screen=new Vector2(560,675),pitch=9,yaw=-2,lens=32,distance=100},
+        new(){at=new Vector3(0,1.3f,0),screen=new Vector2(540,660),pitch=16,yaw=9,lens=26,distance=25},
+        new(){at=new Vector3(2,1.2f,-6),screen=new Vector2(540,930),pitch=13,yaw=7,lens=32,distance=74}
+    };
+    public View GiftView(int i)=>giftViews==null||giftViews.Length==0?main:giftViews[Mathf.Clamp(i,0,giftViews.Length-1)];
+
     [Header("Shake when the gate is hit")]
     [Tooltip("Sideways, upwards (metres) and roll (degrees), for the hardest blow.")] public Vector3 shake=new(.16f,.12f,.22f);
     [Tooltip("The share that is left with 'reduced motion'.")] [Range(0,1)] public float calmShake=.28f;
