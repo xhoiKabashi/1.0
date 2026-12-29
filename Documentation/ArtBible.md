@@ -328,17 +328,17 @@ callout; keep the plume in frame and the feet on the road.
 | Rider | Weapon | Lane | File delay | Rank gap | Scale |
 |---|---|---|---|---|---|
 | Captain | Lance | 0 | 0 | 0 | 1.03 |
-| Second | Lance | −1 | 5.0 | 5.0 | 1.00 |
-| Third | Lance | +1 | 9.6 | 6.6 | 1.01 |
-| Fourth | Sabre | −1 | 14.3 | 11.1 | 0.98 |
-| Fifth | Sabre | +1 | 19.0 | 12.7 | 1.00 |
+| Second | Lance | +1 | 4.6 | 2.9 | 1.00 |
+| Third | Lance | −1 | 7.1 | 3.5 | 1.01 |
+| Fourth | Sabre | +1 | 10.1 | 7.2 | 0.98 |
+| Fifth | Sabre | −1 | 12.6 | 7.8 | 1.00 |
 
 - **Models.** `Rider` and `Warhorse` from `Art/Hero`, after two model sheets of the project owner. The scale
   multiplies a common 1.32, a little more than the 1.19 of the men on foot.
 - **Look.** Steel cuirass with the black eagle, helmet with a brass band and mail, red cape with the eagle and a gold
   border. Bay horses with a black mane and a white blaze; red blanket with the eagle, brown saddle and stirrups. The
   five differ only by the wear looks of `HeroModel`.
-- **Silhouette.** The only mounted unit: a single file compressing into staggered pairs beyond the doors (over
+- **Silhouette.** The only mounted unit: they leave the gate close together, left and right in turn, and close up to two tight pairs behind the captain (over
   4–20 m). Lances are low under the arch, up on the road and level near an enemy. Four-beat gallop; the cape lies back
   over the croup.
 - **Rules.** Keep exactly five riders. The steel has the quiet shine of the soldiers, so it does not blink in the
@@ -446,7 +446,7 @@ Box projection uses the dominant normal axis in `Weathering.Projection`; ground 
   width becomes letterbox. On a 9:19.5/9:20 phone it stays a 9:16 rectangle with bars; on 16:9 it
   becomes a narrow centred column. `Screen.safeArea` is honoured before fitting.
 - All coordinates below are design pixels, origin top-left; tap hit areas follow the same fit.
-- HUD is hidden while inspecting (F5), during the F9 hero follow and F7 cavalry follow, and in the
+- HUD is hidden while inspecting (F5), during the F9 hero follow and F7 cavalry view, and in the
   F10 portrait. The combat HUD returns once the camera blend has settled (`viewBlend ≤ .006`).
 
 ### 6.2 Reserved regions (`BattleLayout`)
@@ -570,7 +570,7 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
   sweep; commander, standard bearer and hound carry their own bias and the neutral style is the
   previous shared pose. `Cheer(strength)` and `Flinch(strength)` are wired: cheer on wave clear,
   flinch on arrow/sword/cavalry damage.
-- **Slow motion only as authored:** F9 hero follow 71%, F7 cavalry follow 70%. Hit-stop only on
+- **Slow motion only as authored:** F9 hero follow 71%, F7 cavalry view 70%. Hit-stop only on
   hero contacts (43 ms light, 78 ms heavy); `ReducedMotion` scales hold to ×0.45 and the hero
   shake/roll to ×0.32/×0.4.
 - **The camera is a calm observer:** slow orbit, damped follow, short jolts. No free-look in
@@ -588,13 +588,13 @@ clear. The polling/`Say()` fallback stays for anything not hooked.
 | Battle camera | Main: still, which also keeps the stream sharp. Fight and giant: in 1.3 s, 6 to 14 s long, a push of 6 %, back in 1.3 s; at least 8 s on the whole castle between two (`CameraWork.cs`). The menu keeps its slow orbit `sin(0.20·t)·3.8 − 9`°. |
 | Inspect (F5) | Perspective; yaw turn −19..+38°, pitch 10.5°+tilt (−7..+23°), distance 31+zoom (−16..+9), blended projection; HUD hidden. |
 | Lobby→battle | `transition` moves at 0.71/s; `viewBlend = SmoothStep(0,1,transition)`; combat HUD returns at ≤.006. |
-| Close-up cut | The hero and cavalry follow cameras cut, never pan. The `Town` and `Keep` meshes stay visible in every camera. |
+| Close-up cut | The hero follow camera cuts, never pans. The `Town` and `Keep` meshes stay visible in every camera. |
 | March | 4.85→5.8 u/s; lane spacing 3.24 m (4.4 m boss); 3 spawns/2.2 s; 48 cap; leg swing ±30°; step phase 2.73 rad/m; bob `=.068·abs(sin)+.014·sin(3t)`; hit recoil 26° (bow roles) / 22° (melee) over 0.23 s; attack swing 0.32 s then 1.28 s reset. |
 | Archers | Manual volley every 0.8 s, 3 arrows at 0.035 s spacing; auto fire 0.48 s (0.09 s during `Breshëri Shigjetash`); draw peaks 0.22 s after the order; arrow flight `.31+.007·distance` (0.12 s at tier ≥11), +11·t(1−t) world-units arc. |
 | Hero | 20 s; 4-step chain: 0 cut 0.405 s (contact .476), 1 backhand 0.361 s (.471), 2 double spin 0.54 s (.400 and .690), 3 winged landing 0.856 s (.602); windup 0–.235, cut .235–.715; approach fractions .414/.34/.57; landing apex 2.85 m. |
 | Hero contact | 11.5 m cut, 13 m spin, 16 m slam; hit-stop 43/78 ms (×0.45 reduced); camera jolt .61/1.0 (×0.32 reduced) decaying at 6/s, ±.086 m and ±1.1° roll (×0.4 reduced); follow-cam orbit ±2.24 m, FOV 43–51°, 71% speed; footstep dust when speed <14. |
 | Battle impact shake | Gate strike adds `impactShake = min(1, impactShake + amount/maxHp·2.2 + .32)`; `LateUpdate` offsets the camera ±.16 m lateral / ±.12 m vertical and rolls ±.22°, scaled by `impactShake²` (×0.28 reduced), decaying at 3.6/s. |
-| Cavalry | 5 riders; pace 6.5→10.35 u/s at 3.15/s; gate open −6→−2 m, close 22→26 m; single file→pairs over 4–20 m; gallop stride 4.7 × scale (6.2–6.4 m); follow-cam only at lead ≥2 m, target +2.21 m, FOV 48–59°, 70% speed; tumble 0.54 s to 121°, 3.3 m lateral, lift `4.5·u(1−u)`. |
+| Cavalry | 5 riders; pace 6.5→10.35 u/s at 3.15/s; gate open −6→−2 m, close 22→26 m; single file→pairs over 4–20 m; gallop stride 4.7 × scale (6.2–6.4 m); lanes 1.6 m apart, second pair at least 4.1 m behind the first; still camera (`charge` in the Direction asset), distance 94 m, lens 22°; tumble 0.54 s to 121°, 3.3 m lateral, lift `4.5·u(1−u)`. |
 | Gate | Leaves ±98°; shudder ±18 px at 98 rad/s decaying over 0.2 s; `Fracture` ≤60%, `Breach` ≤25%; gate attacker window 0.32 s then 1.28 s. |
 | UI timings | Wave banner 2.8 s (boss 3.2 s); notice default 2.8 s (start hint 6 s, `Skënderbeu` 2.4 s, `Kalorësia · 5` 2.5 s, repair 2.6 s); reward 3 s; damage labels 0.58 s; wave interval / result 5 s; leader crest pulse 0.3 s; name tag 4 s. |
 

@@ -3,13 +3,13 @@ using static UnityEngine.Mathf;
 
 // The camera of the battle itself: the whole castle, and the close view of the gate while the enemy stands
 // before it. The shots, times and limits are in the Direction asset. The heroes have cameras of their own
-// (Director.cs, BattleCamera.cs, Cavalry.cs, Qeni.cs); from those the picture glides back to this one.
+// (Director.cs, BattleCamera.cs, Qeni.cs); from those the picture glides back to this one.
 public partial class Siege {
     static Direction Style=>Direction.Current;
     Direction.View shotFrom,shotNow;
     bool closeUp,shotReady;
     // The moments with a view of their own. Everything else is the battle: the whole castle, or close to the gate.
-    enum Moment{None,Arrival,Victory,Defeat,Honour,Snipers}
+    enum Moment{None,Arrival,Victory,Defeat,Honour,Snipers,Charge}
     Moment moment;
     float hornAt=-99;bool alarmed; // when the army of this wave set out; the gate has been in danger
     float tall,shotAge,shotMove=1,shotTime=1,crowdFor,quietFor;
@@ -30,7 +30,7 @@ public partial class Siege {
         shotAge+=seconds;
         var next=MomentNow();
         if(next!=moment){
-            shotTime=next==Moment.Victory?style.victoryTime:next==Moment.Honour||next==Moment.Snipers?1.5f:style.momentMove;
+            shotTime=next==Moment.Victory?style.victoryTime:next==Moment.Honour||next==Moment.Snipers?1.5f:next==Moment.Charge||moment==Moment.Charge?style.moveTime:style.momentMove;
             moment=next;closeUp=false;shotFrom=shotNow;shotMove=0;shotAge=0;
         }
         bool fighting=AtTheGate(style.fightReach)>=style.fightEnemies;
@@ -54,10 +54,12 @@ public partial class Siege {
         if(moment==Moment.Defeat){to=style.defeat;to.distance*=1-2*style.push*Clamp01(shotAge/5);}
         if(moment==Moment.Honour)to=HonourView();
         if(moment==Moment.Snipers){to=style.snipers;to.distance*=1-style.push*Clamp01(shotAge/8);}
+        if(moment==Moment.Charge)to=style.charge; // no creeping here: it stands still
         shotNow=Direction.View.Between(shotFrom,to,SmoothStep(0,1,shotMove));
     }
     Moment MomentNow(){
         var style=Style;
+        if(ChargeView&&!ReducedMotion&&!crowd&&!mask&&!paused)return Moment.Charge;
         if(!style.useMoments||ReducedMotion||crowd||mask||CastHolds||paused)return paused?moment:Moment.None;
         if(Honoured)return Moment.Honour;
         if(mode==Mode.Victory)return Moment.Victory;
@@ -75,7 +77,7 @@ public partial class Siege {
 
     // After the battle camera stands: come back from the close view of a hero without a jump.
     void GlideBack(float seconds){
-        bool close=portraitView||CastHolds||rideLock||flight!=null;
+        bool close=portraitView||CastHolds||flight!=null;
         var c=world.camera;var t=c.transform;
         if(close){wasClose=true;wasFlight=flight!=null;lastEye=t.position;lastView=t.rotation;lastLens=c.fieldOfView;return;}
         if(wasClose){wasClose=false;glide=ReducedMotion||mode!=Mode.March&&!wasFlight?1:0;}

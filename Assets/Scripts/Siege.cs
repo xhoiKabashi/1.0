@@ -615,7 +615,6 @@ public partial class Siege:MonoBehaviour {
         DirectBattle(paused||inspecting?0:cameraDt);
         world.View(viewBlend,viewTime,turn,tilt,zoom,shotNow);
         if(inspecting&&bearer!=null&&bearer.flag)bearer.flag.gameObject.SetActive(true);
-        if(!inspecting&&!portraitView&&paused)FollowCharge(0);
         if(paused||inspecting)DuelCamera(0);
         if(paused&&!inspecting)FlightCamera(0);
         if(paused||inspecting||(viewBlend>.001f&&mode!=Mode.Ready&&clock>2))return;
@@ -626,11 +625,10 @@ public partial class Siege:MonoBehaviour {
         // The shooters walk at normal speed; only their volleys are slowed down.
         if(CastHolds)seconds=0;
         seconds*=FlightPace;
-        accum+=seconds*(cast==Cast.Riders?.62f:portraitView?(shooter!=null?Lerp(1,.71f,stance):.71f):follow&&charging&&!capture?.7f:1f);
+        accum+=seconds*(portraitView?(shooter!=null?Lerp(1,.71f,stance):.71f):follow&&charging&&!capture?.7f:1f);
         while(accum+1e-6f>=dt){accum-=dt;Tick();}
         AdvanceCast(Min(Time.deltaTime,.15f));
         DuelCamera(seconds);
-        if(!portraitView&&!CastHolds)FollowCharge(seconds);
         FlightCamera(Min(Time.deltaTime,.1f));
         float alive=clock+(CastHolds?castTime:0);
         PoseSnipers(); // their lasers are drawn with the rest
