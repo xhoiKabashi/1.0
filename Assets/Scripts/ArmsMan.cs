@@ -68,7 +68,7 @@ public sealed partial class ArmsMan : SkinnedRig {
         if(model.Bone("String")>=0){
             drill=Drill.Draw;bow=weapon;line=bones[model.Bone("String")];arrow=bones[model.Bone("Arrow")];
             brace=line.localPosition.y;musket=bones[model.Bone("Musket")];
-            fore=.42f;lift=.04f;lower=.03f;muzzle=new(0,.073f,1.02f);Arm(false);
+            fore=.42f;lift=.04f;lower=-.05f;muzzle=new(0,.073f,1.02f);Arm(false);
         }
         walk=model.clips["Walk"];run=model.clips["Run"];mix=new HeroPose(model.animated);upright=new HeroPose(model.animated);
         if(leader)cape=new HeroCape(model,bones,root,id is "NaziChief" or "SerbChief" or "OttomanChief"?.055f:.08f);
@@ -181,34 +181,36 @@ public sealed partial class ArmsMan : SkinnedRig {
     // The bow hangs in his left hand. It comes up, the right hand takes the string to his cheek and
     // lets go at the top of act; then the arm sinks again.
     void Draw(float act,bool falling,float back,float breath,float cheer){
-        float up=SmoothStep(0,1,act/.55f),pull=falling?0:SmoothStep(0,1,InverseLerp(.35f,1,act));
-        float blade=62*up+6,wave=cheer*(1-up);
+        // The string goes back while the bow rises, so his hands are never both at the grip.
+        float up=SmoothStep(0,1,act/.42f),pull=falling?0:SmoothStep(0,1,act/.42f);
+        float blade=74*up+6,wave=cheer*(1-up);
         Turn(spine,Quaternion.Euler(back*.4f+2*up,blade*.3f,0));
         Turn(spine1,Quaternion.Euler(back*.3f+2*up,blade*.35f,0));
         Turn(spine2,Quaternion.Euler(back*.3f+3*up,blade*.35f,0));
         Turn(sides[0].shoulder,Quaternion.Euler(0,6*up,0));
         var drift=root.InverseTransformPoint(bones[spine2].position)-model.joint[spine2];
         // z runs along the bow and y back to the string. The enemy stands below the wall.
-        var aim=new Vector3(-.05f,-.30f,1).normalized;
+        // He stands sideways: the left arm straight out to the bow, the right fist at his cheek.
+        Vector3 cheek=new(.07f,1.69f,.10f),grip=new(-.22f,1.56f,.74f),aim=(grip-cheek).normalized;
         var rest=Quaternion.LookRotation(new Vector3(-.10f,.86f,.50f),new Vector3(.25f,.35f,-1));
         var level=Quaternion.LookRotation(new Vector3(.16f,1,.30f),-aim);
-        var place=Vector3.Lerp(new Vector3(-.42f,.98f+.01f*breath,.30f),new Vector3(-.06f,1.50f,.72f),up);
+        var place=Vector3.Lerp(new Vector3(-.42f,.98f+.01f*breath,.30f),grip,up);
         place+=new Vector3(-.10f,.86f,.02f)*wave;
         bow.SetLocalPositionAndRotation(drift+place,Quaternion.Slerp(rest,level,up));
-        line.localPosition=arrow.localPosition=new Vector3(0,Lerp(brace,.66f,pull),0);
+        line.localPosition=arrow.localPosition=new Vector3(0,Lerp(brace,(grip-cheek).magnitude,pull),0);
         arrow.localScale=falling||act<.05f?Vector3.zero:Vector3.one;
         Hold(sides[0],0,Vector3.down,new Vector3(-.9f,-1,-.2f));
         // The right hand waits at the belt, goes to the string with the arrow and opens past his ear.
         var r=sides[1];
         var fist=root.rotation*Quaternion.LookRotation(new Vector3(-.42f,-.35f,.9f),Vector3.up)*Quaternion.Inverse(r.grip);
         var free=new Vector3(.40f,1.08f,.20f);
-        if(falling)free=Vector3.Lerp(free,new Vector3(.44f,1.52f,-.06f),up);
+        if(falling)free=Vector3.Lerp(free,new Vector3(.22f,1.68f,-.08f),up);
         free+=new Vector3(.08f,.72f,.10f)*wave;
         Reach(r,root.TransformPoint(drift+free),fist,root.rotation*new Vector3(.7f,-1,-.7f));
-        float grab=falling?0:SmoothStep(0,1,act/.35f);
+        float grab=falling?0:SmoothStep(0,1,act/.22f);
         if(grab>0){
             Quaternion a=bones[r.arm].localRotation,b=bones[r.fore].localRotation,c=bones[r.hand].localRotation;
-            Hold(r,line.localPosition,Vector3.down,new Vector3(1,-.25f,-.4f));
+            Hold(r,line.localPosition,Vector3.down,new Vector3(1,.05f,-.6f));
             bones[r.arm].localRotation=Quaternion.Slerp(a,bones[r.arm].localRotation,grab);
             bones[r.fore].localRotation=Quaternion.Slerp(b,bones[r.fore].localRotation,grab);
             bones[r.hand].localRotation=Quaternion.Slerp(c,bones[r.hand].localRotation,grab);
