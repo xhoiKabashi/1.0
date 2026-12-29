@@ -84,7 +84,7 @@ public sealed class Direction:ScriptableObject {
         new(){at=new Vector3(.8f,14,12),screen=new Vector2(540,780),pitch=12,yaw=7,lens=30,distance=96},
         new(){at=new Vector3(.8f,0,0),screen=new Vector2(540,1230),pitch=17,yaw=-5,lens=28,distance=112},
         new(){at=new Vector3(.8f,25,21),screen=new Vector2(560,675),pitch=9,yaw=-2,lens=32,distance=100},
-        new(){at=new Vector3(0,1.3f,0),screen=new Vector2(540,660),pitch=16,yaw=9,lens=26,distance=25},
+        new(){at=new Vector3(0,1.3f,0),screen=new Vector2(540,740),pitch=16,yaw=9,lens=26,distance=31},
         new(){at=new Vector3(2,1.2f,-6),screen=new Vector2(540,930),pitch=13,yaw=7,lens=32,distance=74}
     };
     public View GiftView(int i)=>giftViews==null||giftViews.Length==0?main:giftViews[Mathf.Clamp(i,0,giftViews.Length-1)];
