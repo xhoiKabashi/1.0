@@ -84,8 +84,8 @@ Shader "Kruje/Hero"{
     albedo=lerp(albedo,min(1,_Dress.rgb*high*1.75),red*_Dress.a);
     float3 bump=SAMPLE_TEXTURE2D(_Normal,sampler_Normal,i.uv).xyz*2-1;
     bump.xy*=_Relief;
-    float3 n0=normalize(i.n),t0=normalize(i.t.xyz);
-    float3 n=normalize(bump.x*t0+bump.y*cross(n0,t0)*i.t.w+bump.z*n0);
+    float3 n0=unit(i.n),t0=unit(i.t.xyz);
+    float3 n=unit(bump.x*t0+bump.y*cross(n0,t0)*i.t.w+bump.z*n0);
     n*=IS_FRONT_VFACE(face,1,-1);
     float metal=mask.r,gloss=mask.g,ao=mask.b;
     // Richer and slightly deeper cloth parts the soldiers from the pale road and floor; steel stays as it is.
@@ -101,8 +101,8 @@ Shader "Kruje/Hero"{
     float3 v=GetWorldSpaceNormalizeViewDir(p);
     // Skirts stretched between running legs turn further than their bones: trust the surface there.
     if(_Soldier>.5){
-        float3 plane=normalize(cross(ddx(p),ddy(p)));plane*=dot(plane,v)<0?-1:1;
-        n=normalize(n+plane*2*saturate(.6-dot(n,plane)));
+        float3 plane=cross(ddx(p),ddy(p));plane*=rsqrt(max(dot(plane,plane),1e-20));plane*=dot(plane,v)<0?-1:1;
+        n=unit(n+plane*2*saturate(.6-dot(n,plane)));
     }
     float3 sun=sunWay();
     float ndl=saturate(dot(n,sun)),ndv=saturate(dot(n,v));
@@ -130,12 +130,14 @@ Shader "Kruje/Hero"{
     float3 foot=p-float3(.83,1.4,-3);
     float crowd=1+1.6*(_Soldier>.5)*exp(-dot(foot*foot,float3(.03,.12,.05)));
     rgb+=crowd*_CastRim.rgb*_Edge.x*pow(1-ndv,_Edge.y)*saturate(.55+.6*n.y);
-    // A warm blink that keeps his light and shade, never white or a glow; its strength is hitFlash.
-    rgb=lerp(rgb,min(1,float3(1,.66,.28)*(.30+1.5*dot(rgb,float3(.299,.587,.114)))),struck());
+    rgb=unglow(rgb);
+    // A warm blink that keeps his light and shade: amber on cloth and on bright steel, never white or a glow.
+    // Its strength is hitFlash.
+    rgb=lerp(rgb,float3(1,.62,.24)*(.26+.62*dot(rgb,float3(.299,.587,.114))),struck());
     rgb=misted(hazed(rgb,p),p,.45);
     float lantern=length(float3(abs(p.x-.833)-3.014,p.y-2.946,p.z+.89));
     rgb+=float3(1,.482,.096)*exp(-lantern*2.526)*(.85+.13*sin(_Time.y*11));
-    return half4(rgb,1);
+    return half4(unglow(rgb),1);
  }
  ENDHLSL
  }

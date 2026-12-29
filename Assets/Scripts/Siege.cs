@@ -607,7 +607,7 @@ public partial class Siege:MonoBehaviour {
             tilt=MoveTowards(tilt,0,Time.unscaledDeltaTime*35);
             zoom=MoveTowards(zoom,0,Time.unscaledDeltaTime*24);
         }
-        if(followUntil>0&&viewTime>=followUntil){followUntil=0;portraitView=false;}
+        if(followUntil>0&&viewTime>=followUntil&&(eagle==null||stage<0||viewTime>followUntil+1.2f)){followUntil=0;portraitView=false;}
         ShowCastle();Burn(paused&&!inspecting?0:cameraDt);Fireworks();HeroLight(paused&&!inspecting?0:cameraDt);
         Engines();Flashes();
         world.Living(viewTime,paused&&!inspecting?0:cameraDt,ReducedMotion);

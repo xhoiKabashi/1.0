@@ -44,6 +44,9 @@ public sealed class Direction:ScriptableObject {
     [Tooltip("Shortest time on the whole castle between two views of the fight, in seconds.")] public float mainTime=8;
     [Tooltip("Seconds that a move between the two views takes.")] [Min(.1f)] public float moveTime=1.3f;
     [Tooltip("Seconds of the way back from a hero to the battle.")] [Min(.1f)] public float returnTime=1.1f;
+    [Tooltip("Skenderbeu's camera: its distance. More shows more of the road.")] [Range(45,90)] public float heroDistance=64;
+    [Tooltip("Skenderbeu's camera: seconds it takes to follow him. More is calmer.")] [Range(.1f,1.5f)] public float heroEase=.5f;
+    [Tooltip("Skenderbeu's camera: metres he can step up or down the road before it moves.")] [Range(0,6)] public float heroSlack=1.6f;
     [Tooltip("How much nearer the close view creeps while it lasts. 0.06 is six percent.")] [Range(0,.2f)] public float push=.06f;
 
     [Header("Moments")]

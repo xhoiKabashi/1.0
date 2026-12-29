@@ -40,6 +40,9 @@ MonoBehaviour:
   mainTime: 8
   moveTime: 1.3
   returnTime: 1.1
+  heroDistance: 64
+  heroEase: 0.5
+  heroSlack: 1.6
   push: 0.06
   useMoments: 1
   arrival:

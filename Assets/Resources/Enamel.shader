@@ -232,7 +232,7 @@ Shader "Kruje/Enamel"{
     // Torchlight at the arched entrance
     float distToLantern=length(float3(abs(p.x-.833)-3.014,p.y-2.946,p.z+.89));
     rgb+=float3(1,.482,.096)*exp(-distToLantern*2.526)*(.85+.13*sin(_Time.y*11));
-    return half4(rgb,1);
+    return half4(unglow(rgb),1);
  }
  ENDHLSL
  }
