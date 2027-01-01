@@ -251,7 +251,7 @@ public partial class Siege {
             Text(546,196-jump*.5f,144,62+jump,percent+"%",56+jump,pct,1);
         }
         Stat(36,210,92,"Sulmi",Story?wave+"/"+lastWave:wave.ToString());
-        Stat(272,194,100,"Armiq",(reserve+army.Count).ToString());
+        Stat(272,194,100,"Armiq",Max(0,reserve+army.Count).ToString());
         Stat(492,200,132,"Rekordi",record.ToString());
         Fill(258,262,2,36,Hex("FFE5A856"));Fill(478,262,2,36,Hex("FFE5A856"));
         Fill(404,318,2,118,Hex("FFE5A856"));

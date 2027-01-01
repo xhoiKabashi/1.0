@@ -47,7 +47,7 @@ public partial class Siege {
         if(Floor(before/reload)==Floor(e.shot/reload))return;
         int shot=(int)(e.shot/reload);shotsFired++;
         var target=posts[(shot*7+3)%posts.Count].a.root.position+Vector3.up*.9f;
-        bombs.Add(new Bomb{root=world.Part("Bolt",null),from=engine.Muzzle(shot),to=target,born=clock,power=Blow(e)*.10f,bolt=true});
+        bombs.Add(new Bomb{root=TakeProj("Bolt"),from=engine.Muzzle(shot),to=target,born=clock,power=Blow(e)*.10f,bolt=true});
         Play(AudioCue.BowRelease,.45f);
     }
     // Where it stands when it is at work on the gate, and the last place for whoever comes behind it.
@@ -55,7 +55,7 @@ public partial class Siege {
     float Behind(Fighter e)=>e.t-(e.kind.great?e.kind.tail:e.boss?4.4f:3.24f);
     void GreatBlow(Fighter e){
         if(e.a.engine is {ram:false} tower){
-            bombs.Add(new Bomb{root=world.Part("DroneBomb",null),from=tower.Top,to=GateFront,born=clock,power=Blow(e)});
+            bombs.Add(new Bomb{root=TakeProj("DroneBomb"),from=tower.Top,to=GateFront,born=clock,power=Blow(e)});
             return;
         }
         Strike(Blow(e));impactShake=1;

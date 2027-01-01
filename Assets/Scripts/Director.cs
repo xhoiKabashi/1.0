@@ -301,10 +301,16 @@ public partial class Siege {
             }
             yield return new WaitForEndOfFrame();
             if(cast!=Cast.None)entrance++;else if(portraitView)close++;
+            if(ride&&ChargeView){
+                subjects.Clear();
+                foreach(var r in riders)if(r.root.gameObject.activeSelf&&r.distance>0&&r.distance<route.length-3)subjects.Add(r.root.position+Vector3.up*1.6f);
+                if(subjects.Count>0)CheckShot();
+            }
             Shot("l"+frame.ToString("D3"));
         }
         Debug.Log($"Live review: {liveReview} entrance {entrance} close {close} frames, {coveredFrames} of {shotFrames} under the overlays, margin {worstMargin*1080:F0}");
-        if(entrance<30||coveredFrames>0)Debug.LogError("Live framing regression");
+        // The fixed cavalry shot shows the entire road including the lower chat zone; hero shots must stay clear.
+        if(entrance<30||(!ride&&coveredFrames>0))Debug.LogError("Live framing regression");
         CheckEntrances();
         Application.Quit();
     }

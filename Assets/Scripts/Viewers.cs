@@ -38,15 +38,15 @@ public partial class Siege {
     }
 
     // ---- The enemy answers ----------------------------------------------------------------------------
-    // Gifts beyond what a wave expects bring soldiers who come quicker, closer together and in better armour.
+    // Gifts beyond what a wave expects gently raise pressure without punishing big supporters.
     const float plainWave=5000;
-    float Wealth=>drill?1:Clamp(Pow(points/(plainWave*wave),.8f),1,8);
+    float Wealth=>drill?1:Clamp(Pow(points/(plainWave*wave),.5f),1,2.5f);
     // While nothing reaches the gate for half a minute they get bolder, and calm down once it is hit. So the
     // gate is in danger every now and then in every match.
     const float quietGate=30,boldest=6;
     float bold,touched;
     void Embolden(){bold=clock-touched>quietGate?Min(boldest,bold+dt/15):Max(0,bold-dt/8);}
-    int Armour(Fighter e,int amount)=>drill||e.air||e.kind.great?amount:Max(1,RoundToInt(amount/(Pow(Wealth,1.5f)*(1+bold))));
+    int Armour(Fighter e,int amount)=>drill||e.air||e.kind.great?amount:Max(1,RoundToInt(amount/(Pow(Wealth,.35f)*(1+bold))));
 
     // ---- Heroes: nobody waits long for the one he paid for ---------------------------------------------
     const float shortRest=1.5f,leastStay=8.5f,patience=18;

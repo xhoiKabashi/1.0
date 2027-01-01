@@ -137,10 +137,19 @@ public partial class Siege {
         return sink>=1;
     }
     readonly List<(Transform shard,Vector3 start,Vector3 velocity,float born)> fragments=new();
+    readonly Stack<Transform> flintPool=new();
+    Transform TakeFlint(){
+        while(flintPool.Count>0){var t=flintPool.Pop();if(t){t.gameObject.SetActive(true);t.localScale=Vector3.one;return t;}}
+        return world.Part("Flint",null);
+    }
+    void PoolFlint(Transform t){
+        if(!t)return;t.gameObject.SetActive(false);
+        if(flintPool.Count<96)flintPool.Push(t);else Destroy(t.gameObject);
+    }
     void Scatter(Vector3 center){
         for(int j=0;j<12;j++){
             var velocity=new Vector3(Cos(j*2.4f)*5.2f,2+6*Sin(3.81f*j),Sin(j*2.4f)*5.2f);
-            var shard=world.Part("Flint",null);
+            var shard=TakeFlint();
             shard.position=center;
             shard.rotation=Quaternion.LookRotation(velocity);
             fragments.Add((shard,center,velocity,clock));
@@ -150,7 +159,7 @@ public partial class Siege {
         for(int j=fragments.Count-1;j>=0;j--){
             var f=fragments[j];
             float t=clock-f.born;
-            if(t>.32f){Destroy(f.shard.gameObject);fragments.RemoveAt(j);continue;}
+            if(t>.32f){PoolFlint(f.shard);fragments.RemoveAt(j);continue;}
             f.shard.position=f.start+f.velocity*t-Vector3.up*(9*t*t);
             f.shard.localScale=Vector3.one*(1-t/.32f);
         }
@@ -210,7 +219,7 @@ public partial class Siege {
         foreach(var r in riders){r.root.gameObject.SetActive(false);r.struck.Clear();}
         foreach(var body in falling)Clear(body);
         falling.Clear();
-        foreach(var f in fragments)Destroy(f.shard.gameObject);
+        foreach(var f in fragments)PoolFlint(f.shard);
         fragments.Clear();
         world.Gate(0);sparks.Clear();dust.Clear();
     }

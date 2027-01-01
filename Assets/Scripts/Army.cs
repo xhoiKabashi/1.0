@@ -64,7 +64,7 @@ public partial class Siege {
         if(Raid)return number%wedge==0?heavyShahed:shahed;
         return Host.ranks[number%Host.ranks.Length];
     }
-    float Pace(Fighter e)=>e.air?10.5f+.1f*wave:(wave==1?4.85f:Min(5.8f,4.2f+.13f*wave))*(drill?1:1+.15f*(Wealth-1))*e.kind.pace;
+    float Pace(Fighter e)=>e.air?10.5f+.1f*wave:(wave==1?4.85f:Min(5.8f,4.2f+.13f*wave))*(drill?1:1+.08f*(Wealth-1))*e.kind.pace;
     // The fight belongs where the viewers can see it, above the chat. So the army runs up the lower road, the
     // archers wait until it is near, and under their arrows it walks. The time to the gate stays about the same.
     const float bowReach=17;
@@ -78,7 +78,7 @@ public partial class Siege {
     int Late=>Max(0,wave-calmWaves);
     float Toughness=>drill?1:Min(1,.25f+.015f*(wave-1))*(1+.2f*Late)*Pow(.84f,wave-1); // of a soldier's health; each wave brings more of them as well
     float Fury=>drill?1:Min(1,.2f+.015f*(wave-1))*(1+.2f*Late);       // of every blow at the gate
-    float Pause=>drill?2.2f:Raid?Max(1.1f,3.6f-.14f*wave):Max(.9f,2.2f-.12f*Late)/Min(Wealth,2.5f); // seconds between two rows of soldiers
+    float Pause=>drill?2.2f:Raid?Max(1.1f,3.6f-.14f*wave):Max(.9f,2.2f-.12f*Late)/Min(Wealth,1.5f); // seconds between two rows of soldiers
     void Strike(float amount)=>Strike(RoundToInt(amount));
     // Shields stop arrows, not musket balls.
     float Ward(Fighter e)=>tier>=11?1:e.kind.ward;
@@ -108,7 +108,7 @@ public partial class Siege {
             var from=e.a.Muzzle;var to=GateFront+new Vector3(1.9f*Sin(e.number*2.4f),.8f*Sin(e.number*1.7f),0);
             shotsFired++;
             if(e.kind.crossbow){
-                bombs.Add(new Bomb{root=world.Part("Bolt",null),from=from,to=to,born=clock,power=Blow(e)*.07f,bolt=true});
+                bombs.Add(new Bomb{root=TakeProj("Bolt"),from=from,to=to,born=clock,power=Blow(e)*.07f,bolt=true});
                 Play(AudioCue.BowRelease,.45f);return;
             }
             wake??=new EagleEffects();wake.Shot(from,to,clock,false,ReducedMotion);
@@ -230,7 +230,7 @@ public partial class Siege {
                 b.root.rotation=Quaternion.LookRotation(to-b.from+Vector3.up*(1.6f*Cos(PI*Clamp01(u))));
                 b.root.localScale=Vector3.one*1.5f;
                 if(u<1)continue;
-                bombs.RemoveAt(i);Destroy(b.root.gameObject);
+                bombs.RemoveAt(i);PoolProj(b.root,true);
                 Puff(to,Vector3.up*.7f+Vector3.back,.6f);Wound(RoundToInt(b.power));
                 continue;
             }
@@ -238,11 +238,23 @@ public partial class Siege {
             b.root.rotation=Quaternion.Euler(-65*Clamp01(u),0,0);
             b.root.localScale=Vector3.one*1.6f;
             if(u<1)continue;
-            bombs.RemoveAt(i);Destroy(b.root.gameObject);
+            bombs.RemoveAt(i);PoolProj(b.root,false);
             Blast(to,.8f);Strike(b.power);
         }
     }
-    void ClearBombs(){foreach(var b in bombs)Destroy(b.root.gameObject);bombs.Clear();}
+    // Pool bolts and drone bombs to avoid mid-battle GameObject churn.
+    readonly Stack<Transform> boltPool=new(),bombPool=new();
+    Transform TakeProj(string name){
+        var pool=name=="Bolt"?boltPool:bombPool;
+        while(pool.Count>0){var t=pool.Pop();if(t){t.gameObject.SetActive(true);return t;}}
+        return world.Part(name,null);
+    }
+    void PoolProj(Transform t,bool bolt){
+        if(!t)return;t.gameObject.SetActive(false);
+        var pool=bolt?boltPool:bombPool;
+        if(pool.Count<32)pool.Push(t);else Destroy(t.gameObject);
+    }
+    void ClearBombs(){foreach(var b in bombs)PoolProj(b.root,b.bolt);bombs.Clear();}
 
     // ---- Review -------------------------------------------------------------------------------
     // -armies: every army in turn at a defended gate and then an air raid, two pictures each in Review/Armies,
@@ -258,15 +270,16 @@ public partial class Siege {
             string title=raid?"Drones":Legions[k].flag;
             wave--;Begin();tier=6;hp=maxHp=limits[tier]*4;
             var seen=new HashSet<string>();int start=hp;
-            for(int i=0;i<21;i++)Spawn(30-3.3f*(i/3));
+            for(int i=0;i<21&&reserve>0;i++)Spawn(30-3.3f*(i/3));
+            int tested=wave,gateFrame=raid?120:200;
             for(frame=0;frame<420;frame++){
-                foreach(var e in army)seen.Add(e.kind.role);
-                if(frame==40||frame==200){yield return new WaitForEndOfFrame();Shot(title+(frame==40?"March":"Gate"));}
+                if(wave==tested)foreach(var e in army)seen.Add(e.kind.role);
+                if(frame==40||frame==gateFrame){yield return new WaitForEndOfFrame();Shot(title+(frame==40?"March":"Gate"));}
                 else yield return null;
             }
             bool whole=raid?seen.SetEquals(new[]{"Shahed","HeavyShahed"}):seen.Contains(Host.officer.role)&&!seen.Contains("Shahed")&&Array.TrueForAll(Host.ranks,r=>seen.Contains(r.role));
-            Debug.Log($"Army {Attackers(wave)}: wave {wave}, {string.Join(" ",seen)}, gate lost {start-hp}");
-            if(!whole||hp>=start)Debug.LogError("Army regression "+Attackers(wave));
+            Debug.Log($"Army {Attackers(tested)}: wave {tested}, {string.Join(" ",seen)}, gate lost {start-hp}");
+            if(!whole||hp>=start)Debug.LogError("Army regression "+Attackers(tested));
         }
         Debug.Log($"Army review complete: {shotsFired} shots, {dronesCrashed} drones crashed");
         if(shotsFired==0||dronesCrashed==0)Debug.LogError("Army weapons regression");

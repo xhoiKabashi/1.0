@@ -395,7 +395,8 @@ public partial class Siege{
         if(Event.current.type==EventType.Repaint)Numbers();
         foreach(var e in army)if(e.boss||e.hp<e.total){
             if(e.kind.great)continue; // it has a bar of its own
-            var pt=OnScreen(e.crown);float k=Nearness(e.crown);if(leaders.Contains(e))continue;Bar(pt.x-37*k,pt.y,74*k,12,(float)e.hp/e.total,red);
+            var anchor=e.air?e.position+Vector3.down*.55f:e.crown;
+            var pt=OnScreen(anchor);float k=Nearness(anchor);if(leaders.Contains(e))continue;Bar(pt.x-37*k,pt.y,74*k,12,(float)e.hp/e.total,red);
         }
         Leaders();
     }
@@ -413,9 +414,10 @@ public partial class Siege{
         }
         threat??=Arrowhead();
         foreach(var e in leaders){
-            var at=OnScreen(e.crown);float k=Nearness(e.crown),bob=ReducedMotion?0:4*Sin(hudNow*6+e.number);
+            var anchor=e.air?e.position+Vector3.down*.65f:e.crown;
+            var at=OnScreen(anchor);float k=Nearness(anchor),bob=ReducedMotion?0:4*Sin(hudNow*6+e.number);
             Bar(at.x-46*k,at.y-4,92*k,17,(float)e.hp/e.total,red);
-            Fill(at.x-21*k,at.y-44*k-bob,42*k,34*k,Color.white,threat);
+            if(!e.air)Fill(at.x-21*k,at.y-44*k-bob,42*k,34*k,Color.white,threat);
         }
     }
     static Texture2D Arrowhead(){

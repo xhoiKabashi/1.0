@@ -244,7 +244,7 @@ public partial class Siege:MonoBehaviour {
     void StartPlay(){
         StartName();
         Log("A new match");
-        ResetMatch();HudNotice("Mbaj shtypur murin për të qëlluar",false,6f);
+        ResetMatch();HudNotice("Mbaj murin për të qëlluar",false,6f);
     }
     void StartName(){
         user=string.IsNullOrWhiteSpace(user)?"Arbër":user.Trim();
@@ -264,7 +264,7 @@ public partial class Siege:MonoBehaviour {
         if(first){great=e;greatShown=greatLeft;greatLeft=1;greatSpot=17;}
         else if(!e.air&&number==(GreatWave?1:0)){a.flag=world.Part(Host.flag,a.root);bearer=a;}
         if(e.air){Sight(e);e.t-=rankGap*Rank(e);}
-        army.Add(e);reserve--;number++;Locate(e);
+        army.Add(e);reserve=Max(0,reserve-1);number++;Locate(e);
     }
     void Locate(Fighter e){
         if(e.air){
@@ -276,28 +276,34 @@ public partial class Siege:MonoBehaviour {
     }
     void Say(string text,float seconds=2){notice=text;noticeUntil=clock+seconds;}
     void Award(int amount,Archer by=null){
-        int old=points,oldHp=hp,oldTier=tier;points+=amount;
-        bool mended=false;
+        int old=points,oldHp=hp,oldTier=tier,crossed=0;points+=amount;
+        bool mended=false;string leadReward="";int leadRank=-1;
         for(int at=(old/2500+1)*2500;at<=points;at+=2500){
-            int i=Array.IndexOf(upgrades,at);
-            HudReward(Reward(at));Play(AudioCue.Bell);
+            int i=Array.IndexOf(upgrades,at);string r=Reward(at);
+            int rank=i>=0?3:r=="Skënderbeu"||r==titles[10]||r==titles[12]?2:1;
+            if(rank>=leadRank){leadRank=rank;leadReward=r;}
+            crossed++;
             if(i>0){tier=i;hp+=limits[i]-maxHp;maxHp=limits[i];}
             if(i==2)rain=clock+5;
             if(i==4)oilBy=by;
             if(i==6){hp=maxHp;mended=true;Repaired(by);}
             if(i==11)foreach(var p in posts)p.a.Rifle(true);
-            if(Reward(at)=="Kalorësia"){QueueCharge(by);continue;}
-            if(Reward(at)=="Skuadra e Lirisë"){Reinforce(by);continue;}
+            if(r=="Kalorësia"){QueueCharge(by);continue;}
+            if(r=="Skuadra e Lirisë"){Reinforce(by);continue;}
             if(i==8||i==10||i==12||i<0){
                 bool rotateHeal=at>=65000&&(at-65000)%15000==0;
-                if(Reward(at)=="Skënderbeu"){
+                if(r=="Skënderbeu"){
                     Send(Cast.Skenderbeu,by);
                     if(rotateHeal){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));mended=true;Repaired(by);}
                     continue;
                 }
-                Send(Reward(at)==titles[12]?Cast.Adem:Cast.Isa,by);
+                Send(r==titles[12]?Cast.Adem:Cast.Isa,by);
                 if(rotateHeal){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));mended=true;Repaired(by);}
             }
+        }
+        if(crossed>0){
+            HudReward(crossed>1?$"{leadReward}  (+{crossed-1})":leadReward);
+            Play(AudioCue.Bell);
         }
         Better(oldTier);
         if(hp!=oldHp)HudGateHit(oldHp,hp);
