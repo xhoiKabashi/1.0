@@ -188,7 +188,7 @@ The game's files are in `%USERPROFILE%\AppData\LocalLow\Kruje\Mbro Krujën 3D`. 
 
 ### Test keys
 
-F1, F2, F3, F4, F6, F8, I, J, U, N and G work in the editor and in development builds. In the finished player they are off, so that no key press can spoil a stream. Start it with `-test` to turn them on.
+F1, F2, F3, F4, F6, F8, I, J, U, N, G and L work in the editor and in development builds. In the finished player they are off, so that no key press can spoil a stream. Start it with `-test` to turn them on. **L** sends 15 likes from one defender, who then shoots his three arrows.
 
 ## Work in Unity
 

@@ -72,17 +72,21 @@ public partial class Siege:MonoBehaviour {
     string review;
     int frame;
     static readonly string[] names={"Ti","Era","Lis","Luan","Drita","Besa","Ilir","Bora","Drin","Mira","Teuta","Dren","Alba","Besnik","Valon","Arta","Endri","Shpresa","Leka","Jon","Flora","Dardan","Anila","Genti","Elira","Artan","Mal","Dion","Ari","Ardi","Mali","Erion","Adelina","Kreshnik","Dori","Diell","Rozafa","Albana","Luana","Altin","Blerta","Yll","Gjergj","Arjeta","Burim","Vjosa","Petrit","Liridon","Majlinda","Agron","Zana","Fatos","Rina","Skënder","Valbona","Kushtrim","Arian","Donika"};
-    static readonly int[] upgrades={0,5000,10000,15000,20000,25000,30000,40000,45000,50000,65000,80000,100000};
+    static readonly int[] upgrades={0,5000,10000,15000,20000,25000,30000,35000,40000,45000,50000,55000,60000};
     static readonly int[] limits={75000,82000,90000,98000,106000,122000,126000,134000,138000,142000,148000,148000,148000};
     static readonly string[] titles={"Porta e Lisit","Shigjeta Argjendi","Breshëri Shigjetash","Shigjeta të Arta","Vaj i Nxehtë","Shigjeta Gjaku","Riparim 100%","Shigjeta Zjarri","Skënderbeu","Shigjeta të Zeza","Isa Boletini","Pushkë","Komandanti Legjendar"};
     static readonly int[] mult={1,2,2,3,3,4,4,8,8,10,10,15,15};
     static readonly float[] pct={0,.01f,.01f,.015f,.015f,.02f,.02f,.025f,.025f,.03f,.03f,.04f,.04f};
     public static int Damage(int tier,int total,bool boss)=>RoundToInt(100*mult[tier]+pct[tier]*total*(boss?.1f:1));
     public static string Reward(int at){
-        // After the last upgrade the three heroes take turns.
-        if(at>=110000&&(at-110000)%15000==0)return titles[((at-110000)/15000%3) switch{0=>10,1=>8,_=>12}];
+        // After the last upgrade (60k) the three heroes take turns every 15k from 65k (keeping 110k Isa, 125k Skënderbeu, 140k Adem).
+        if(at>=65000&&(at-65000)%15000==0)return titles[((at-65000)/15000%3) switch{0=>10,1=>8,_=>12}];
         int i=Array.IndexOf(upgrades,at);
-        return i>=0?titles[i]:at%10000==2500?"Kalorësia":at%10000==7500?"Skuadra e Lirisë":"Qeni i Sharrit";
+        if(i>=0)return titles[i];
+        if(at<65000)return at%10000==2500?"Kalorësia":"Skuadra e Lirisë";
+        // Between heroes, alternate Skuadra e Lirisë and Kalorësia cleanly across every 2,500-point slot.
+        int slot=(at-65000)/2500,cycle=slot/6,offset=slot%6-1;
+        return (cycle*5+offset)%2==0?"Skuadra e Lirisë":"Kalorësia";
     }
     void Awake(){
         var args=Environment.GetCommandLineArgs();showcase=Array.IndexOf(args,"-showcase")>=0;
@@ -128,7 +132,7 @@ public partial class Siege:MonoBehaviour {
     IEnumerator Benchmark(){
         yield return new WaitForSeconds(1.2f);
         StartPlay();
-        wave=15;number=0;reserve=9999;tier=7;points=44900;hp=maxHp=limits[tier];
+        wave=15;number=0;reserve=9999;tier=7;points=upgrades[8]-100;hp=maxHp=limits[tier];
         autoFire=clock+.1f;nextSpawn=clock+999f;held=true;
         for(int i=0;i<46;i++)Spawn(route.length-7.2f-(i%14)*1.65f-(i/14)*.4f);
         var times=new List<float>(1800);
@@ -285,17 +289,14 @@ public partial class Siege:MonoBehaviour {
             if(Reward(at)=="Kalorësia"){QueueCharge(by);continue;}
             if(Reward(at)=="Skuadra e Lirisë"){Reinforce(by);continue;}
             if(i==8||i==10||i==12||i<0){
+                bool rotateHeal=at>=65000&&(at-65000)%15000==0;
                 if(Reward(at)=="Skënderbeu"){
                     Send(Cast.Skenderbeu,by);
-                    if(at>=125000){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));mended=true;Repaired(by);}
-                    continue;
-                }
-                if(Reward(at)=="Qeni i Sharrit"){
-                    Send(Cast.Qeni,by);
+                    if(rotateHeal){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));mended=true;Repaired(by);}
                     continue;
                 }
                 Send(Reward(at)==titles[12]?Cast.Adem:Cast.Isa,by);
-                if(at>=110000&&(at-110000)%15000==0){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));mended=true;Repaired(by);}
+                if(rotateHeal){hp=Min(maxHp,hp+RoundToInt(maxHp*.15f));mended=true;Repaired(by);}
             }
         }
         Better(oldTier);
@@ -555,6 +556,7 @@ public partial class Siege:MonoBehaviour {
         if(Input.GetKeyDown(KeyCode.U))Deploy();
         if(Input.GetKeyDown(KeyCode.N))Join(names[posts.Count%names.Length]+"_"+posts.Count);
         if(Input.GetKeyDown(KeyCode.G))Gift(posts[1+(int)(clock*7)%(posts.Count-1)].name,500);
+        if(Input.GetKeyDown(KeyCode.L))Like(posts[1+(int)(clock*7)%(posts.Count-1)],LikesPerShot);
         if(Input.GetKeyDown(KeyCode.F8))Summon();
         if(Input.GetKeyDown(KeyCode.F6))QueueCharge();
     }
@@ -797,7 +799,7 @@ public partial class Siege:MonoBehaviour {
             Application.Quit();yield break;
         }
         if(heroReview){
-            StartPlay();wave=13;Begin();tier=7;points=44900;hp=maxHp=limits[tier];
+            StartPlay();wave=13;Begin();tier=7;points=upgrades[8]-100;hp=maxHp=limits[tier];
             // Put three tight ranks in the wide shot and two more in the close-up.
             // Only the replay stages the formation. Combat uses normal wave 14 stats.
             for(int i=0;i<9;i++)Spawn(11.6f-3.3f*(i/3));
@@ -818,7 +820,7 @@ public partial class Siege:MonoBehaviour {
         }
         if(liveReview!=null){yield return LiveReview();yield break;}
         if(qeniReview){
-            StartPlay();wave=15;Begin();tier=7;points=44900;hp=maxHp=limits[tier];
+            StartPlay();wave=15;Begin();tier=7;points=upgrades[8]-100;hp=maxHp=limits[tier];
             autoFire=nextSpawn=clock+999f;held=false;
             // One tight front rank and a second cluster behind it. No commander is
             // forced into this formation; the boss maul is covered by -qenitest.
@@ -916,7 +918,7 @@ public partial class Siege:MonoBehaviour {
                     ResetMatch();
                     if(charging||waiting!=0||world.opening!=0)Debug.LogError("Charge reset regression");
                 }
-                if(frame==1404){ResetMatch();wave=13;Begin();tier=7;points=44900;hp=maxHp=limits[7];}
+                if(frame==1404){ResetMatch();wave=13;Begin();tier=7;points=upgrades[8]-100;hp=maxHp=limits[7];}
                 if(frame==1574)Award(100);
                 if(frame==2050){
                     Debug.Log($"Duel {swings} attacks, {slashes} hits, {finishers} finishers, {damageDone} damage");

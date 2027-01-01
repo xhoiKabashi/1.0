@@ -41,10 +41,11 @@ public partial class Siege {
         if(line[0]=="chat"){if(p==null)Join(line[2],line[1]);else Ask(p);}
         else if(line[0]=="follow"){if(Join(line[2],line[1]))Viewer(line[2],line[1]).a.Cheer(1);}
         else if(line[0]=="like"&&p==null){if(gone.Exists(o=>o.id==line[1]))Join(line[2],line[1]);} // he gave up his place, or was shot
-        else if(line[0]=="like"&&line.Length>3&&int.TryParse(line[3],out int count)){
-            p.likes=Mathf.Min(p.likes+count,2*LikesPerShot);
-            if(p.likes>=LikesPerShot){p.likes-=LikesPerShot;Ask(p);}
-        }
+        else if(line[0]=="like"&&line.Length>3&&int.TryParse(line[3],out int count))Like(p,count);
+    }
+    void Like(Archer p,int count){
+        p.seen=viewTime;p.likes=Mathf.Min(p.likes+count,2*LikesPerShot);
+        if(p.likes>=LikesPerShot){p.likes-=LikesPerShot;Ask(p);}
     }
 
     // For the streamer, at the very bottom, where TikTok covers the picture of the viewers.
